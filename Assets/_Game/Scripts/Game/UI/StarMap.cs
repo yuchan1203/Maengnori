@@ -10,7 +10,7 @@ namespace Maengnori.UI
     {
         static readonly Color[] QuarterColor =
         {
-            Palette.Hex(0xF2C978), Palette.Hex(0xE6EEF5), Palette.Hex(0x7FA6FF), Palette.Hex(0x6FD9B2), Palette.Hex(0xFF8468)
+            Palette.Paper, Palette.Hex(0xE6EEF5), Palette.Hex(0x7FA6FF), Palette.Hex(0x6FD9B2), Palette.Hex(0xFF8468)
         };
 
         static readonly string[] LockedNames = Array.ConvertAll(Content.QuarterAct, act => Content.Acts[act].Season + "에 열린다");
@@ -63,15 +63,26 @@ namespace Maengnori.UI
             dot.generateVisualContent += ctx =>
             {
                 var c = dot.contentRect.size * 0.5f;
-                if (state == 0) Glow(ctx, c, 13, QuarterColor[0], 0.42f, 14);
+                if (state == 0) Glow(ctx, c, 15, QuarterColor[0], 0.60f, 14);
                 if (state == 1) Glow(ctx, c, 17, Deep(Palette.Gold), 0.75f, 20);
                 var p = ctx.painter2D;
-                p.fillColor = state == 0 ? Color.Lerp(QuarterColor[0], Color.white, 0.45f) : Ink.A(Palette.Paper, state == 3 ? 0.22f : 0.62f);
+                if (state == 1) Halo(p, c, 10.5f, 0.95f);
+                p.fillColor = state == 0 ? Color.Lerp(QuarterColor[0], Color.white, 0.45f) : Ink.A(Palette.Paper, state == 3 ? 0.30f : 0.66f);
                 p.BeginPath();
                 p.Arc(c, state == 0 ? 4 : 3, 0, 360);
                 p.Fill();
             };
             return Ui.Box("sky__keyrow", dot, Ui.Text(text));
+        }
+
+        /// <summary>지금 켤 수 있는 별에 두르는 금빛 고리. 켠 별과 색만으로 갈리지 않게 한다.</summary>
+        static void Halo(Painter2D p, Vector2 c, float r, float a)
+        {
+            p.lineWidth = 1.5f;
+            p.strokeColor = Ink.A(Palette.Gold, a);
+            p.BeginPath();
+            p.Arc(c, r, 0, 360);
+            p.Stroke();
         }
 
         void SetHover(int i)
@@ -117,7 +128,7 @@ namespace Maengnori.UI
                 bool open = g.StarUnlocked(i), can = open && !g.StarMaxed(i) && g.StarCost(i) <= g.Perm.afterglow;
                 // 빛 위에 놓인 이름은 바탕을 비운다
                 _names[i].EnableInClassList("sky__star--lit", i >= 7 && (can || i == Hover));
-                _names[i].style.color = i == Hover ? Palette.Paper : can ? Palette.Gold : Ink.A(Palette.Paper, open ? 0.62f : 0.26f);
+                _names[i].style.color = i == Hover ? Palette.Paper : can ? Palette.Gold : Ink.A(Palette.Paper, open ? 0.72f : 0.42f);
             }
             for (int q = 1; q < 5; q++)
             {
@@ -223,12 +234,13 @@ namespace Maengnori.UI
                 {
                     float pulse = 0.5f + 0.5f * Mathf.Sin(_t * 3 + i);
                     Glow(ctx, c, i < 7 ? _r * 0.075f : size * 1.9f, Deep(can ? Palette.Gold : Palette.Paper), i == Hover ? 0.70f : 0.28f + 0.20f * pulse, 32);
+                    if (can) Halo(p, c, i < 7 ? _r * 0.036f : size * 1.42f, 0.45f + 0.35f * pulse);
                 }
                 for (int k = 0; k < def.Lines.Length / 2; k++)
                 {
                     int a = def.Lines[k * 2], b = def.Lines[k * 2 + 1];
                     bool on = a < litStars && b < litStars;
-                    Link(p, P(a), P(b), on ? Ink.A(q, 0.7f) : Ink.A(Palette.Paper, open ? 0.24f : 0.08f), on ? 1.5f : 0.9f);
+                    Link(p, P(a), P(b), on ? Ink.A(q, 0.7f) : Ink.A(Palette.Paper, open ? 0.34f : 0.17f), on ? 1.5f : 0.9f);
                 }
                 for (int k = 0; k < stars; k++)
                 {
@@ -239,7 +251,7 @@ namespace Maengnori.UI
                         float tw = 0.75f + 0.25f * Mathf.Sin(_t * 2.1f + i * 3 + k);
                         Glow(ctx, P(k), r * 4.4f, q, 0.42f * tw, 14);
                     }
-                    p.fillColor = on ? Color.Lerp(q, Color.white, 0.45f) : Ink.A(Palette.Paper, open ? 0.42f : 0.13f);
+                    p.fillColor = on ? Color.Lerp(q, Color.white, 0.45f) : Ink.A(Palette.Paper, open ? 0.55f : 0.26f);
                     p.BeginPath();
                     p.Arc(P(k), r, 0, 360);
                     p.Fill();
