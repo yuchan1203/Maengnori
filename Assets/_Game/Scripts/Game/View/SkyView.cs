@@ -24,7 +24,7 @@ namespace Maengnori
         int _from, _to;
         float _blend = 1;
         float _flash, _fever, _rain, _moonHigh;
-        Material _sky, _m0, _m1, _m2;
+        Material _sky, _m0, _m1, _m2, _isletMat;
         Transform _islets;
         Volume _volume;
         Bloom _bloom;
@@ -46,16 +46,18 @@ namespace Maengnori
             _host = host;
             _quad = MeshKit.Quad();
             _air = new MaterialPropertyBlock();
-            _sky = host.Art.sky;
-            _m0 = host.Art.mountainNear;
-            _m1 = host.Art.mountainMid;
-            _m2 = host.Art.mountainFar;
+            // 계절마다 색을 바꾸므로, 재질 자산이 더러워지지 않게 사본을 쓴다
+            _sky = new Material(host.Art.sky);
+            _m0 = new Material(host.Art.mountainNear);
+            _m1 = new Material(host.Art.mountainMid);
+            _m2 = new Material(host.Art.mountainFar);
+            _isletMat = new Material(host.Art.islet);
             Make("Sky", MeshKit.Dome(), _sky);
             Make("Mountains Far", MeshKit.Mountains(150, 9, 44, 5, 0.75f), _m2);
             Make("Mountains Mid", MeshKit.Mountains(98, 3, 24, 21, 0.62f), _m1);
             Make("Mountains Near", MeshKit.Mountains(62, -1.2f, 10.5f, 41, 0.42f), _m0);
             // 섬은 호수가 넓어지면 함께 물러난다
-            _islets = Make("Islets", IsletKit.Build(9, 1.36f * 10, 2.5f * 10, 78, 17), host.Art.islet);
+            _islets = Make("Islets", IsletKit.Build(9, 1.36f * 10, 2.5f * 10, 78, 17), _isletMat);
 
             _volume = volume;
             var p = volume.profile;
@@ -155,7 +157,7 @@ namespace Maengnori
             _m0.SetColor(IdInk, look.Ink * 0.55f);
             _m1.SetColor(IdInk, look.Ink * 0.9f);
             _m2.SetColor(IdInk, look.Ink * 1.4f);
-            _host.Art.islet.SetColor(IdInk, look.Ink * 0.35f);
+            _isletMat.SetColor(IdInk, look.Ink * 0.35f);
 
             if (_bloom != null) _bloom.intensity.value = Mathf.Lerp(Mathf.Lerp(0.85f, 0.46f, Mathf.Clamp01(g.Sim.Count / 900f)), 1.15f, _fever) + _flash * 0.4f;
             if (_white != null) _white.temperature.value = look.Warmth + _fever * 10 + Dawn * 10;

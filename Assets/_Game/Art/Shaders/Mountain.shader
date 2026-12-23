@@ -88,7 +88,12 @@ Shader "Maengnori/Mountain"
                 float low = exp(-max(i.ws.y, 0) * lerp(.20, .115, _Far)) * _Low;
                 float drift = Fbm(float2(s * .10 + SCREEN_TIME * .02, i.ws.y * .16), 3);
                 c = lerp(c, mist, saturate(low * 1.1 + smoothstep(.50, .80, drift) * .62 * _Low));
-                a *= _Foot > 0 ? smoothstep(0, _Foot, i.ws.y + (drift - .5) * _Foot * .8) : 1;
+                if (_Foot > 0)
+                {
+                    a *= smoothstep(0, _Foot, i.ws.y + (drift - .5) * _Foot * .8);
+                    // 섬은 세워 둔 그림이라, 위에서 내려다볼수록 안개에 지운다
+                    a *= 1 - smoothstep(.70, .84, normalize(_WorldSpaceCameraPos - i.ws).y);
+                }
                 return half4(c, a);
             }
             ENDHLSL

@@ -23,7 +23,7 @@ namespace Maengnori
         {
             _host = host;
             _main = main;
-            _mat = host.Art.water;
+            _mat = new Material(host.Art.water);
             _plane = MeshKit.WaterPlane(420);
             var go = new GameObject("Water") { layer = WaterLayer };
             go.transform.SetParent(transform, false);
