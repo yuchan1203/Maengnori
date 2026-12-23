@@ -627,6 +627,8 @@ namespace Maengnori.Core
 
             int broken = Perm.stones;
             int before = Stage;
+            // 깨진 자리를 지나는 물결이 아직 떠오르지도 않은 다음 돌을 깎지 않게 한다
+            Sim.Targets[0] = default;
             Perm.stones++;
             Events.Push(GameEventKind.StoneBroken, s.x, s.y, 0, broken);
             // 갇혀 있던 소리가 한꺼번에 풀려난다
@@ -638,7 +640,6 @@ namespace Maengnori.Core
             if (Perm.stones >= Content.StonesPerAct)
             {
                 ActClearPending = true;
-                Sim.Targets[0].Active = false;
                 Events.Push(GameEventKind.ActCleared, s.x, s.y, AfterglowGain, Perm.act);
                 return;
             }

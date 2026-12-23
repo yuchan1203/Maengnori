@@ -414,6 +414,7 @@ namespace Maengnori.Core
 
         void CollectSeasonTargets()
         {
+            bool done = false;
             for (int i = Run.targets.Count - 1; i >= 0; i--)
             {
                 ref var t = ref Sim.Targets[i + 1];
@@ -425,10 +426,15 @@ namespace Maengnori.Core
                 if (s.got < s.need) continue;
                 Run.targets.RemoveAt(i);
                 Run.specials.Add(new GhostState { x = s.x, y = s.y, act = Perm.act });
-                _layoutDirty = true;
                 _paramsDirty = true;
+                done = true;
                 Events.Push(GameEventKind.TargetDone, s.x * LakeRadius, s.y * LakeRadius, index: s.kind);
             }
+            if (!done) return;
+            // 순번이 당겨졌으니 다음 틱에 바로 다시 짠다. 미루면 다 자란 자리의 물결이 다른 새싹에 쌓인다
+            _layoutDirty = true;
+            _layoutTimer = 0;
+            for (int k = 1; k < LakeSim.MaxTargets; k++) Sim.Targets[k] = default;
         }
 
         // ─── 손님 ─────────────────────────────────────────────────────
