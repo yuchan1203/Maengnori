@@ -262,9 +262,10 @@ namespace Maengnori.Tests
         public void 자리를_비운_몫은_한도와_비율을_지킨다()
         {
             var d = At(0, 2, 40);
-            d.run.rate = 1000;
+            d.run.calm = 1000;
             var g = new Game(d);
             Assert.AreEqual(0, g.ApplyOffline(30));
+            Assert.AreEqual(0, g.ApplyOffline(double.NaN));
             Assert.AreEqual(1000 * 600 * 0.35, g.ApplyOffline(600), 1);
             Assert.AreEqual(1000 * 1800 * 0.35, g.ApplyOffline(1e7), 1);
         }
@@ -273,18 +274,117 @@ namespace Maengnori.Tests
         public void 자리를_비운_몫은_떠나던_때의_울림으로_셈한다()
         {
             var d = At(0, 2, 40);
-            d.run.rate = 1e9;
+            d.run.calm = 1e9;
             var g = new Game(d);
             // 타이틀 화면에서 호수가 다시 깨어나는 동안 초당 울림은 크게 달라진다
             Run(g, 20);
-            Assert.Less(g.Run.rate, 1e8);
+            Assert.Less(g.Run.calm, 1e8);
             Assert.AreEqual(1e9 * 600 * 0.35, g.ApplyOffline(600), 1);
+        }
 
-            var f = At(0, 2, 40);
-            f.run.rate = 1e9;
-            f.run.feverLeft = 5;
-            f.run.feverMult = 4;
-            Assert.AreEqual(1e9 / 4 * 600 * 0.35, new Game(f).ApplyOffline(600), 1, "맥놀이 중에 꺼도 부풀지 않는다");
+        [Test]
+        public void 맥놀이_중에_꺼도_자리를_비운_몫은_부풀지_않는다()
+        {
+            var d = At(1, 2, 80, PatternId.Rings);
+            d.run.arts[(int)ArtId.Overlap] = 1;
+            var g = new Game(d);
+            Run(g, 30);
+            double calm = g.Run.calm;
+            g.Run.pulse = 3;
+            Assert.IsTrue(g.ReleasePulse());
+            Run(g, 6);
+            Assert.Greater(g.Run.rate, calm * 5, "맥놀이가 벌이를 크게 키운다");
+            Assert.Less(g.Run.calm, calm * 3, "평소의 벌이에는 배율이 섞이지 않는다");
+        }
+
+        [Test]
+        public void 불러온_호수는_떠나던_때만큼_다시_운다()
+        {
+            foreach (var id in new[] { PatternId.BigRing, PatternId.Embrace, PatternId.Rings, PatternId.Petals })
+            {
+                var g = new Game(At(2, 1, 90, id));
+                g.ChoosePattern(id);
+                var rng = new Rng(3);
+                for (int i = 0; i < 60; i++)
+                {
+                    int j = rng.Range(g.Sim.Count);
+                    g.Tap(g.Sim.X[j], g.Sim.Y[j]);
+                    Run(g, 0.7);
+                }
+                Run(g, 30);
+                long from = g.Sim.TotalResonances;
+                Run(g, 20);
+                double before = g.Sim.TotalResonances - from;
+
+                var h = new Game(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(g.Data)));
+                Run(h, 20);
+                from = h.Sim.TotalResonances;
+                Run(h, 20);
+                double after = h.Sim.TotalResonances - from;
+                Assert.Greater(after, before * 0.6, id + " 떠날 때 " + before + ", 돌아와서 " + after);
+            }
+        }
+
+        [Test]
+        public void 여운이_남지_않는_고요는_여운꽃도_남기지_않는다()
+        {
+            var g = new Game(At(1, 1, 40));
+            g.Perm.afterglowTotal = 1000;
+            Assert.AreEqual(0, g.AfterglowGain);
+            for (int i = 0; i < 30; i++) Assert.IsTrue(g.Still(2 + i * 0.2f, 1));
+            Assert.AreEqual(0, g.Perm.ghosts.Count);
+            Assert.AreEqual(0, g.Perm.afterglow);
+        }
+
+        [Test]
+        public void 새_밤을_거듭_불러와도_연꽃이_불어나지_않는다()
+        {
+            var d = At(3, 1, 40);
+            d.perm.stars[(int)StarId.GakHorn] = 3;
+            d.perm.stars[(int)StarId.Cheonchu] = 2;
+            var g = new Game(d);
+            Assert.IsTrue(g.Still(3, 2));
+            int first = g.TotalLotus;
+            Assert.AreEqual(23 + 30 * g.UnlockedTones, first);
+            for (int i = 0; i < 5; i++) g = new Game(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(g.Data)));
+            Assert.AreEqual(first, g.TotalLotus);
+        }
+
+        [Test]
+        public void 화두는_지난_여운의_7할을_울리면_깨닫고_제야에는_따라오지_않는다()
+        {
+            var d = At(3, 1, 40);
+            d.run.koan = (int)KoanId.Dissonance;
+            d.perm.afterglowTotal = 50000;
+            var g = new Game(d);
+            g.Run.echoTotal = g.EnlightenAt * 0.9;
+            Assert.IsFalse(g.WillEnlighten);
+            g.Run.echoTotal = g.EnlightenAt * 1.1;
+            Assert.IsTrue(g.WillEnlighten);
+            Assert.AreEqual(0, g.AfterglowGain, "지난 최고에 못 미쳐도 된다");
+            Assert.IsTrue(g.Still(3, 2));
+            Assert.IsTrue(g.Perm.enlightened[(int)KoanId.Dissonance]);
+
+            var last = new Game(At(4, Content.StonesPerAct, 40));
+            last.AdvanceAct((int)KoanId.Dissonance);
+            Assert.IsTrue(last.InFinale);
+            Assert.AreEqual(KoanId.None, last.Koan);
+        }
+
+        [Test]
+        public void 큰_수에서도_최대로_심기가_어긋나지_않는다()
+        {
+            var g = new Game(At(4, 1, 200));
+            var rng = new Rng(9);
+            for (int k = 0; k < 200; k++)
+            {
+                int t = rng.Range(5), want = 1 + rng.Range(12);
+                g.Run.echo = g.LotusCostTotal(t, want);
+                int n = g.MaxAffordableLotus(t, g.Run.echo);
+                Assert.AreEqual(want, n);
+                Assert.IsTrue(g.BuyLotus(t, n));
+                g.Run.lotus[t] -= n;
+            }
         }
 
         [Test]
@@ -340,6 +440,13 @@ namespace Maengnori.Tests
             Assert.AreEqual("1.000억", Num.Format(9.99999e7));
             Assert.AreEqual("5.000무량대수", Num.Format(5e68));
             Assert.AreEqual("0", Num.Format(double.NaN));
+            Assert.AreEqual("10.00억", Num.Format(9.99996e8));
+            Assert.AreEqual("100.0억", Num.Format(9.99996e9));
+            Assert.AreEqual("1,000억", Num.Format(9.99996e10));
+            Assert.AreEqual("1.00×10^7 무량대수", Num.Format(9.999e74));
+            Num.Scientific = true;
+            Assert.AreEqual("1.00e61", Num.Format(9.999e60));
+            Num.Scientific = false;
         }
 
         [Test]
