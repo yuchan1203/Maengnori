@@ -43,7 +43,7 @@ namespace Maengnori
         const int Stride = 48;
 
         static readonly int IdLotus = Shader.PropertyToID("_Lotus"), IdRings = Shader.PropertyToID("_Rings"), IdMotes = Shader.PropertyToID("_Motes");
-        static readonly int IdLotusSize = Shader.PropertyToID("_LotusSize"), IdGlowGain = Shader.PropertyToID("_GlowGain");
+        static readonly int IdLotusSize = Shader.PropertyToID("_LotusSize"), IdGlowGain = Shader.PropertyToID("_GlowGain"), IdCrowd = Shader.PropertyToID("_Crowd");
         static readonly int IdSurface = Shader.PropertyToID("_SurfaceTex"), IdGlow = Shader.PropertyToID("_GlowTex");
         static readonly int IdPathColor = Shader.PropertyToID("_PathColor"), IdPathFlow = Shader.PropertyToID("_PathFlow");
 
@@ -484,6 +484,7 @@ namespace Maengnori
             float size = 0.80f;
             Shader.SetGlobalFloat(IdLotusSize, size);
             Shader.SetGlobalFloat(IdGlowGain, 0.72f / (1f + n / 420f));
+            Shader.SetGlobalFloat(IdCrowd, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(180, 900, n)));
 
             _cmd.Clear();
             _cmd.SetRenderTarget(Surface);

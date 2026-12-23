@@ -16,6 +16,7 @@ Shader "Maengnori/Lotus"
 
             StructuredBuffer<LotusData> _Lotus;
             float _LotusSize;
+            float _Crowd;                    // 밭이 찬 정도. 찰수록 가만한 꽃은 여려지고 울린 꽃만 빛난다
 
             struct Attributes
             {
@@ -122,7 +123,7 @@ Shader "Maengnori/Lotus"
                 float open = i.state.x, flash = i.tint.w, mute = i.state.y;
                 float3 tone = i.tint.rgb;
                 float awake = smoothstep(.2, .8, open);
-                float glow = lerp(.05, .92, awake) * (1 - mute) + flash * 1.7;
+                float glow = lerp(.05, lerp(.92, .40, _Crowd), awake) * (1 - mute) + flash * 1.7;
 
                 if (i.uv.w > .5)
                 {
@@ -141,7 +142,7 @@ Shader "Maengnori/Lotus"
                 float3 albedo = lerp(tone * .55, pale, saturate(v * .85 + edge * .5));
                 albedo *= 1 - vein * .5;
                 // 쉬는 꽃은 푸른 꽃받침에 싸인 봉오리로 돌아가 연잎에 묻힌다
-                float3 bud = lerp(float3(.020, .052, .044), tone * .30, smoothstep(.55, 1, v) * .7);
+                float3 bud = lerp(float3(.020, .052, .044), tone * lerp(.30, .13, _Crowd), smoothstep(.55, 1, v) * .7);
                 albedo = lerp(bud, albedo, awake);
                 albedo = lerp(albedo, dot(albedo, .33).xxx * .4, mute);
 
@@ -151,7 +152,7 @@ Shader "Maengnori/Lotus"
                 float back = pow(saturate(dot(-V, n) * .5 + .5), 2) * .35;
                 float3 lantern = lerp(tone, float3(1, .86, .62), .22) * (inner + back) * glow;
                 float rim = pow(1 - saturate(dot(n, V)), 3) * .22;
-                float3 c = lit * .8 + lantern + pale * rim * (.25 + glow * .5) + tone * flash * .8;
+                float3 c = lit * lerp(.8, .56, _Crowd * (1 - flash)) + lantern + pale * rim * (.25 + glow * .5) + tone * flash * .8;
                 return half4(ApplyMist(c, i.ws), 1);
             }
             ENDHLSL
