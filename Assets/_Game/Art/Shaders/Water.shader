@@ -71,17 +71,23 @@ Shader "Maengnori/Water"
                 return c;
             }
 
+            float2 Slope(float2 uv, float texels)
+            {
+                float2 t = _SurfaceTex_TexelSize.xy * texels;
+                float unit = t.x * 2 * _LakeInfo.y * 2;
+                return float2(
+                    SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv + float2(t.x, 0)).a - SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv - float2(t.x, 0)).a,
+                    SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv + float2(0, t.y)).a - SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv - float2(0, t.y)).a) / unit;
+            }
+
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 ws = i.ws;
                 float2 uv = SurfaceUV(ws.xz);
                 float mask = EdgeMask(uv);
                 float4 surf = SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv) * mask;
-                float2 tx = _SurfaceTex_TexelSize.xy * 1.5;
-                float unit = tx.x * 2 * _LakeInfo.y * 2;
-                float hx = SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv + float2(tx.x, 0)).a - SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv - float2(tx.x, 0)).a;
-                float hz = SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv + float2(0, tx.y)).a - SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv - float2(0, tx.y)).a;
-                float2 g = float2(hx, hz) / unit * mask * _Ripple * .5;
+                // 가까운 기울기와 먼 기울기를 섞는다. 하나만 읽으면 물마루의 달빛이 화소마다 끊겨 점선이 된다
+                float2 g = (Slope(uv, 1.2) + Slope(uv, 2.8)) * .5 * mask * _Ripple * .5;
                 g = g / (1 + length(g) * .9);
                 g += Calm(ws.xz, SCREEN_TIME);
 

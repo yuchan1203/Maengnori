@@ -49,7 +49,9 @@ Shader "Maengnori/SurfaceRing"
                 float r = length(q), a = atan2(q.y, q.x);
                 float kind = i.info.w;
                 // 붓으로 그은 선처럼 굵기가 살짝 흔들린다
-                float wob = kind < 1.5 ? (ValueNoise(float2(a * 5 + i.center.x * 3, i.info.x * .8 + i.center.y)) - .5) * i.info.y * .8 : 0;
+                // 각도가 아니라 둘레의 점으로 잡음을 읽는다. 각도는 뒤쪽에서 한 바퀴를 건너뛰어 선이 끊긴다
+                float2 dir = q / max(r, 1e-4);
+                float wob = kind < 1.5 ? (ValueNoise(dir * 4.2 + i.center.xy * 3 + i.info.x * .5) - .5) * i.info.y * .8 : 0;
                 float d = r - i.info.x + wob;
                 float w = i.info.y;
                 float ln = exp(-d * d / (w * w * .32));
@@ -63,9 +65,10 @@ Shader "Maengnori/SurfaceRing"
                 }
                 // 띠의 끝에서 빛이 남아 있으면 원판의 테두리가 보인다
                 float band = w * 4.5 + .12, cut = saturate(1 - abs(r - i.info.x) / band);
-                light *= smoothstep(0, .55, cut);
+                float soft = smoothstep(0, .55, cut);
+                light *= soft;
                 float hw = w * 2.1 + .05;
-                float h = exp(-d * d / (hw * hw)) * cos(d / hw * 2.2) * i.info.z;
+                float h = exp(-d * d / (hw * hw)) * cos(d / hw * 2.2) * i.info.z * soft;
                 return float4(i.color.rgb * light, h);
             }
             ENDHLSL
