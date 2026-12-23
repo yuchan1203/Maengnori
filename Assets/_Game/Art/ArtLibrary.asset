@@ -30,6 +30,6 @@ MonoBehaviour:
   lantern: {fileID: 2100000, guid: 04079f2f9a5348c47991f87f1160004e, type: 2}
   ambience: {fileID: 2100000, guid: d3d20ba08954821408e1ff0d825b1c09, type: 2}
   mote: {fileID: 2100000, guid: f6e7b5fa4c366604caabe1c3f313502e, type: 2}
-  panel: {fileID: 0}
-  style: {fileID: 0}
-  audio: {fileID: 0}
+  panel: {fileID: 11400000, guid: 5262740d0cd02534fb99fc1b42bc703b, type: 2}
+  style: {fileID: 7433441132597879392, guid: 4f80b63670405ea4eb776775228bc3e3, type: 3}
+  audio: {fileID: 11400000, guid: 64b45cced76e0e44787aa8e6237c978a, type: 2}

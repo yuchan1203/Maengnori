@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
 using Unity.Cinemachine;
 
 namespace Maengnori.EditorTools
@@ -125,9 +126,125 @@ namespace Maengnori.EditorTools
             a.lantern = Mat("Lantern", "Lantern");
             a.ambience = Mat("Ambience", "Ambience");
             a.mote = Mat("Mote", "Mote");
+            a.panel = BuildPanel();
+            a.audio = BuildAudio();
+            a.style = AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "Art/UI/Maengnori.uss");
             EditorUtility.SetDirty(a);
             AssetDatabase.SaveAssets();
             return a;
+        }
+
+        // ─── 소리 ─────────────────────────────────────────────────────
+
+        static AudioClip Clip(string name)
+        {
+            foreach (var ext in new[] { ".wav", ".ogg" })
+            {
+                string path = Root + "Audio/" + name + ext;
+                if (!File.Exists(path)) continue;
+                var im = (AudioImporter)AssetImporter.GetAtPath(path);
+                bool loop = ext == ".ogg";
+                var s = im.defaultSampleSettings;
+                var load = !loop ? AudioClipLoadType.DecompressOnLoad
+                    : name == "dawn" || name == "title" ? AudioClipLoadType.Streaming : AudioClipLoadType.CompressedInMemory;
+                if (s.loadType != load || s.compressionFormat != AudioCompressionFormat.Vorbis || Mathf.Abs(s.quality - 0.72f) > 0.01f)
+                {
+                    s.loadType = load;
+                    s.compressionFormat = AudioCompressionFormat.Vorbis;
+                    s.quality = 0.72f;
+                    im.defaultSampleSettings = s;
+                    im.loadInBackground = loop;
+                    im.SaveAndReimport();
+                }
+                return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            }
+            Debug.LogError("소리가 없습니다: " + name + ". Tools/AudioForge/forge.py를 먼저 돌리세요.");
+            return null;
+        }
+
+        static AudioClip[] Clips(string prefix, params string[] names) => System.Array.ConvertAll(names, n => Clip(prefix + n));
+
+        static AudioBank BuildAudio()
+        {
+            string path = Root + "Audio/AudioBank.asset";
+            var b = AssetDatabase.LoadAssetAtPath<AudioBank>(path);
+            if (b == null)
+            {
+                b = ScriptableObject.CreateInstance<AudioBank>();
+                AssetDatabase.CreateAsset(b, path);
+            }
+            b.gung = Clips("gung_", "3", "4", "5");
+            b.sang = Clips("sang_", "4", "5", "6");
+            b.u = Clips("u_", "3", "4", "5");
+            b.gak = Clips("gak_", "3", "4", "5");
+            b.chi = Clips("chi_", "3", "4", "5");
+            b.ghost = Clips("ghost_", "4", "5");
+            b.tap = Clip("tap");
+            b.heavy = Clip("heavy");
+            b.charge = Clip("charge");
+            b.stoneHit = Clip("stone_hit");
+            b.stoneBreak = Clip("stone_break");
+            b.stoneRise = Clip("stone_rise");
+            b.feverStart = Clip("fever_start");
+            b.bigBell = Clip("big_bell");
+            b.windBell = Clip("wind_bell");
+            b.cloudGong = Clip("cloud_gong");
+            b.woodenFish = Clip("wooden_fish");
+            b.drum = Clip("drum");
+            b.thunder = Clip("thunder");
+            b.silence = Clip("silence");
+            b.still = Clip("still");
+            b.starLit = Clip("star_lit");
+            b.visitorCatch = Clip("visitor_catch");
+            b.targetDone = Clip("target_done");
+            b.uiHover = Clip("ui_hover");
+            b.uiClick = Clip("ui_click");
+            b.uiBuy = Clip("ui_buy");
+            b.uiDeny = Clip("ui_deny");
+            b.uiOpen = Clip("ui_open");
+            b.uiClose = Clip("ui_close");
+            b.brush = Clip("brush");
+            b.achievement = Clip("achievement");
+            b.unlock = Clip("unlock");
+            string[] seasons = { "late_summer", "autumn", "winter", "spring", "summer", "last_night" };
+            b.ambience = Clips("amb_", seasons);
+            b.pads = Clips("pad_", seasons);
+            b.title = Clip("title");
+            b.feverLoop = Clip("fever_loop");
+            b.rainLoop = Clip("rain_loop");
+            b.dawn = Clip("dawn");
+            EditorUtility.SetDirty(b);
+            return b;
+        }
+
+        static PanelSettings BuildPanel()
+        {
+            string path = Root + "Art/UI/MaengnoriPanel.asset";
+            var p = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
+            if (p == null)
+            {
+                p = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(p, path);
+            }
+            p.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(Root + "Art/UI/Maengnori.tss");
+            p.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            p.referenceResolution = new Vector2Int(1920, 1080);
+            p.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            p.match = 0.5f;
+            // 한글을 글자마다 끊지 않고 낱말에서 줄을 바꾼다
+            string textPath = Root + "Art/UI/MaengnoriText.asset";
+            var text = AssetDatabase.LoadAssetAtPath<PanelTextSettings>(textPath);
+            if (text == null)
+            {
+                text = ScriptableObject.CreateInstance<PanelTextSettings>();
+                AssetDatabase.CreateAsset(text, textPath);
+            }
+            text.lineBreakingRules ??= new UnityEngine.TextCore.Text.UnicodeLineBreakingRules();
+            text.lineBreakingRules.useModernHangulLineBreakingRules = true;
+            EditorUtility.SetDirty(text);
+            p.textSettings = text;
+            EditorUtility.SetDirty(p);
+            return p;
         }
 
         static T Override<T>(VolumeProfile p) where T : VolumeComponent

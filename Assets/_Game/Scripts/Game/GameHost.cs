@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using Maengnori.Core;
+using Maengnori.UI;
 
 namespace Maengnori
 {
@@ -24,6 +25,10 @@ namespace Maengnori
         public StoneView Stones { get; private set; }
         public CreatureView Creatures { get; private set; }
         public CameraDirector Cam { get; private set; }
+        public GameUi Ui { get; private set; }
+        public LakeInput Input { get; private set; }
+        public StoryDirector Story { get; private set; }
+        public AudioDirector Audio { get; private set; }
 
         /// <summary>타이틀을 지나 플레이가 시작됐는가.</summary>
         public bool Started { get; private set; }
@@ -43,6 +48,8 @@ namespace Maengnori
         public event System.Action Replaced;
 
         float _saveIn = AutoSaveSeconds;
+        // 타이틀 뒤에서 호수가 도는 동안 일어난 일. 플레이가 시작되면 차례로 보여 준다
+        readonly System.Collections.Generic.List<GameEvent> _missed = new System.Collections.Generic.List<GameEvent>();
 
         void Awake()
         {
@@ -73,6 +80,16 @@ namespace Maengnori
             Creatures.Init(this);
             Cam.Init(this, MainCamera);
             Water.Init(this, MainCamera);
+
+            Ui = Child<GameUi>("UI");
+            Input = Child<LakeInput>("Input");
+            Story = Child<StoryDirector>("Story");
+            Audio = Child<AudioDirector>("Audio");
+            Ui.Init(this);
+            Input.Init(this);
+            Story.Init(this);
+            Audio.Init(this);
+            if (Game.Perm.finished) Sky.Dawn = 1;
             ApplySettings();
         }
 
@@ -94,6 +111,13 @@ namespace Maengnori
             QualitySettings.vSyncCount = s.vsync ? 1 : 0;
             Application.targetFrameRate = s.vsync ? -1 : 120;
             Lake.QualityChanged();
+#if !UNITY_EDITOR
+            if (Screen.fullScreen != s.fullscreen)
+            {
+                if (s.fullscreen) Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow);
+                else Screen.SetResolution(Mathf.Min(1600, Display.main.systemWidth), Mathf.Min(900, Display.main.systemHeight), FullScreenMode.Windowed);
+            }
+#endif
         }
 
         /// <summary>타이틀에서 물을 눌렀을 때.</summary>
@@ -101,8 +125,19 @@ namespace Maengnori
         {
             if (Started) return;
             Started = true;
+            if (Game.Perm.finished) { Story.PlayAfter(); return; }
+            if (!Game.Perm.introSeen) { Story.PlayIntro(); return; }
             if (HadSave && AwaySeconds > 60) Game.ApplyOffline(AwaySeconds);
             Cam.Cut(Shot.Play, false, 3.4f);
+            bool cleared = false;
+            foreach (var e in _missed)
+            {
+                cleared |= e.Kind == GameEventKind.ActCleared;
+                Story.OnEvent(e);
+                Ui.OnEvent(e);
+            }
+            _missed.Clear();
+            if (Game.ActClearPending && !cleared) Story.ResumeActClear();
         }
 
         /// <summary>처음부터 다시. 설정은 남긴다.</summary>
@@ -113,18 +148,25 @@ namespace Maengnori
             HadSave = false;
             Replace(new SaveData { settings = keep });
             Save();
+            if (Started) Story.PlayIntro();
         }
 
         /// <summary>규칙 객체를 통째로 바꾼다.</summary>
         public void Replace(SaveData data)
         {
             Game = new Game(data);
+            _missed.Clear();
             ShownLakeRadius = Game.LakeRadius;
             Lake.Snap();
             Pavilion.Snap();
             Sky.Dawn = 0;
             Sky.SetSeason(Game.Perm.act, true);
             Creatures.ClearLanterns();
+            Story.StopAll();
+            Input.EndBrush();
+            Input.CancelStill();
+            Ui.OnReplaced();
+            Audio.Replaced();
             Replaced?.Invoke();
         }
 
@@ -138,12 +180,15 @@ namespace Maengnori
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             ViewTime += dt;
+            Input.Tick(dt);
             if (Started || HadSave) Game.Tick(dt * Slow * Speed);
 
             var sim = Game.Sim;
             for (int i = 0; i < sim.NoteCount; i++)
             {
                 Lake.OnNote(sim.Notes[i]);
+                Ui.OnNote(sim.Notes[i]);
+                Audio.OnNote(sim.Notes[i]);
                 Note?.Invoke(sim.Notes[i]);
             }
             sim.NoteCount = 0;
@@ -154,7 +199,14 @@ namespace Maengnori
                 Sky.OnEvent(e);
                 Pavilion.OnEvent(e);
                 Stones.OnEvent(e);
-                if (Started) Cam.OnEvent(e);
+                if (Started)
+                {
+                    Cam.OnEvent(e);
+                    Story.OnEvent(e);
+                    Ui.OnEvent(e);
+                    Audio.OnEvent(e);
+                }
+                else if (Keeps(e.Kind)) _missed.Add(e);
                 Event?.Invoke(e);
             }
 
@@ -166,11 +218,17 @@ namespace Maengnori
             Cam.Tick(dt);
             Lake.Tick(dt);
             Sky.Tick(dt);
+            Ui.Tick(dt);
+            Audio.Tick(dt);
 
             if (!Started) return;
             _saveIn -= dt;
             if (_saveIn <= 0) Save();
         }
+
+        static bool Keeps(GameEventKind k) =>
+            k == GameEventKind.StoneBroken || k == GameEventKind.ActCleared || k == GameEventKind.ToneUnlocked || k == GameEventKind.PatternUnlocked
+            || k == GameEventKind.InstrumentUnlocked || k == GameEventKind.KoanUnlocked || k == GameEventKind.Achievement;
 
         void LateUpdate()
         {
