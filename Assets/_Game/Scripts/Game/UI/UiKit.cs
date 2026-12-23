@@ -869,6 +869,8 @@ namespace Maengnori.UI
     {
         System.Collections.Generic.List<Stroke> _strokes;
         public bool On;
+        /// <summary>아직 아무것도 간직하지 않은 칸.</summary>
+        public bool Vacant;
 
         public PatternIcon()
         {
@@ -891,6 +893,27 @@ namespace Maengnori.UI
             var p = ctx.painter2D;
             var c = contentRect.size * 0.5f;
             float r = s * 0.47f;
+            if (Vacant)
+            {
+                p.lineCap = LineCap.Round;
+                p.lineWidth = 1.4f;
+                p.strokeColor = Ink.A(Palette.Paper, 0.6f);
+                for (int i = 0; i < 14; i++)
+                {
+                    float a = i * 360f / 14;
+                    p.BeginPath();
+                    p.Arc(c, r, a, a + 13);
+                    p.Stroke();
+                }
+                p.lineWidth = 2f;
+                p.BeginPath();
+                p.MoveTo(c - new Vector2(r * 0.30f, 0));
+                p.LineTo(c + new Vector2(r * 0.30f, 0));
+                p.MoveTo(c - new Vector2(0, r * 0.30f));
+                p.LineTo(c + new Vector2(0, r * 0.30f));
+                p.Stroke();
+                return;
+            }
             p.lineWidth = 1f;
             p.strokeColor = Ink.A(Palette.Paper, 0.22f);
             p.BeginPath();

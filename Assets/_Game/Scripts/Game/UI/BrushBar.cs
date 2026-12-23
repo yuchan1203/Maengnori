@@ -108,6 +108,7 @@ namespace Maengnori.UI
                 _saves[i].Show(has || i == G.Perm.saved.Count);
                 _saveNames[i].Set(has ? "간직한 길 " + (i + 1) : "빈자리");
                 _saves[i].EnableInClassList("item--locked", !has);
+                _saveIcons[i].Vacant = !has;
                 _saveIcons[i].Set(has ? G.Perm.saved[i].strokes : null, false);
             }
         }
