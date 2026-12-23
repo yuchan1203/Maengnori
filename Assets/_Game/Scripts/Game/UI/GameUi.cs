@@ -294,7 +294,9 @@ namespace Maengnori.UI
             if (!started) Title.Tick(dt);
 
             _notice.Show(still);
-            if (still) _notice.Set("여운꽃이 필 자리를 길게 누른다  <color=#8C93A3>Esc로 그만둔다</color>");
+            if (still)
+                _notice.Set(G.AfterglowGain >= 1 ? "여운꽃이 필 자리를 길게 누른다  <color=#8C93A3>Esc로 그만둔다</color>"
+                    : "물을 길게 누르면 여운 없이 새 밤이 열린다  <color=#8C93A3>Esc로 그만둔다</color>");
 
             BrushBar.Show(brush && !_cinema);
             Toasts.EnableInClassList("toasts--high", brush);

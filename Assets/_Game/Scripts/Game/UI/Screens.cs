@@ -54,7 +54,7 @@ namespace Maengnori.UI
     /// <summary>밤을 끝내기 전에 얻는 것과 다음 밤의 화두를 보여 준다. 막을 마친 뒤에도 같은 창을 쓴다.</summary>
     public sealed class StillScreen : SheetScreen
     {
-        readonly Label _gain, _unit, _note, _next, _title, _go;
+        readonly Label _gain, _unit, _note, _next, _vow, _title, _go;
         readonly VisualElement _koans, _koanBox, _goBtn, _close;
         readonly VisualElement[] _cards = new VisualElement[Content.Koans.Length];
         readonly Label[] _marks = new Label[Content.Koans.Length];
@@ -79,11 +79,11 @@ namespace Maengnori.UI
             }
             var head = Ui.Box("sheet__head", _title = Ui.Text("고요", "sheet__title"), Ui.Text("靜", "sheet__hanja"));
             head.Add(_close = Ui.Text("닫기", "link").Press(() => UI.Close()));
-            _koanBox = Ui.Box("", Ui.Text("다음 밤의 화두", "still__h"), Ui.Text("화두를 지킨 밤에 여운을 하나라도 얻으면 깨달음이 남아, 모든 울림이 영구히 ×1.6이 된다.", "still__p"), _koans);
+            _koanBox = Ui.Box("", Ui.Text("다음 밤의 화두", "still__h"), Ui.Text("화두를 지킨 밤에 지난 여운의 7할만큼 울리면 깨달음이 남아, 모든 울림이 영구히 ×1.6이 된다.", "still__p"), _koans);
             _goBtn = Ui.Box("btn btn--gold", _go = Ui.Text("")).Press(Go);
             Add(Sheet("still", head,
                 Ui.Box("still__gain", _gain = Ui.Text("", "still__n"), _unit = Ui.Text("", "still__u")),
-                _note = Ui.Text("", "still__p"), _next = Ui.Text("", "still__p"), _koanBox,
+                _note = Ui.Text("", "still__p"), _next = Ui.Text("", "still__p"), _vow = Ui.Text("", "still__p"), _koanBox,
                 Ui.Box("sheet__foot", _goBtn)));
         }
 
@@ -125,12 +125,20 @@ namespace Maengnori.UI
             _koanBox.Show(G.KoansUnlocked && !(act && G.Perm.act + 1 >= Content.FinaleAct));
             for (int i = 0; i < _cards.Length; i++)
             {
+            bool vowed = G.Koan != KoanId.None && !G.Perm.enlightened[G.Run.koan];
+            _vow.Show(vowed);
+            if (vowed)
+            {
+                string koan = Content.Koans[G.Run.koan].Name, name = "화두 「" + koan + "」";
+                _vow.Set(G.WillEnlighten ? "<color=#F2B84B>" + name + Ui.Josa(koan, "을", "를") + " 지켰다. 이 밤을 보내면 깨달음이 남는다.</color>"
+                    : name + "의 깨달음은 " + Num.Format(G.EnlightenAt) + " 울림에 있다 (지금까지 " + Num.Format(G.Run.echoTotal) + ")");
+            }
                 bool on = G.KoanUnlocked(i);
                 _cards[i].Show(on);
                 _cards[i].EnableInClassList("koan--on", i == _koan);
                 _marks[i].Set(i > 0 && G.Perm.enlightened[i] ? "깨달음" : "");
             }
-            _go.Set(act ? "다음 계절로" : "여운꽃이 필 자리를 고른다");
+            _go.Set(act ? "다음 계절로" : G.AfterglowGain >= 1 ? "여운꽃이 필 자리를 고른다" : "여운 없이 새 밤을 연다");
         }
 
         float _t;

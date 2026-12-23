@@ -61,6 +61,8 @@ namespace Maengnori.UI
         void BuildEcho()
         {
             var chips = Ui.Box("chips", _chain, _fever, _wind, _breath, _koan);
+            _koan.pickingMode = PickingMode.Position;
+            _ui.Tip.Attach(_koan, Side.Right, KoanTip);
             Add(Ui.Box("echo", Ui.Text("울림", "echo__label"), _echo = Ui.Text("0", "echo__value"), _rate = Ui.Text("", "echo__rate"), chips));
         }
 
@@ -82,6 +84,17 @@ namespace Maengnori.UI
             var wash = new InkWash(new Color(0.012f, 0.016f, 0.030f, 0.78f));
             wash.AddToClassList("season__wash");
             Add(Ui.Box("season", wash, _season = Ui.Text("", "season__name"), _title = Ui.Text("", "season__title"), _stone, _dial));
+        }
+
+        void KoanTip(Tip t)
+        {
+            var k = Content.Koans[G.Run.koan];
+            t.Title("화두 「" + k.Name + "」").Body(k.Line);
+            t.Row("얻는 것", k.Gain);
+            t.Row("내놓는 것", k.Price);
+            if (G.Perm.enlightened[G.Run.koan]) t.Row("깨달음", "이미 얻었다");
+            else if (G.WillEnlighten) t.Row("깨달음", "이 밤을 보내면 남는다");
+            else t.Row("깨달음까지", Num.Format(G.EnlightenAt) + " 울림");
         }
 
         void StoneTip(Tip t)
@@ -232,7 +245,7 @@ namespace Maengnori.UI
             _fever.Set(fever, Num.Mult(g.Run.feverMult) + "  " + Mathf.CeilToInt(g.Run.feverLeft) + "초", true);
             _wind.Set(g.TailwindLeft > 0, "×2.5  " + Mathf.CeilToInt(g.TailwindLeft) + "초", true);
             _breath.Set(g.HeavyUnlocked && g.CanTap, g.MaxBreath > 1 ? Mathf.FloorToInt(g.Run.breath) + " / " + g.MaxBreath : g.Run.breath >= 1 ? "가득" : Num.Percent(g.Run.breath), g.Run.breath >= 1);
-            _koan.Set(g.Koan != KoanId.None, Content.Koans[g.Run.koan].Name);
+            _koan.Set(g.Koan != KoanId.None, Content.Koans[g.Run.koan].Name, g.WillEnlighten);
 
             _season.Set(g.Act.Season);
             _title.Set(g.Act.Title + " · " + Ui.Ordinal(g.Perm.nights + 1) + " 밤");

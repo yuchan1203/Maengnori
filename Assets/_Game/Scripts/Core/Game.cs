@@ -200,11 +200,18 @@ namespace Maengnori.Core
             return Math.Pow(10, 3 + Math.Pow(want / (GainScale * GainMult), 1 / GainPower));
         }
 
-        /// <summary>고요에 든다. 고른 자리에 여운꽃이 남는다.</summary>
+        /// <summary>화두를 지킨 밤이 깨달음을 남기는 데 드는 울림. 지난 밤들이 남긴 여운의 7할만큼 울리면 된다.</summary>
+        public double EnlightenAt =>
+            Math.Pow(10, 3 + Math.Pow(Math.Max(1, 0.7 * Perm.afterglowTotal) / (GainScale * GainMult), 1 / GainPower));
+
+        /// <summary>지금 밤을 마치면 화두를 깨닫는가.</summary>
+        public bool WillEnlighten => Koan != KoanId.None && !Perm.enlightened[Run.koan] && Run.echoTotal >= EnlightenAt;
+
+        /// <summary>고요에 든다. 여운이 남는 밤이면 고른 자리에 여운꽃이 핀다.</summary>
         public bool Still(float x, float y, int nextKoan = 0)
         {
             if (!StillUnlocked || ActClearPending) return false;
-            FinishNight(x, y);
+            FinishNight(x, y, AfterglowGain >= 1);
             BeginFreshNight(nextKoan);
             Events.Push(GameEventKind.Still, x, y, LastGain);
             return true;
@@ -212,11 +219,11 @@ namespace Maengnori.Core
 
         public double LastGain { get; private set; }
 
-        void FinishNight(float x, float y)
+        void FinishNight(float x, float y, bool blooms)
         {
             double gain = AfterglowGain;
             LastGain = gain;
-            if (Koan != KoanId.None && !Perm.enlightened[Run.koan] && gain >= 1)
+            if (WillEnlighten)
             {
                 Perm.enlightened[Run.koan] = true;
                 Events.Push(GameEventKind.Enlightened, index: Run.koan);
@@ -246,11 +253,13 @@ namespace Maengnori.Core
                 Perm.ghosts.Add(new GhostState { x = nx, y = ny, act = Perm.act, total = Run.echoTotal, chain = _bestChainThisNight });
             else (near ?? Perm.ghosts[Perm.nights % Perm.ghosts.Count]).strength += 1;
         }
+            if (!blooms) return;
 
         void BeginFreshNight(int koan)
         {
             ulong seed = Run.seed + 1;
-            Data.run = new RunState { seed = seed, koan = KoansUnlocked && KoanUnlocked(koan) ? koan : 0 };
+            // 제야에는 고요에 들 수 없어 화두를 내려놓을 길도 없다
+            Data.run = new RunState { seed = seed, koan = !InFinale && KoansUnlocked && KoanUnlocked(koan) ? koan : 0 };
             _bestChainThisNight = 0;
             StartNight(fresh: true);
         }
@@ -261,7 +270,7 @@ namespace Maengnori.Core
             if (!ActClearPending) return;
             ActClearPending = false;
             var stone = StonePosition(Perm.stones - 1);
-            FinishNight(stone.x, stone.y);
+            FinishNight(stone.x, stone.y, true);
             StampAct(Perm.act + 1);
             Perm.act++;
             Perm.stones = 0;
