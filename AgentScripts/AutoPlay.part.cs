@@ -69,10 +69,10 @@ public static class AutoPlay
         var g = h.Game;
         double now = EditorApplication.timeSinceStartup;
 
-        // 같은 자리에 오래 머물면 막힌 것이다
+        // 같은 자리에 오래 머물면 막힌 것이다. 끝맺음은 원래 길다
         string key = $"{g.Stage}/{g.Perm.bell}/{g.Perm.nights}/{h.Story.Busy}/{h.Ui.AnyScreen}/{(int)(g.Stats.playSeconds / 60)}";
         if (key != _stuckKey) { _stuckKey = key; _stuckSince = now; }
-        else if (now - _stuckSince > 40) { Log($"막힘: {key} {Clock(g.Stats.playSeconds)}"); End("막힘"); return; }
+        else if (now - _stuckSince > (g.Perm.finished ? 240 : 40)) { Log($"막힘: {key} {Clock(g.Stats.playSeconds)}"); End("막힘"); return; }
 
         if (!h.Started) { h.Begin(); return; }
 
