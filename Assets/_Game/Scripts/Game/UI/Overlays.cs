@@ -109,7 +109,7 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>왼쪽 아래에 쌓이는 알림. 네 개까지만 보이고 나머지는 기다린다.</summary>
+    /// <summary>왼쪽 아래에 쌓이는 알림. 세 개까지만 보이고 나머지는 기다린다.</summary>
     public sealed class ToastList : VisualElement
     {
         struct Item { public string Title, Body; public Color Color; public VisualElement Icon; }
@@ -149,7 +149,7 @@ namespace Maengnori.UI
                 _live[i].e.RemoveFromHierarchy();
                 _live.RemoveAt(i);
             }
-            if (hold || _wait.Count == 0 || _live.Count >= 4 || _gap > 0) return;
+            if (hold || _wait.Count == 0 || _live.Count >= 3 || _gap > 0) return;
             _gap = 0.28f;
             var it = _wait.Dequeue();
             var text = Ui.Box("grow", Ui.Text(it.Title, "toast__title"));
