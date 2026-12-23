@@ -84,7 +84,7 @@ namespace Maengnori.UI
         void BuildEcho()
         {
             _chips = Ui.Box("chips", _chain, _fever, _wind, _breath, _koan);
-            _ui.Tip.Attach(_chain, Side.Below, t => t.Play(Scene.Ensemble).Change(Sign.Echo, "", Num.Mult(G.Sim.ChainMult))
+            _ui.Tip.Attach(_chain, Side.Below, t => t.Play(Scene.Ensemble).Change(Sign.Echo, "", Num.LiveMult(G.Sim.ChainMult))
                 .Row(Sign.Ensemble, G.Sim.Chain.ToString(), Palette.Gold).Row(Sign.Feat, Num.Format(G.Stats.bestChain)));
             _ui.Tip.Attach(_fever, Side.Below, t => t.Play(Scene.Fever));
             _ui.Tip.Attach(_wind, Side.Below, t => t.Play(Scene.Guest));
@@ -291,7 +291,7 @@ namespace Maengnori.UI
             if (room > 0 && half > 0) _echoBox.style.left = Mathf.Max(0, 2 * (Left + half) - room);
             _rate.Set("+" + Num.Live(g.Run.rate) + "/초");
             int chain = g.Sim.Chain;
-            _chain.Set(chain >= 3, chain + "  " + Num.Mult(g.Sim.ChainMult), chain >= 100);
+            _chain.Set(chain >= 3, chain + "  " + Num.LiveMult(g.Sim.ChainMult), chain >= 100);
             _fever.Set(fever, Num.Mult(g.Run.feverMult), true, g.Run.feverLeft / g.FeverSeconds);
             _wind.Set(g.TailwindLeft > 0, "×2.5", true, g.TailwindLeft / Game.TailwindSeconds);
             bool full = g.Run.breath >= g.MaxBreath;
@@ -328,7 +328,7 @@ namespace Maengnori.UI
             if (g.PulseUnlocked)
             {
                 _ready.style.visibility = g.CanRelease ? Visibility.Visible : Visibility.Hidden;
-                _pulseText.Set(Num.Mult(g.FeverMultAt(Math.Max(1, g.Run.pulse))));
+                _pulseText.Set(Num.LiveMult(g.FeverMultAt(Math.Max(1, g.Run.pulse))));
             }
             for (int i = 0; i < 4; i++)
             {

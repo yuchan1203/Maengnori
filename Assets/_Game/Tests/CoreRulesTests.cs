@@ -650,6 +650,10 @@ namespace Maengnori.Tests
             Assert.AreEqual("59:00", Num.Wait(3540));
             Assert.AreEqual("", Num.Wait(3601), "한 시간을 넘기는 기다림은 세지 않는다");
             Assert.AreEqual("120:00:00", Num.Time(432000), "지새운 시간은 길어도 그대로 센다");
+            Assert.AreEqual("×3", Num.Mult(3));
+            Assert.AreEqual("×1.15", Num.Mult(1.15));
+            Assert.AreEqual("×12.5", Num.Mult(12.5));
+            Assert.AreEqual("×3.00", Num.LiveMult(3));
             Assert.AreEqual("-20%", Num.Less(0.8));
             Assert.AreEqual("0%", Num.Less(1));
         }

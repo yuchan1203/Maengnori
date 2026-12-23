@@ -194,7 +194,7 @@ namespace Maengnori.UI
                 tip.Row(Sign.Wide, G.P.Radius[t].ToString("0.0"));
                 tip.Row(Sign.Time, Num.Seconds(G.P.Recharge[t]));
                 if (t == G.Perm.act) tip.Row(Signs.Season(t), "×3", Palette.Gold);
-                if (t == (int)Tone.Gak) tip.Row(Sign.Spring, Num.Mult(G.GrowthMult), Palette.Tones[t]);
+                if (t == (int)Tone.Gak) tip.Row(Sign.Spring, Num.LiveMult(G.GrowthMult), Palette.Tones[t]);
                 int mile = Game.NextMilestone(G.Run.lotus[t]);
                 if (mile > 0) tip.Row(Signs.Lotus(t), mile + " → " + Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang)), Palette.Tones[t]);
             });

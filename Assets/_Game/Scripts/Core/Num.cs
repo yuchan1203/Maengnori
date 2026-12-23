@@ -59,12 +59,10 @@ namespace Maengnori.Core
             return head.ToString("0.00", Inv) + mark + e;
         }
 
-        public static string Mult(double v)
-        {
-            if (v < 9.995) return "×" + v.ToString("0.00", Inv);
-            if (v < 99.95) return "×" + v.ToString("0.0", Inv);
-            return "×" + Format(v);
-        }
+        public static string Mult(double v) => "×" + (v < 99.95 ? v.ToString(v < 9.995 ? "0.##" : "0.#", Inv) : Format(v));
+
+        /// <summary>줄곧 오르내리는 곱.</summary>
+        public static string LiveMult(double v) => "×" + (v < 99.95 ? v.ToString(v < 9.995 ? "0.00" : "0.0", Inv) : Live(v));
 
         public static string Percent(double v, int digits = 0) => (v * 100).ToString(digits == 0 ? "0" : "0.0", Inv) + "%";
 
