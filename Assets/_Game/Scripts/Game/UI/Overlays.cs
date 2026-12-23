@@ -535,7 +535,10 @@ namespace Maengnori.UI
             Ui.Classes(this, "fill title");
             Add(Ui.Box("title__col", Ui.Text("맥놀이", "title__name"), Ui.Text("가라앉은 종", "title__sub")));
             Add(Ui.Box("title__start", _prompt = Ui.Text("", "title__prompt"), _state = Ui.Text("", "title__state")));
-            Add(Ui.Box("title__menu",
+            // 후반에는 이 자리까지 연꽃이 찬다
+            var under = new InkWash(Ink.A(Palette.Shade, 0.84f));
+            under.AddToClassList("title__wash");
+            Add(Ui.Box("title__menu", under,
                 Ui.Text("설정", "link").Press(() => { UiSound.Click(); ui.Open(ui.Settings); }),
                 Ui.Text("끝내기", "link").Press(ui.Quit)));
         }

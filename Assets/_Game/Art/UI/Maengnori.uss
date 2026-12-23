@@ -213,6 +213,7 @@ Label { margin: 0; padding: 0; }
 .title__prompt { font-size: 26px; -unity-font-definition: var(--f-serif); text-shadow: 0 2px 12px rgba(4, 6, 12, 0.95); }
 .title__state { font-size: 16px; color: var(--paper-soft); margin-top: 7px; text-shadow: 0 1px 8px rgba(4, 6, 12, 0.95); }
 .title__menu { position: absolute; right: 44px; bottom: 36px; flex-direction: row; }
+.title__wash { left: -90px; right: -80px; top: -56px; bottom: -56px; }
 .link { font-size: 16px; color: var(--paper-soft); padding: 8px 14px; transition-property: color; transition-duration: 0.12s; text-shadow: 0 1px 6px rgba(4, 6, 12, 0.95); }
 .link:hover { color: var(--gold); }
 
