@@ -641,6 +641,49 @@ namespace Maengnori.UI
         }
     }
 
+    /// <summary>아래에 더 있다는 표시. 목록의 끝이 어둠에 잠기듯 스러진다.</summary>
+    public sealed class FadeDown : VisualElement
+    {
+        const int N = 6;
+
+        public FadeDown()
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("more");
+            generateVisualContent += Draw;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            float w = contentRect.width, h = contentRect.height;
+            if (w < 2 || h < 2) return;
+            var m = ctx.Allocate((N + 1) * 2, N * 6);
+            for (int i = 0; i <= N; i++)
+            {
+                float y = i / (float)N;
+                var c = Ink.A(Palette.Shade, 0.96f * Mathf.SmoothStep(0, 1, y));
+                m.SetNextVertex(new Vertex { position = new Vector3(0, y * h, Vertex.nearZ), tint = c });
+                m.SetNextVertex(new Vertex { position = new Vector3(w, y * h, Vertex.nearZ), tint = c });
+            }
+            for (int i = 0; i < N; i++)
+            {
+                int k = i * 2;
+                m.SetNextIndex((ushort)k); m.SetNextIndex((ushort)(k + 1)); m.SetNextIndex((ushort)(k + 2));
+                m.SetNextIndex((ushort)(k + 1)); m.SetNextIndex((ushort)(k + 3)); m.SetNextIndex((ushort)(k + 2));
+            }
+            var p = ctx.painter2D;
+            p.lineWidth = 2;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            p.strokeColor = Ink.A(Palette.Paper, 0.7f);
+            p.BeginPath();
+            p.MoveTo(new Vector2(w * 0.5f - 7, h - 17));
+            p.LineTo(new Vector2(w * 0.5f, h - 11));
+            p.LineTo(new Vector2(w * 0.5f + 7, h - 17));
+            p.Stroke();
+        }
+    }
+
     /// <summary>돌 네 개의 진행과 지금 돌의 남은 힘.</summary>
     public sealed class StoneBar : VisualElement
     {

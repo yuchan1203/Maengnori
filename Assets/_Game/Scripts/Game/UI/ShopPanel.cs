@@ -23,7 +23,8 @@ namespace Maengnori.UI
         readonly GameHost _host;
         readonly List<Item> _items = new List<Item>();
         readonly VisualElement[] _seg = new VisualElement[3];
-        readonly VisualElement _instrSec, _autoLotus, _autoArts;
+        readonly VisualElement _instrSec, _autoLotus, _autoArts, _more;
+        readonly ScrollView _scroll;
         int _amount; // 0 하나, 1 열, 2 최대
         float _timer;
 
@@ -47,10 +48,11 @@ namespace Maengnori.UI
             Add(Ui.Box("shop__top", Ui.Text("연못", "shop__title"), seg));
             ui.Tip.Attach(seg, Side.Left, t => t.Title("한 번에 심을 송이").Body("Shift를 누르고 있으면 열 송이, Ctrl을 누르고 있으면 심을 수 있는 만큼 심는다."));
 
-            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            var scroll = _scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.AddToClassList("shop__scroll");
             scroll.mouseWheelScrollSize = 420;
             Add(scroll);
+            Add(_more = new FadeDown());
 
             scroll.Add(Section("연꽃", out _autoLotus, () => G.Perm.autoLotus = !G.Perm.autoLotus));
             for (int t = 0; t < LakeParams.Tones; t++) scroll.Add(LotusRow(t));
@@ -284,6 +286,8 @@ namespace Maengnori.UI
                 it.Bump -= dt;
                 if (it.Bump <= 0) it.Root.RemoveFromClassList("item--bump");
             }
+            var bar = _scroll.verticalScroller;
+            _more.EnableInClassList("more--on", bar.highValue > 8 && bar.value < bar.highValue - 8);
             _timer -= dt;
             if (_timer > 0) return;
             _timer = 0.1f;
