@@ -642,6 +642,76 @@ namespace Maengnori.UI
         }
     }
 
+    /// <summary>옛 책의 겹줄 테두리. 바깥 줄은 붓으로 굵게, 안쪽 줄은 가늘게 긋는다.</summary>
+    public sealed class BrushFrame : VisualElement
+    {
+        const int N = 16;
+        const float Inset = 6, Cross = 5;
+        static readonly Vector2[] Over = new Vector2[N + 1], Under = new Vector2[N + 1];
+        readonly Color _c;
+        readonly bool _spine;
+
+        /// <param name="spine">참이면 책등처럼 왼쪽에만 긋는다.</param>
+        public BrushFrame(Color c, bool spine = false)
+        {
+            _c = c;
+            _spine = spine;
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("fill");
+            generateVisualContent += Draw;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            float w = contentRect.width, h = contentRect.height;
+            if (w < 40 || h < 40) return;
+            var p = ctx.painter2D;
+            var rng = new Rng(17);
+            p.fillColor = _c;
+            p.strokeColor = Ink.A(_c, _c.a * 0.36f);
+            p.lineWidth = 0.9f;
+            Pull(p, rng, new Vector2(0, _spine ? 0 : -Cross), new Vector2(0, _spine ? h : h + Cross * 0.4f));
+            if (_spine)
+            {
+                p.BeginPath();
+                p.MoveTo(new Vector2(Inset, 0));
+                p.LineTo(new Vector2(Inset, h));
+                p.Stroke();
+                return;
+            }
+            Pull(p, rng, new Vector2(-Cross, 0), new Vector2(w + Cross * 0.4f, 0));
+            Pull(p, rng, new Vector2(w, -Cross * 0.4f), new Vector2(w, h + Cross));
+            Pull(p, rng, new Vector2(-Cross * 0.4f, h), new Vector2(w + Cross, h));
+            p.BeginPath();
+            p.MoveTo(new Vector2(Inset, Inset));
+            p.LineTo(new Vector2(w - Inset, Inset));
+            p.LineTo(new Vector2(w - Inset, h - Inset));
+            p.LineTo(new Vector2(Inset, h - Inset));
+            p.ClosePath();
+            p.Stroke();
+        }
+
+        // 붓을 눌러 대고 끌다가 힘을 뺀다. 굵기가 조금씩 흔들린다
+        static void Pull(Painter2D p, Rng rng, Vector2 a, Vector2 b)
+        {
+            Vector2 d = (b - a).normalized, n = new Vector2(-d.y, d.x);
+            float len = Vector2.Distance(a, b);
+            for (int i = 0; i <= N; i++)
+            {
+                float t = i / (float)N, half = Mathf.Lerp(1.25f, 0.75f, t) + 0.7f * Mathf.Exp(-t * 16) + rng.Range(-0.22f, 0.22f);
+                var at = a + d * (len * t) + n * rng.Range(-0.3f, 0.3f);
+                Over[i] = at + n * half;
+                Under[i] = at - n * half;
+            }
+            p.BeginPath();
+            p.MoveTo(Over[0]);
+            for (int i = 1; i <= N; i++) p.LineTo(Over[i]);
+            for (int i = N; i >= 0; i--) p.LineTo(Under[i]);
+            p.ClosePath();
+            p.Fill();
+        }
+    }
+
     /// <summary>아래에 더 있다는 표시. 목록의 끝이 어둠에 잠기듯 스러진다.</summary>
     public sealed class FadeDown : VisualElement
     {
@@ -662,7 +732,8 @@ namespace Maengnori.UI
             for (int i = 0; i <= N; i++)
             {
                 float y = i / (float)N;
-                var c = Ink.A(Palette.Shade, 0.96f * Mathf.SmoothStep(0, 1, y));
+                // 반쯤 잘린 칸이 화살표와 겹쳐 읽히지 않게 아래 절반은 거의 덮는다
+                var c = Ink.A(Palette.Shade, 0.985f * Mathf.SmoothStep(0, 1, y * 1.7f));
                 m.SetNextVertex(new Vertex { position = new Vector3(0, y * h, Vertex.nearZ), tint = c });
                 m.SetNextVertex(new Vertex { position = new Vector3(w, y * h, Vertex.nearZ), tint = c });
             }

@@ -37,6 +37,7 @@ namespace Maengnori.UI
             _host = ui.Host;
             AddToClassList("shop");
             pickingMode = PickingMode.Position;
+            Add(new BrushFrame(Ink.A(Palette.Paper, 0.40f), true));
 
             var seg = Ui.Box("seg");
             string[] names = { "×1", "×10", "최대" };

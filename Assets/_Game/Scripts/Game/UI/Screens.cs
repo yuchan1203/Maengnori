@@ -39,7 +39,8 @@ namespace Maengnori.UI
 
         protected static VisualElement Sheet(string cls, params VisualElement[] kids)
         {
-            var s = Ui.Box("sheet " + cls, kids);
+            var s = Ui.Box("sheet " + cls, new BrushFrame(Ink.A(Palette.Paper, 0.46f)));
+            foreach (var k in kids) s.Add(k);
             s.pickingMode = PickingMode.Position;
             return s;
         }
@@ -424,7 +425,7 @@ namespace Maengnori.UI
         {
             _rows = Ui.Box("credits__rows");
             _again = Ui.Button("처음부터 다시", "minibtn", Again);
-            _card = Ui.Box("credits",
+            _card = Ui.Box("credits", new BrushFrame(Ink.A(Palette.DayInk, 0.62f)),
                 Ui.Text("맥놀이", "credits__name"), Ui.Text("가라앉은 종", "credits__sub"), _rows,
                 Ui.Text("한 번에 한 사람씩, 서른세 번.\n마지막은 종지기의 이름이었다.", "credits__line"),
                 Ui.Text("글꼴 고운바탕 · 동해독도 · IBM Plex Sans KR · Noto Serif KR (SIL OFL 1.1)\n만든 엔진 Unity", "credits__small"),

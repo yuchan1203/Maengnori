@@ -116,9 +116,14 @@ Label { margin: 0; padding: 0; }
 /* ─── 오른쪽: 상점 ─── */
 .shop {
     position: absolute; right: 0; top: 0; bottom: 0; width: 408px;
-    background-color: rgba(9, 12, 19, 0.88); border-left-width: 1px; border-color: var(--line);
+    background-color: rgba(9, 12, 19, 0.88);
     padding: 18px 0 14px 0;
     transition-property: translate; transition-duration: 0.45s; transition-timing-function: ease-out-cubic;
+}
+/* 한지 결. 창과 상점이 같은 종이로 보이게 한다 */
+.shop, .sheet, .sky, .brushbar__in {
+    background-image: url("project://database/Assets/_Game/Art/UI/Hanji.png"); background-repeat: repeat repeat; background-size: 460px 460px;
+    -unity-background-image-tint-color: rgba(92, 108, 142, 0.10);
 }
 .shop--away { translate: 420px 0; }
 .shop__top { flex-direction: row; align-items: center; padding: 0 18px 8px 20px; }
@@ -129,7 +134,7 @@ Label { margin: 0; padding: 0; }
 .seg__b--on { background-color: rgba(242, 184, 75, 0.20); color: var(--gold); }
 .shop__scroll { flex-grow: 1; }
 .shop__scroll > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding: 0 14px 20px 16px; }
-.more { position: absolute; left: 1px; right: 10px; bottom: 14px; height: 64px; opacity: 0; transition-property: opacity; transition-duration: 0.25s; }
+.more { position: absolute; left: 7px; right: 10px; bottom: 0; height: 92px; opacity: 0; transition-property: opacity; transition-duration: 0.25s; }
 .more--on { opacity: 1; }
 .shop__sec { flex-direction: row; align-items: center; margin-top: 12px; margin-bottom: 5px; }
 .shop__sec-name { font-size: 15px; -unity-font-definition: var(--f-serif); color: var(--paper-soft); margin-right: 10px; }
@@ -234,7 +239,7 @@ Label { margin: 0; padding: 0; }
 /* ─── 창 ─── */
 .screen { background-color: rgba(6, 8, 13, 0.72); align-items: center; justify-content: center; opacity: 0; transition-property: opacity; transition-duration: 0.25s; }
 .screen--in { opacity: 1; }
-.sheet { background-color: rgb(12, 16, 26); border-width: 1px; border-color: rgba(241, 232, 214, 0.24); border-radius: 8px; padding: 30px 36px; }
+.sheet { background-color: rgb(12, 16, 26); padding: 32px 38px; }
 .sheet__head { flex-direction: row; align-items: center; margin-bottom: 14px; }
 .sheet__title { font-size: 34px; -unity-font-definition: var(--f-serif); }
 .sheet__hanja { font-size: 20px; -unity-font-definition: var(--f-hanja); color: var(--paper-faint); margin-left: 12px; margin-top: 8px; flex-grow: 1; }
@@ -246,7 +251,7 @@ Label { margin: 0; padding: 0; }
 .btn--gold { border-color: var(--gold); color: var(--gold); background-color: rgba(242, 184, 75, 0.12); }
 .btn--gold:hover { background-color: rgba(242, 184, 75, 0.26); border-color: var(--gold); }
 .btn--off { opacity: 0.4; }
-.btn--red { border-color: rgba(255, 90, 60, 0.7); color: rgb(255, 150, 126); }
+.btn--red { margin-left: 0; border-color: rgba(255, 90, 60, 0.7); color: rgb(255, 150, 126); }
 .btn__fill { position: absolute; left: 0; top: 0; bottom: 0; background-color: rgba(255, 90, 60, 0.35); }
 
 /* 고요 */
@@ -275,7 +280,7 @@ Label { margin: 0; padding: 0; }
 .sky__quarter { position: absolute; translate: -50% 0; padding: 0 6px; font-size: 17px; -unity-text-align: middle-center; background-color: rgba(5, 8, 16, 0.94); border-radius: 3px; }
 .sky__side { position: absolute; right: 60px; top: 70px; bottom: 60px; width: 400px; }
 .sky__glow { font-size: 54px; -unity-font-definition: var(--f-serif); color: rgb(191, 212, 255); margin-top: -6px; }
-.sky__card { margin-top: 24px; padding: 20px 22px; border-width: 1px; border-color: rgba(191, 212, 255, 0.30); border-radius: 7px; background-color: rgba(19, 28, 46, 0.72); min-height: 250px; }
+.sky__card { margin-top: 24px; margin-bottom: 8px; padding: 22px 24px; background-color: rgba(19, 28, 46, 0.72); min-height: 250px; }
 .sky__name { font-size: 28px; -unity-font-definition: var(--f-serif); }
 .sky__cost { font-size: 20px; margin-top: 12px; }
 
