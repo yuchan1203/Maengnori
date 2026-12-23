@@ -134,13 +134,17 @@ namespace Maengnori.UI
                     : name + "의 깨달음은 " + Num.Format(G.EnlightenAt) + " 울림에 있다 (지금까지 " + Num.Format(G.Run.echoTotal) + ")");
             }
             _koanBox.Show(G.KoansUnlocked && !(act && G.Perm.act + 1 >= Content.FinaleAct));
+            int open = 0;
             for (int i = 0; i < _cards.Length; i++)
             {
                 bool on = G.KoanUnlocked(i);
+                if (on) open++;
                 _cards[i].Show(on);
                 _cards[i].EnableInClassList("koan--on", i == _koan);
                 _marks[i].Set(i > 0 && G.Perm.enlightened[i] ? "깨달음" : "");
             }
+            _koans.EnableInClassList("koans--two", open == 2 || open == 4);
+            _goBtn.EnableInClassList("btn--gold", act || G.AfterglowGain >= 1);
             _go.Set(act ? "다음 계절로" : G.AfterglowGain >= 1 ? "여운꽃이 필 자리를 고른다" : "여운 없이 새 밤을 연다");
         }
 

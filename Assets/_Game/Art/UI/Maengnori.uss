@@ -223,6 +223,7 @@ Label { margin: 0; padding: 0; }
 .still__u { font-size: 18px; color: var(--paper-soft); margin-bottom: 16px; }
 .koans { flex-direction: row; flex-wrap: wrap; margin: 6px -5px 14px -5px; }
 .koan { width: 254px; min-height: 104px; margin: 5px; padding: 11px 13px; border-width: 1px; border-color: var(--line); border-radius: 6px; background-color: rgba(52, 66, 90, 0.20); transition-property: background-color, border-color; transition-duration: 0.12s; }
+.koans--two .koan { width: 386px; }
 .koan:hover { border-color: var(--paper-soft); }
 .koan--on { border-color: rgb(191, 212, 255); background-color: rgba(91, 140, 255, 0.055); }
 .koan__name { font-size: 18px; -unity-font-definition: var(--f-serif); }
