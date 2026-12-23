@@ -37,11 +37,8 @@ namespace Maengnori.Core
                 u++;
                 m /= 10000;
             }
-            if (m >= 1e6)
-            {
-                int k = (int)Math.Floor(Math.Log10(m));
-                return Power(m / Math.Pow(10, k), k, "×10^") + " " + Units[u];
-            }
+            // 단위를 다 쓴 뒤로는 거듭제곱만 적는다. 단위까지 붙이면 상점 칸을 넘친다
+            if (m >= 1e6) return Power(v / Math.Pow(10, e), e, "×10^");
             // 반올림해서 자릿수가 하나 늘 값은 미리 다음 칸으로 넘긴다
             string digits = m >= 999.95 ? m.ToString("#,##0", Inv)
                 : m >= 99.995 ? m.ToString("0.0", Inv)

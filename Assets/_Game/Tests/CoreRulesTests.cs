@@ -487,7 +487,8 @@ namespace Maengnori.Tests
             Assert.AreEqual("10.00억", Num.Format(9.99996e8));
             Assert.AreEqual("100.0억", Num.Format(9.99996e9));
             Assert.AreEqual("1,000억", Num.Format(9.99996e10));
-            Assert.AreEqual("1.00×10^7 무량대수", Num.Format(9.999e74));
+            Assert.AreEqual("999,900무량대수", Num.Format(9.999e73));
+            Assert.AreEqual("1.00×10^75", Num.Format(9.999e74));
             Num.Scientific = true;
             Assert.AreEqual("1.00e61", Num.Format(9.999e60));
             Num.Scientific = false;
