@@ -60,7 +60,8 @@ Shader "Maengnori/Water"
             // 물에 비친 모습은 가까울수록 번진다. 물결에 찢긴 꽃잎이 지글거리는 무늬가 되지 않고 수채처럼 풀린다
             float3 Mirror(float2 uv, float dist)
             {
-                float lod = lerp(2.5, .4, saturate(dist / 42));
+                // 밝은 아침에는 비친 꽃의 색이 얼룩져 보이므로 더 풀어 놓는다
+                float lod = lerp(2.5, .4, saturate(dist / 42)) + _Dawn * 1.6;
                 float2 r = _ReflectTex_TexelSize.xy * exp2(lod) * .8;
                 uv = saturate(uv);
                 float3 c = SAMPLE_TEXTURE2D_LOD(_ReflectTex, sampler_ReflectTex, uv, lod).rgb * .28;
@@ -104,7 +105,7 @@ Shader "Maengnori/Water"
                 deep += deep * (N.x + N.z) * .7;
 
                 float2 suv = GetNormalizedScreenSpaceUV(i.cs);
-                float2 off = N.xz * _Distort * float2(.55, .9) * saturate(14 / dist);
+                float2 off = N.xz * _Distort * float2(.55, .9) * saturate(14 / dist) * lerp(1, .38, _Dawn);
                 float3 refl = Mirror(suv + off, dist);
                 float f = pow(1 - saturate(dot(N, V)), 4);
                 float mirror = lerp(_Mirror, 1, f);
