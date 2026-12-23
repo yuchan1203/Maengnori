@@ -21,7 +21,7 @@ namespace Maengnori
         bool _down, _orbiting;
         float _held, _repeat, _charge, _still;
         int _koan;
-        Vector2 _lake;
+        Vector2 _lake, _aim;
 
         /// <summary>모으는 중인 숨(0~1). 소리와 화면이 읽는다.</summary>
         public float Charge => _charge;
@@ -70,6 +70,7 @@ namespace Maengnori
         /// <summary>여운꽃이 필 자리를 고르기 시작한다.</summary>
         public void BeginStill(int koan)
         {
+            if (G.ActClearPending) return;
             EndBrush();
             StillOn = true;
             _koan = koan;
@@ -89,20 +90,32 @@ namespace Maengnori
             _held = 0;
         }
 
+        /// <summary>다른 창으로 넘어갔다. 쥐고 있던 것을 모두 놓아, 돌아왔을 때 엉뚱한 획이나 타종이 나가지 않게 한다.</summary>
+        void Away(float dt)
+        {
+            Drop();
+            if (Brush.Drawing) Brush.Cancel();
+            _orbiting = false;
+            _still = 0;
+            _host.Sky.Dim = Mathf.MoveTowards(_host.Sky.Dim, _host.Story.Dim, dt * 1.6f);
+        }
+
         public void Tick(float dt)
         {
             var mouse = Mouse.current;
-            var mode = Mode;
-            Keys(mode);
             var lake = _host.Lake;
             lake.CursorOn = false;
             lake.CursorCharge = 0;
+            if (!Application.isFocused && !Application.isEditor) { Away(dt); return; }
+            Keys(Mode);
+            var mode = Mode; // 방금 누른 키가 창이나 붓을 바꿨을 수 있다
             if (mode != InputMode.Still) _host.Sky.Dim = Mathf.MoveTowards(_host.Sky.Dim, _host.Story.Dim, dt * 1.6f);
-            if (mouse == null || !Application.isFocused && !Application.isEditor) { Drop(); return; }
+            if (mouse == null) { Drop(); return; }
 
             var at = mouse.position.ReadValue();
             bool over = _ui.Blocks(at);
-            bool onLake = _host.Cam.ScreenToLake(at, out _lake) && _lake.magnitude < G.LakeRadius + 0.8f;
+            bool hit = _host.Cam.ScreenToLake(at, out _lake), onLake = hit && _lake.magnitude < G.LakeRadius + 0.8f;
+            if (hit && !over) _aim = Vector2.ClampMagnitude(_lake, G.LakeRadius);
             bool press = mouse.leftButton.wasPressedThisFrame && !over, held = mouse.leftButton.isPressed;
 
             View(mouse, mode, over, dt);
@@ -118,7 +131,7 @@ namespace Maengnori
                     if (press) _ui.Open(_ui.Ending);
                     break;
                 case InputMode.Play: Play(press, held, over, onLake, dt); break;
-                case InputMode.Brush: Draw(press, held, onLake); break;
+                case InputMode.Brush: Draw(press, held, hit, onLake); break;
                 case InputMode.Still: Still(press, held, over, onLake, dt); break;
             }
             if (mode != InputMode.Play) Drop();
@@ -167,7 +180,8 @@ namespace Maengnori
             if (!_down) return;
             if (!held)
             {
-                if (_charge > 0.12f && onLake) G.Heavy(_lake.x, _lake.y, _charge);
+                // 물가를 조금 벗어나 놓아도 모은 숨을 버리지 않는다. 상점 위에서 놓으면 거둔다
+                if (_charge > 0.12f && !over) G.Heavy(_aim.x, _aim.y, _charge);
                 Drop();
                 return;
             }
@@ -176,6 +190,9 @@ namespace Maengnori
             if (G.HeavyUnlocked && G.Run.breath >= 1)
             {
                 _charge = Mathf.Min(1, _charge + dt / ChargeSeconds);
+                lake.CursorOn = !over;
+                lake.Cursor = _aim;
+                lake.CursorRadius = G.TapRadius;
                 lake.CursorCharge = _charge;
                 return;
             }
@@ -187,7 +204,7 @@ namespace Maengnori
             G.Tap(_lake.x, _lake.y);
         }
 
-        void Draw(bool press, bool held, bool onLake)
+        void Draw(bool press, bool held, bool hit, bool onLake)
         {
             var lake = _host.Lake;
             if (onLake)
@@ -202,8 +219,8 @@ namespace Maengnori
                 Brush.Down(_lake);
                 UiSound.Play?.Invoke("brush");
             }
-            else if (held) Brush.Move(_lake);
-            else if (Brush.Drawing) Brush.Up();
+            else if (!held) { if (Brush.Drawing) Brush.Up(); }
+            else if (hit) Brush.Move(_lake); // 수평선 위를 가리키는 동안에는 붓이 멈춘다
         }
 
         void Still(bool press, bool held, bool over, bool onLake, float dt)
@@ -242,7 +259,11 @@ namespace Maengnori
             if (kb.bKey.wasPressedThisFrame) ToggleBrush();
             if (mode == InputMode.Brush)
             {
-                if (kb.zKey.wasPressedThisFrame) { Brush.Undo(); UiSound.Click(); }
+                if (!kb.zKey.wasPressedThisFrame) return;
+                if (Brush.Drawing) Brush.Cancel();
+                else if (Brush.CanUndo) Brush.Undo();
+                else return;
+                UiSound.Click();
                 return;
             }
             if (space && G.PulseUnlocked && !G.ReleasePulse()) UiSound.Deny();

@@ -7,6 +7,7 @@ namespace Maengnori
     /// <summary>호수에 끈 자국을 매끄러운 획으로 바꾼다. 좌표는 호수 반지름을 1로 본 값으로 넘긴다.</summary>
     public sealed class BrushTool
     {
+        const int MaxPoints = 2000; // 큰 호수를 세 바퀴 도는 길이. 끝없이 문질러도 획이 무거워지지 않는다
         const float Step = 0.16f, Resample = 0.34f, CloseWithin = 1.0f, MinLength = 1.5f, MinLoop = 4f;
 
         readonly GameHost _host;
@@ -73,7 +74,7 @@ namespace Maengnori
 
         public void Move(Vector2 at)
         {
-            if (!_drawing) return;
+            if (!_drawing || _raw.Count >= MaxPoints) return;
             at = Inside(at);
             var last = _raw[_raw.Count - 1];
             float d = Vector2.Distance(last, at);
