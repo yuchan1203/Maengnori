@@ -34,7 +34,8 @@ struct LotusData
     float streak;
     float mute;
     float scale;
-    float2 pad;
+    float loud;     // 이 울림이 얼마나 밝게 터지는지
+    float pad;
 };
 
 struct RingData

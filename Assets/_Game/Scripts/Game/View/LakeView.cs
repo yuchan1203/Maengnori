@@ -14,8 +14,7 @@ namespace Maengnori
         struct LotusData
         {
             public Vector2 Pos;
-            public float Tone, Seed, Age, Ready, Born, Streak, Mute, Scale;
-            public Vector2 Pad;
+            public float Tone, Seed, Age, Ready, Born, Streak, Mute, Scale, Loud, Pad;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -338,6 +337,10 @@ namespace Maengnori
             float alpha = g.Alpha;
             int n = sim.Count, tick = sim.Tick;
             float glide = 1 - Mathf.Exp(-dt * 5.5f);
+            // 밭이 차면 저절로 도는 울림은 잔잔히 두고 손과 악기가 울린 꽃, 상생이 높은 꽃만 환하게 터뜨린다.
+            // 맥놀이가 일어난 동안에는 온 호수가 함께 밝아진다
+            _blaze = Mathf.MoveTowards(_blaze, g.Run.feverLeft > 0 ? 1 : 0, dt * 1.6f);
+            float crowd = Crowd(n), cap = Mathf.Max(3, sim.P.StreakCap);
             for (int i = 0; i < n; i++)
             {
                 if (i >= _shown) { _px[i] = sim.X[i]; _py[i] = sim.Y[i]; }
@@ -361,12 +364,19 @@ namespace Maengnori
                 d.Streak = sim.StreakOf[i];
                 d.Mute = _mute[i];
                 d.Scale = grow * (ghost ? 1.32f : 0.92f + 0.16f * Frac(i * 0.7548777f));
+                float high = Mathf.Min(1, d.Streak / cap);
+                bool struck = sim.SourceOf[i] != RippleKind.Lotus && sim.SourceOf[i] != RippleKind.Echo;
+                d.Loud = struck ? 1.25f : Mathf.Lerp(1, Mathf.Lerp(0.42f + 0.40f * high * high, 1, _blaze), crowd);
             }
             _shown = n;
             if (n > 0) _lotusBuf.SetData(_lotus, 0, 0, n);
         }
 
         static float Frac(float v) => v - Mathf.Floor(v);
+
+        /// <summary>밭이 찬 정도.</summary>
+        static float Crowd(int n) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(180, 900, n));
+        float _blaze, _beckon;
 
         static float EaseOutBack(float t)
         {
@@ -500,7 +510,7 @@ namespace Maengnori
             float size = 0.80f;
             Shader.SetGlobalFloat(IdLotusSize, size);
             Shader.SetGlobalFloat(IdGlowGain, 0.72f / (1f + n / 420f));
-            Shader.SetGlobalFloat(IdCrowd, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(180, 900, n)));
+            Shader.SetGlobalFloat(IdCrowd, Crowd(n));
             for (int i = _focusCount; i < MaxFocus; i++) _focus[i] = Vector4.zero;
             _focusCount = 0;
             Shader.SetGlobalVectorArray(IdFocus, _focus);

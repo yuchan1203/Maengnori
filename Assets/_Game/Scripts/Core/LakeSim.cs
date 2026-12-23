@@ -164,6 +164,8 @@ namespace Maengnori.Core
         public readonly int[] BornTick = new int[MaxLotus];
         public readonly int[] MutedUntil = new int[MaxLotus];
         public readonly byte[] StreakOf = new byte[MaxLotus];
+        /// <summary>마지막으로 울린 물결의 갈래. 화면이 손으로 울린 꽃을 가려낼 때만 쓴다.</summary>
+        public readonly RippleKind[] SourceOf = new RippleKind[MaxLotus];
         public readonly byte[] Overlaps = new byte[MaxLotus];
         public readonly int[] RowOf = new int[MaxLotus];
         public readonly short[] StrokeOf = new short[MaxLotus]; // -1이면 길 위가 아니다
@@ -854,6 +856,7 @@ namespace Maengnori.Core
             ToneResonances[tone]++;
             StreakSum += streak;
             LastAnyResTick = Tick;
+            SourceOf[j] = r.Kind;
             if (tone == (byte)Tone.Ghost)
             {
                 GhostRingsThisTick++;

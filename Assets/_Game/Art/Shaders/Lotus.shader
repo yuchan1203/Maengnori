@@ -113,7 +113,7 @@ Shader "Maengnori/Lotus"
                 o.cs = TransformWorldToHClip(ws);
                 o.n = n;
                 o.uv = float4(a.pos.xy, layer, a.extra.z);
-                o.tint = float4(_ToneColor[tone].rgb, flash);
+                o.tint = float4(_ToneColor[tone].rgb, flash * d.loud);
                 o.state = float4(saturate(open), d.mute, d.seed, yield);
                 return o;
             }
@@ -132,7 +132,7 @@ Shader "Maengnori/Lotus"
                 float calm = crowd * (1 - saturate(flash * 1.6));
                 tone = lerp(tone, dot(tone, float3(.30, .50, .20)).xxx * float3(.80, .92, 1.10), calm * .42);
                 float awake = smoothstep(.2, .8, open);
-                float glow = lerp(.05, lerp(lerp(.92, .26, crowd), .48, _Dawn), awake) * (1 - mute) + flash * lerp(1.7, 2.0, crowd);
+                float glow = lerp(.05, lerp(lerp(.92, .20, crowd), .48, _Dawn), awake) * (1 - mute) + flash * lerp(1.7, 2.0, crowd);
 
                 if (i.uv.w > .5)
                 {
