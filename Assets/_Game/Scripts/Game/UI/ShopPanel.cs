@@ -55,6 +55,7 @@ namespace Maengnori.UI
                 _n.Set(n);
                 _n.EnableInClassList("price__n--long", n.Length > 5);
                 _unit.Set(unit);
+                _unit.EnableInClassList("price__unit--long", unit.Length > 3);
                 _unit.Show(unit != "");
                 _fill.style.width = Length.Percent(can ? 0 : (float)(100 * have / Math.Max(1, cost)));
             }
