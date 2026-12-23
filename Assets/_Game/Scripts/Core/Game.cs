@@ -132,6 +132,7 @@ namespace Maengnori.Core
             Visitor.Active = false;
             TailwindLeft = 0;
             _handsOff = 0;
+            _lastTapAt = -100;
             _moonPull = 0;
             _secondPulseIn = 0;
             // 지난 밤의 울림이 새 밤의 초당 울림에 섞이지 않게 한다
@@ -145,10 +146,10 @@ namespace Maengnori.Core
 
             if (fresh)
             {
-                Run.lotus[0] = Math.Max(Run.lotus[0], Perm.nights == 0 && Perm.act == 0 ? 6 : 3 + StarLevel(StarId.Cheonchu) * 10);
+                int first = Perm.nights == 0 && Perm.act == 0 ? 6 : 3 + StarLevel(StarId.Cheonchu) * 10;
                 int each = StarLevel(StarId.GakHorn) * 10;
                 for (int t = 0; t < LakeParams.Tones; t++)
-                    if (ToneUnlocked(t)) Run.lotus[t] += each;
+                    if (ToneUnlocked(t)) Run.lotus[t] = Math.Max(Run.lotus[t], each + (t == 0 ? first : 0));
                 if (InFinale)
                     for (int t = 0; t < LakeParams.Tones; t++) Run.lotus[t] = Math.Max(Run.lotus[t], 60);
                 Run.breath = MaxBreath;
