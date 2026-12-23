@@ -34,7 +34,10 @@ namespace Maengnori.UI
             generateVisualContent += Draw;
             for (int i = 0; i < 35; i++)
             {
-                _names[i] = Ui.Text(Content.Stars[i].Name, "soft");
+                // 「위수」는 서방과 북방에 하나씩 있다. 지도에서는 방위를 붙여 가른다
+                var def = Content.Stars[i];
+                bool twin = Array.Exists(Content.Stars, s => s != def && s.Name == def.Name);
+                _names[i] = Ui.Text(def.Name + (twin ? def.Quarter == Quarter.Tiger ? "(서)" : "(북)" : ""), "soft");
                 _names[i].AddToClassList("sky__star");
                 Add(_names[i]);
             }
@@ -122,7 +125,7 @@ namespace Maengnori.UI
             var g = _host.Game;
             for (int i = 0; i < 35; i++)
             {
-                var at = Center(i) + new Vector2(0, i < 7 ? 19 : _r * 0.082f);
+                var at = Center(i) + new Vector2(0, i < 7 ? 22 : _r * 0.100f);
                 _names[i].style.left = at.x;
                 _names[i].style.top = at.y;
                 bool open = g.StarUnlocked(i), can = open && !g.StarMaxed(i) && g.StarCost(i) <= g.Perm.afterglow;
@@ -234,7 +237,7 @@ namespace Maengnori.UI
                 {
                     float pulse = 0.5f + 0.5f * Mathf.Sin(_t * 3 + i);
                     Glow(ctx, c, i < 7 ? _r * 0.075f : size * 1.9f, Deep(can ? Palette.Gold : Palette.Paper), i == Hover ? 0.70f : 0.28f + 0.20f * pulse, 32);
-                    if (can) Halo(p, c, i < 7 ? _r * 0.036f : size * 1.42f, 0.45f + 0.35f * pulse);
+                    if (can) Halo(p, c, i < 7 ? _r * 0.034f : size * 1.30f, 0.45f + 0.35f * pulse);
                 }
                 for (int k = 0; k < def.Lines.Length / 2; k++)
                 {
