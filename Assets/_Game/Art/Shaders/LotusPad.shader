@@ -61,12 +61,16 @@ Shader "Maengnori/LotusPad"
                 leaf = lerp(leaf, leaf * 1.9, vein);
                 leaf *= lerp(.75, 1.15, r);
                 leaf *= 1 + _Dawn * 1.7;
-                float rim = smoothstep(.86, 1, r);
-                float3 c = leaf * (_MoonColor.rgb * 1.3 + _AmbientTop.rgb * 1.6) + rim * _MoonColor.rgb * .055;
+                // 잎은 물보다 어둡고 가장자리만 달빛을 받는다. 그래야 빽빽한 밭에서도 한 장 한 장이 갈린다
+                float rim = smoothstep(.84, .97, r);
+                float3 c = leaf * (_MoonColor.rgb * 1.0 + _AmbientTop.rgb * 1.05) * lerp(1, .72, smoothstep(.35, .84, r)) + rim * _MoonColor.rgb * .085;
                 c += i.tint.rgb * i.tint.w * exp(-r * 2.6) * .42;
                 c += GlowAt(i.ws.xz) * leaf * 4;
                 c *= lerp(.50, 1, i.state.z);
-                c += max(SurfaceLight(i.ws.xz) * .80, -c * .75);
+                // 두드린 물결과 붓길처럼 또렷한 빛만 잎 위로 지나간다. 잔물결까지 비치면 잎이 투명해 보인다
+                float3 surf = SurfaceLight(i.ws.xz);
+                float strong = smoothstep(.05, .30, max(surf.r, max(surf.g, surf.b)));
+                c += max(surf * .85 * (surf.r < 0 ? 1 : strong), -c * .75);
                 return half4(ApplyMist(Aerial(c, i.ws), i.ws), 1);
             }
             ENDHLSL
