@@ -302,7 +302,7 @@ namespace Maengnori.UI
             bool brush = Host.Input.BrushOn, still = Host.Input.StillOn;
             bool hud = started && !_cinema && !finished && !(_open != null && _open.Covers);
             bool tools = hud && !brush && !still;
-            Hud.EnableInClassList("hud--off", !tools);
+            Hud.EnableInClassList("hud--off", !tools || AnyScreen);
             // 흐려지는 동안에도 클릭을 가로채지 않는다. 다 흐려지면 그리지도 않는다.
             // 켜질 때는 한 프레임 늦게 받아, 타이틀을 누른 손이 막 나타난 단추까지 누르지 않게 한다
             bool shopOn = hud && !still;
