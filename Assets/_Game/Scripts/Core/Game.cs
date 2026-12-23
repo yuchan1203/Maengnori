@@ -253,6 +253,7 @@ namespace Maengnori.Core
             Perm.afterglowTotal += gain;
             Perm.bestGain = Math.Max(Perm.bestGain, gain);
             Perm.nights++;
+            if (!blooms) return;
 
             float nx = x / LakeRadius, ny = y / LakeRadius;
             float d = (float)Math.Sqrt(nx * nx + ny * ny);
@@ -274,7 +275,6 @@ namespace Maengnori.Core
                 Perm.ghosts.Add(new GhostState { x = nx, y = ny, act = Perm.act, total = Run.echoTotal, chain = _bestChainThisNight });
             else (near ?? Perm.ghosts[Perm.nights % Perm.ghosts.Count]).strength += 1;
         }
-            if (!blooms) return;
 
         void BeginFreshNight(int koan)
         {
@@ -626,9 +626,9 @@ namespace Maengnori.Core
 
             int broken = Perm.stones;
             int before = Stage;
+            Perm.stones++;
             // 깨진 자리를 지나는 물결이 아직 떠오르지도 않은 다음 돌을 깎지 않게 한다
             Sim.Targets[0] = default;
-            Perm.stones++;
             Events.Push(GameEventKind.StoneBroken, s.x, s.y, 0, broken);
             // 갇혀 있던 소리가 한꺼번에 풀려난다
             double burst = Math.Max(Run.rate * 20, AverageValue * TotalLotus * 2);
@@ -863,8 +863,8 @@ namespace Maengnori.Core
             Sim.Earned = 0;
             if (earned > 0) Gain(earned);
             _rateWindow += earned;
-            if (++_rateTicks >= 30)
             _calmWindow += earned / P.LiveMult;
+            if (++_rateTicks >= 30)
             {
                 double r = _rateWindow / (_rateTicks * dt), c = _calmWindow / (_rateTicks * dt);
                 Run.rate = Run.rate <= 0 ? r : Run.rate + (r - Run.rate) * 0.22;
