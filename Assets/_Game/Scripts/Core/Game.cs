@@ -51,7 +51,7 @@ namespace Maengnori.Core
             ActClearPending = Perm.act < Content.SeasonActs && Perm.stones >= Content.StonesPerAct;
             _selfRinging = Stats.longestHandsOff >= 30;
             // 타이틀 뒤에서 호수가 다시 깨어나는 동안 초당 울림이 낮아지므로, 떠나던 때의 값을 따로 쥐고 있는다
-            _leftRate = Run.feverLeft > 0 && Run.feverMult > 1 ? Run.rate / Run.feverMult : Run.rate;
+            _leftRate = Run.calm;
             bool fresh = Run.echoTotal <= 0 && Run.seconds <= 0;
             StartNight(fresh);
             if (!fresh) Rouse();
@@ -136,7 +136,7 @@ namespace Maengnori.Core
             _moonPull = 0;
             _secondPulseIn = 0;
             // 지난 밤의 울림이 새 밤의 초당 울림에 섞이지 않게 한다
-            _rateWindow = 0;
+            _rateWindow = _calmWindow = 0;
             _rateTicks = 0;
             StonePowerRate = 0;
             _stoneDamageWindow = 0;
@@ -829,7 +829,7 @@ namespace Maengnori.Core
         }
 
         double _leftRate;
-        double _rateWindow;
+        double _rateWindow, _calmWindow;
         int _rateTicks;
         int _slowTicks;
         int _bestChainThisNight;
@@ -863,10 +863,12 @@ namespace Maengnori.Core
             if (earned > 0) Gain(earned);
             _rateWindow += earned;
             if (++_rateTicks >= 30)
+            _calmWindow += earned / P.LiveMult;
             {
-                double r = _rateWindow / (_rateTicks * dt);
+                double r = _rateWindow / (_rateTicks * dt), c = _calmWindow / (_rateTicks * dt);
                 Run.rate = Run.rate <= 0 ? r : Run.rate + (r - Run.rate) * 0.22;
-                _rateWindow = 0;
+                Run.calm = Run.calm <= 0 ? c : Run.calm + (c - Run.calm) * 0.22;
+                _rateWindow = _calmWindow = 0;
                 _rateTicks = 0;
                 Stats.bestRate = Math.Max(Stats.bestRate, Run.rate);
             }
@@ -984,7 +986,7 @@ namespace Maengnori.Core
         /// <summary>돌아왔을 때 한 번 부른다. 지난 시간의 일부를 울림으로 돌려준다.</summary>
         public double ApplyOffline(double awaySeconds)
         {
-            if (awaySeconds < 60 || InFinale || _leftRate <= 0) return 0;
+            if (!(awaySeconds >= 60) || InFinale || _leftRate <= 0) return 0;
             double cap = (30 + 30 * StarLevel(StarId.Heo)) * 60;
             double gain = _leftRate * Math.Min(awaySeconds, cap) * 0.35;
             Gain(gain);

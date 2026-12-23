@@ -21,6 +21,8 @@ namespace Maengnori.Core
     public sealed class RunState
     {
         public double echo;
+        /// <summary>맥놀이와 순풍을 뺀 초당 울림. 자리를 비운 몫은 이것으로 셈한다.</summary>
+        public double calm;
         public double echoTotal;
         public double rate;
         public double seconds;
