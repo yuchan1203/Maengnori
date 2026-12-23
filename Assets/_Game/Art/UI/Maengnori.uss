@@ -234,6 +234,9 @@ Label { margin: 0; padding: 0; }
 /* 천문도 */
 .sky { background-color: rgb(5, 8, 16); }
 .sky__map { position: absolute; left: 0; right: 470px; top: 0; bottom: 0; }
+.sky__star { position: absolute; translate: -50% 0; padding: 0 4px; font-size: 13px; -unity-text-align: middle-center; background-color: rgba(5, 8, 16, 0.78); border-radius: 3px; }
+.sky__star--lit { background-color: rgba(0, 0, 0, 0); }
+.sky__quarter { position: absolute; translate: -50% 0; padding: 0 6px; font-size: 17px; -unity-text-align: middle-center; background-color: rgba(5, 8, 16, 0.78); border-radius: 3px; }
 .sky__side { position: absolute; right: 60px; top: 70px; bottom: 60px; width: 400px; }
 .sky__glow { font-size: 54px; -unity-font-definition: var(--f-serif); color: rgb(191, 212, 255); margin-top: -6px; }
 .sky__card { margin-top: 24px; padding: 20px 22px; border-width: 1px; border-color: rgba(191, 212, 255, 0.30); border-radius: 7px; background-color: rgba(19, 28, 46, 0.72); min-height: 250px; }

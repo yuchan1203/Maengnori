@@ -33,19 +33,13 @@ namespace Maengnori.UI
             for (int i = 0; i < 35; i++)
             {
                 _names[i] = Ui.Text(Content.Stars[i].Name, "soft");
-                _names[i].style.position = Position.Absolute;
-                _names[i].style.width = 70;
-                _names[i].style.fontSize = 13;
-                _names[i].style.unityTextAlign = TextAnchor.MiddleCenter;
+                _names[i].AddToClassList("sky__star");
                 Add(_names[i]);
             }
             for (int i = 1; i < 5; i++)
             {
                 _quarters[i] = Ui.Text(Content.QuarterNames[i], "serif");
-                _quarters[i].style.position = Position.Absolute;
-                _quarters[i].style.width = 120;
-                _quarters[i].style.fontSize = 17;
-                _quarters[i].style.unityTextAlign = TextAnchor.MiddleCenter;
+                _quarters[i].AddToClassList("sky__quarter");
                 Add(_quarters[i]);
             }
             RegisterCallback<PointerMoveEvent>(e => SetHover(Pick(e.localPosition)));
@@ -96,17 +90,19 @@ namespace Maengnori.UI
             var g = _host.Game;
             for (int i = 0; i < 35; i++)
             {
-                var at = Center(i) + new Vector2(-35, i < 7 ? 19 : _r * 0.082f);
+                var at = Center(i) + new Vector2(0, i < 7 ? 19 : _r * 0.082f);
                 _names[i].style.left = at.x;
                 _names[i].style.top = at.y;
                 bool open = g.StarUnlocked(i), can = open && !g.StarMaxed(i) && g.StarCost(i) <= g.Perm.afterglow;
-                _names[i].style.color = i == Hover ? Palette.Paper : can ? Palette.Gold : Ink.A(Palette.Paper, open ? 0.62f : 0.2f);
+                // 빛 위에 놓인 이름은 바탕을 비운다
+                _names[i].EnableInClassList("sky__star--lit", i >= 7 && (can || i == Hover));
+                _names[i].style.color = i == Hover ? Palette.Paper : can ? Palette.Gold : Ink.A(Palette.Paper, open ? 0.62f : 0.26f);
             }
             for (int q = 1; q < 5; q++)
             {
                 float a = (q == 1 ? 0 : q == 2 ? 270 : q == 3 ? 180 : 90) * Mathf.Deg2Rad;
                 var at = _c + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * (_r * 0.385f);
-                _quarters[q].style.left = at.x - 60;
+                _quarters[q].style.left = at.x;
                 _quarters[q].style.top = at.y - 12;
                 bool open = g.QuarterUnlocked((Quarter)q);
                 _quarters[q].Set(open ? Content.QuarterNames[q] : LockedNames[q]);
@@ -205,10 +201,7 @@ namespace Maengnori.UI
                 if (can || i == Hover)
                 {
                     float pulse = 0.5f + 0.5f * Mathf.Sin(_t * 3 + i);
-                    p.fillColor = Ink.A(can ? Palette.Gold : Palette.Paper, i == Hover ? 0.13f : 0.045f + 0.045f * pulse);
-                    p.BeginPath();
-                    p.Arc(c, i < 7 ? _r * 0.042f : size * 1.28f, 0, 360);
-                    p.Fill();
+                    Glow(ctx, c, i < 7 ? _r * 0.075f : size * 1.9f, Deep(can ? Palette.Gold : Palette.Paper), i == Hover ? 0.70f : 0.28f + 0.20f * pulse, 32);
                 }
                 for (int k = 0; k < def.Lines.Length / 2; k++)
                 {
@@ -223,10 +216,7 @@ namespace Maengnori.UI
                     if (on)
                     {
                         float tw = 0.75f + 0.25f * Mathf.Sin(_t * 2.1f + i * 3 + k);
-                        p.fillColor = Ink.A(q, 0.20f * tw);
-                        p.BeginPath();
-                        p.Arc(P(k), r * 2.6f, 0, 360);
-                        p.Fill();
+                        Glow(ctx, P(k), r * 4.4f, q, 0.42f * tw, 14);
                     }
                     p.fillColor = on ? Color.Lerp(q, Color.white, 0.45f) : Ink.A(Palette.Paper, open ? 0.42f : 0.13f);
                     p.BeginPath();
@@ -241,6 +231,44 @@ namespace Maengnori.UI
                     p.BeginPath();
                     p.Arc(c, (1.2f - f) * _r * 0.15f, 0, 360);
                     p.Stroke();
+                }
+            }
+        }
+
+        // 투명도는 255단계뿐이라 밝은 색을 옅게 깔면 층이 진다. 어두운 색을 짙게 깔아 고르게 번지게 한다
+        static Color Deep(Color c) => new Color(c.r * 0.62f, c.g * 0.62f, c.b * 0.62f);
+
+        static readonly float[] GlowAt = { 0.14f, 0.28f, 0.44f, 0.62f, 0.80f, 1f };
+
+        /// <summary>가운데가 밝고 가장자리로 스러지는 빛. 꼭짓점 색으로 번지게 해 테두리가 보이지 않는다.</summary>
+        static void Glow(MeshGenerationContext ctx, Vector2 at, float r, Color c, float power, int sides)
+        {
+            int rings = GlowAt.Length;
+            var m = ctx.Allocate(1 + rings * sides, (sides + (rings - 1) * sides * 2) * 3);
+            c.a = power;
+            m.SetNextVertex(new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = c });
+            for (int k = 0; k < rings; k++)
+            {
+                float x = GlowAt[k];
+                c.a = power * (Mathf.Exp(-4.2f * x * x) - 0.015f * x);
+                if (k == rings - 1) c.a = 0;
+                for (int s = 0; s < sides; s++)
+                {
+                    float a = s * Mathf.PI * 2 / sides;
+                    m.SetNextVertex(new Vertex { position = new Vector3(at.x + Mathf.Cos(a) * r * x, at.y + Mathf.Sin(a) * r * x, Vertex.nearZ), tint = c });
+                }
+            }
+            for (int s = 0; s < sides; s++)
+            {
+                int n = (s + 1) % sides;
+                m.SetNextIndex(0);
+                m.SetNextIndex((ushort)(1 + s));
+                m.SetNextIndex((ushort)(1 + n));
+                for (int k = 1; k < rings; k++)
+                {
+                    int i = 1 + (k - 1) * sides, o = i + sides;
+                    m.SetNextIndex((ushort)(i + s)); m.SetNextIndex((ushort)(o + s)); m.SetNextIndex((ushort)(o + n));
+                    m.SetNextIndex((ushort)(i + s)); m.SetNextIndex((ushort)(o + n)); m.SetNextIndex((ushort)(i + n));
                 }
             }
         }
