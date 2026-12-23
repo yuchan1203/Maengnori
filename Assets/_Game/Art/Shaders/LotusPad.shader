@@ -63,7 +63,7 @@ Shader "Maengnori/LotusPad"
                 float3 c = leaf * (_MoonColor.rgb * 1.3 + _AmbientTop.rgb * 1.6) + rim * _MoonColor.rgb * .055;
                 c += i.tint.rgb * i.tint.w * exp(-r * 2.6) * .42;
                 c += GlowAt(i.ws.xz) * leaf * 4;
-                return half4(ApplyMist(c, i.ws), 1);
+                return half4(ApplyMist(Aerial(c, i.ws), i.ws), 1);
             }
             ENDHLSL
         }

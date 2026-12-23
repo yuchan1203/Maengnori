@@ -188,6 +188,14 @@ float3 ApplyMist(float3 c, float3 ws)
     return lerp(c, _MistColor.rgb, MistAmount(ws));
 }
 
+// 호수 건너편은 밤안개만큼 물러난다. 같은 크기의 연꽃이 가득해도 앞뒤가 읽힌다
+float3 Aerial(float3 c, float3 ws)
+{
+    float near = length(_WorldSpaceCameraPos), d = length(_WorldSpaceCameraPos - ws);
+    float far = saturate((d - near) / (_LakeInfo.x * 1.05) + .10);
+    return lerp(c, _MistColor.rgb * .8 + c * .22, far * far * .62 * (1 - _Dawn));
+}
+
 // 물에 잠긴 부분은 깊이만큼 어둠에 먹힌다
 float3 Sink(float3 c, float3 ws)
 {

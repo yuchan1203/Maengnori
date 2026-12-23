@@ -133,7 +133,7 @@ Shader "Maengnori/Lotus"
                     // 꽃술. 연등의 심지처럼 빛난다
                     float3 core = lerp(float3(1, .82, .48), tone, .35);
                     float3 c = core * (.25 + glow * 1.5);
-                    return half4(ApplyMist(c, i.ws), 1);
+                    return half4(ApplyMist(Aerial(c, i.ws), i.ws), 1);
                 }
 
                 float u = i.uv.x, v = i.uv.y;
@@ -156,7 +156,7 @@ Shader "Maengnori/Lotus"
                 float3 lantern = lerp(tone, float3(1, .86, .62), .22) * (inner + back) * glow;
                 float rim = pow(1 - saturate(dot(n, V)), 3) * .22;
                 float3 c = lit * lerp(.8, .42, calm) + lantern + pale * rim * (.25 + glow * .5) + tone * flash * .8;
-                return half4(ApplyMist(c, i.ws), 1);
+                return half4(ApplyMist(Aerial(c, i.ws), i.ws), 1);
             }
             ENDHLSL
         }
