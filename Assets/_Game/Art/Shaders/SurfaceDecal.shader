@@ -49,10 +49,14 @@ Shader "Maengnori/SurfaceDecal"
                     float rr = length(q);
                     float disc = smoothstep(1, .90, rr);
                     float sea = Fbm(q * 2.2 + 3.7, 4);
-                    float face = lerp(.62, 1.05, smoothstep(.35, .62, sea));
-                    float halo = exp(-max(0, rr - .9) * 9) * .35 * smoothstep(1.0, .9, rr * .98);
-                    float rimLine = exp(-pow((rr - .93) / .02, 2)) * .5;
-                    return float4(c * (disc * face * .55 + halo + rimLine), 0);
+                    float face = lerp(.55, 1.05, smoothstep(.35, .62, sea));
+                    // 잔물결이 달빛을 가로로 가른다. 가운데는 맑게 비워 그 위의 연꽃이 묻히지 않게 한다
+                    float bend = Fbm(i.xz * .55 + float2(SCREEN_TIME * .05, -SCREEN_TIME * .08), 3);
+                    float slit = smoothstep(.18, .62, .5 + .5 * sin(i.xz.y * 6.5 + bend * 15 + SCREEN_TIME * .35));
+                    float body = lerp(.16, .40, smoothstep(.15, 1, rr)) * lerp(.30, 1, slit);
+                    float halo = exp(-abs(rr - .93) * 11) * .15 * smoothstep(1.0, .9, r);
+                    float rimLine = exp(-pow((rr - .93) / .024, 2)) * .85;
+                    return float4(c * (disc * face * body + halo + rimLine), 0);
                 }
                 if (kind < 1.5)
                 {
