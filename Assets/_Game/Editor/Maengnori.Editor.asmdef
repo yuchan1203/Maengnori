@@ -1,0 +1,13 @@
+{
+    "name": "Maengnori.Editor",
+    "rootNamespace": "Maengnori.EditorTools",
+    "references": [
+        "Maengnori.Core",
+        "Maengnori.Game",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.Cinemachine"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "autoReferenced": true
+}

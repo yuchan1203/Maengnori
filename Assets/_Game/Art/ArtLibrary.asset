@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52773de5b25511d48854c0596960e20a, type: 3}
+  m_Name: ArtLibrary
+  m_EditorClassIdentifier: Maengnori.Game::Maengnori.ArtLibrary
+  lotus: {fileID: 2100000, guid: 10fe3708dbd24db4c81153a511593dfa, type: 2}
+  pad: {fileID: 2100000, guid: 9b92ae24169086946bbea1c51d881370, type: 2}
+  ring: {fileID: 2100000, guid: 7152122f27285b946b63ea56767a73e7, type: 2}
+  decal: {fileID: 2100000, guid: 4e978c2ae5956084ebcf45d5c1846dea, type: 2}
+  path: {fileID: 2100000, guid: 86d305971b17db64785841db646bc351, type: 2}
+  glow: {fileID: 2100000, guid: 5195f7c66f05cdf47845078d3f8c912f, type: 2}
+  water: {fileID: 2100000, guid: 92cad8cfefab5824da48e42bd6977616, type: 2}
+  sky: {fileID: 2100000, guid: 10a023cb90f047d46bed744f67f069dd, type: 2}
+  mountainNear: {fileID: 2100000, guid: 8d4d2bee556134c4098604766be87160, type: 2}
+  mountainMid: {fileID: 2100000, guid: e06d089a916ca6948bbd10b59e569070, type: 2}
+  mountainFar: {fileID: 2100000, guid: 37ca5606137655f4cbe0734251560af5, type: 2}
+  islet: {fileID: 2100000, guid: aefd155ac2c256949b7599ddb1fec9b3, type: 2}
+  solid: {fileID: 2100000, guid: 00e92cd9f38e2b048a5b978810f3b752, type: 2}
+  stone: {fileID: 2100000, guid: 970122324ced49f4da5bc0103514e57a, type: 2}
+  creature: {fileID: 2100000, guid: d819ce4ae2735a6479d9ce657dbcd85c, type: 2}
+  lantern: {fileID: 2100000, guid: 04079f2f9a5348c47991f87f1160004e, type: 2}
+  ambience: {fileID: 2100000, guid: d3d20ba08954821408e1ff0d825b1c09, type: 2}
+  mote: {fileID: 2100000, guid: f6e7b5fa4c366604caabe1c3f313502e, type: 2}
+  panel: {fileID: 0}
+  style: {fileID: 0}
+  audio: {fileID: 0}

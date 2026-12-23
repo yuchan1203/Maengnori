@@ -1,0 +1,12 @@
+{
+    "name": "Maengnori.Game",
+    "rootNamespace": "Maengnori",
+    "references": [
+        "Maengnori.Core",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.Cinemachine"
+    ],
+    "autoReferenced": true
+}
