@@ -260,7 +260,7 @@ namespace Maengnori.UI
                     if (e.Value >= 2) Pop(e.X, e.Y, "상생 " + (int)e.Value + "단", Palette.Gold, 24, 1.6f);
                     break;
                 case GameEventKind.FeverStart:
-                    Pop(0, 0, "맥놀이 " + Num.Mult(e.Value), Palette.Gold, 46, 2.2f);
+                    Floats.Pop(new Vector3(0, 3.6f, 0), "맥놀이 " + Num.Mult(e.Value), Palette.Gold, 46, 2.2f);
                     break;
                 case GameEventKind.VisitorSpawned:
                     if (_seenVisitors++ < 2 && G.Stats.visitors < 4)
