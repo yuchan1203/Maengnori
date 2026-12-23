@@ -34,4 +34,14 @@ MonoBehaviour:
     m_FollowingCharacters: {fileID: 0}
     m_UseModernHangulLineBreakingRules: 1
   m_DisplayWarnings: 0
-  m_FontReferences: []
+  m_FontReferences:
+  - font: {fileID: 12800000, guid: 2145087436d2ccb44ab333eab23980d7, type: 3}
+    fontAsset: {fileID: 0}
+  - font: {fileID: 12800000, guid: 899fa257cc3ed6743b24fa17c371805f, type: 3}
+    fontAsset: {fileID: 0}
+  - font: {fileID: 12800000, guid: aa25eed66afb86d4cbb6d4fa86ca3a8c, type: 3}
+    fontAsset: {fileID: 0}
+  - font: {fileID: 12800000, guid: e0d24a3370d52974b865003bf85ba9eb, type: 3}
+    fontAsset: {fileID: 0}
+  - font: {fileID: 12800000, guid: a20e319f6962cc44b8f4b1b366b77501, type: 3}
+    fontAsset: {fileID: 0}
