@@ -5,7 +5,7 @@ using Maengnori.Core;
 
 namespace Maengnori
 {
-    public enum Shot { Title, Play, Pavilion, Night, Ending, Sunrise }
+    public enum Shot { Title, Play, Pavilion, Night, Ending, Sunrise, Season }
 
     /// <summary>장면마다 Cinemachine 카메라를 하나씩 두고 우선순위로 바꾼다. 흔들림은 Impulse로만 준다.</summary>
     public sealed class CameraDirector : MonoBehaviour
@@ -13,10 +13,11 @@ namespace Maengnori
         GameHost _host;
         CinemachineBrain _brain;
         CinemachineImpulseSource _impulse;
-        readonly CinemachineCamera[] _cams = new CinemachineCamera[6];
-        readonly CinemachineOrbitalFollow[] _orbit = new CinemachineOrbitalFollow[6];
-        readonly CinemachineRotationComposer[] _compose = new CinemachineRotationComposer[6];
-        readonly CinemachineBasicMultiChannelPerlin[] _noise = new CinemachineBasicMultiChannelPerlin[6];
+        const int Shots = 7;
+        readonly CinemachineCamera[] _cams = new CinemachineCamera[Shots];
+        readonly CinemachineOrbitalFollow[] _orbit = new CinemachineOrbitalFollow[Shots];
+        readonly CinemachineRotationComposer[] _compose = new CinemachineRotationComposer[Shots];
+        readonly CinemachineBasicMultiChannelPerlin[] _noise = new CinemachineBasicMultiChannelPerlin[Shots];
         Transform _center, _tower, _horizon;
 
         public Camera Main { get; private set; }
@@ -28,6 +29,9 @@ namespace Maengnori
         /// <summary>오른쪽 상점이 가리는 폭(화면 비율). 호수를 그만큼 왼쪽으로 민다.</summary>
         public float PanelShare = 0.21f;
         float _panel = 0.21f;
+        /// <summary>붓을 든 동안 위에서 내려다본다. 비스듬히 보면 원을 긋기 어렵다.</summary>
+        public bool Plan;
+        float _plan;
 
         public void Init(GameHost host, Camera main)
         {
@@ -49,6 +53,7 @@ namespace Maengnori
             Build(Shot.Night, _tower, 40, 52f, 34f, Vector2.zero, noise, 0.4f);
             Build(Shot.Ending, _tower, 38, 8f, 20f, new Vector2(0, 0.20f), noise, 0.7f);
             Build(Shot.Sunrise, _tower, 42, 6f, 26f, new Vector2(0, 0.17f), noise, 0.6f);
+            Build(Shot.Season, _tower, 44, 5f, 14f, new Vector2(0, 0.25f), noise, 0.8f);
             _impulse = gameObject.AddComponent<CinemachineImpulseSource>();
             _impulse.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Rumble;
             _impulse.ImpulseDefinition.ImpulseDuration = 0.45f;
@@ -180,6 +185,7 @@ namespace Maengnori
             _yaw += (_yawTo - _yaw) * k;
             _tilt += (_tiltTo - _tilt) * k;
             _panel += (PanelShare - _panel) * (1 - Mathf.Exp(-dt * 4));
+            _plan += ((Plan ? 1 : 0) - _plan) * (1 - Mathf.Exp(-dt * 4.5f));
             _radius = Mathf.MoveTowards(_radius, _host.Game.LakeRadius, dt * 2.2f);
             float aspect = Main.aspect;
 
@@ -188,11 +194,11 @@ namespace Maengnori
             float fov = 34;
             float tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
             float usable = 1 - _panel;
-            float need = Mathf.Max(2.62f, 1.03f / (tan * aspect * usable));
-            float pitch = 37f + _tilt;
-            _orbit[p].Radius = _radius * need * _zoom;
-            Set(p, _yaw, pitch);
-            _compose[p].Composition.ScreenPosition = new Vector2(-_panel * 0.5f, 0.035f);
+            float need = Mathf.Max(Mathf.Lerp(2.85f, 3.85f, _plan), 1.08f / (tan * aspect * usable));
+            float pitch = Mathf.Lerp(37f + _tilt, 64f, _plan);
+            _orbit[p].Radius = _radius * need * Mathf.Lerp(_zoom, 1, _plan);
+            Set(p, _yaw * (1 - _plan), pitch);
+            _compose[p].Composition.ScreenPosition = new Vector2(-_panel * 0.5f, Mathf.Lerp(-0.040f, -0.055f, _plan));
             _cams[p].Lens.FarClipPlane = 700;
 
             // 타이틀: 호수 가장자리에서 누각과 달을 함께 본다
@@ -217,6 +223,11 @@ namespace Maengnori
             int s = (int)Shot.Sunrise;
             _orbit[s].Radius = _radius * 1.35f + _shotTime * 0.12f;
             Set(s, Mathf.Lerp(12, -3, Mathf.SmoothStep(0, 1, _shotTime / 30f)), Mathf.Lerp(9, 6.2f, Mathf.SmoothStep(0, 1, _shotTime / 24f)));
+
+            // 계절이 바뀔 때: 물가에서 새 계절의 하늘과 산을 올려다본다
+            int a = (int)Shot.Season;
+            _orbit[a].Radius = _radius * 1.18f + _shotTime * 0.10f;
+            Set(a, 9 - _shotTime * 1.1f, 6.5f - Mathf.Min(2f, _shotTime * 0.22f));
 
             bool calm = _host.Game.Data.settings.reduceMotion;
             for (int i = 0; i < _noise.Length; i++) _noise[i].FrequencyGain = calm ? 0 : 1;

@@ -189,7 +189,8 @@ namespace Maengnori
             _stone.gameObject.SetActive(on);
             if (on)
             {
-                _rise = Mathf.MoveTowards(_rise, 1, dt / 2.6f);
+                // 누각을 보는 동안에는 기다렸다가, 호수로 돌아왔을 때 솟아오른다
+                if (!_host.Story.Busy) _rise = Mathf.MoveTowards(_rise, 1, dt / 2.6f);
                 var s = g.StonePosition(g.Perm.stones);
                 float r = g.StoneRadius;
                 float e = 1 - Mathf.Pow(1 - _rise, 3);
