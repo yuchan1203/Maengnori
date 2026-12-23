@@ -113,7 +113,7 @@ Label { margin: 0; padding: 0; }
 .instr__slot--ready .instr__disc { border-color: var(--gold); }
 .instr__hanja { font-size: 21px; -unity-font-definition: var(--f-hanja); }
 
-.mark__name { position: absolute; font-size: 13px; color: var(--paper); padding: 1px 8px; border-radius: 10px; background-color: rgba(9, 12, 19, 0.80); }
+.mark__name { position: absolute; font-size: 14px; color: var(--paper); padding: 1px 8px; border-radius: 10px; background-color: rgba(9, 12, 19, 0.80); }
 
 /* ─── 오른쪽: 상점 ─── */
 .shop {

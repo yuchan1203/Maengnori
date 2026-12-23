@@ -287,7 +287,7 @@ namespace Maengnori
                 v.Grow = Mathf.MoveTowards(v.Grow, 1, dt / 1.2f);
                 float p = Mathf.Clamp01(t.got / Mathf.Max(1, t.need));
                 float e = 1 - Mathf.Pow(1 - v.Grow, 3);
-                float size = t.kind == 0 ? 1.35f : Mathf.Lerp(1.05f, 1.8f, p);
+                float size = t.kind == 0 ? 1.8f : Mathf.Lerp(1.6f, 2.3f, p);
                 var at = new Vector3(t.x * g.LakeRadius, 0.02f, t.y * g.LakeRadius);
                 v.Go.transform.position = at + Vector3.up * (Mathf.Sin(_host.ViewTime * 1.3f + i) * 0.02f);
                 v.Go.transform.rotation = Quaternion.Euler(0, i * 77 + _host.ViewTime * (t.kind == 0 ? 6 : 0), Mathf.Sin(_host.ViewTime * 0.9f + i) * 3);
@@ -297,9 +297,9 @@ namespace Maengnori
                 _props.SetColor(IdEmitColor, c);
                 _props.SetFloat(IdEmit, 0.6f + p * 1.4f);
                 v.R.SetPropertyBlock(_props);
-                _host.Lake.Focus(new Vector2(at.x, at.z), 1.9f, 0.8f * e);
-                _host.Lake.Extra.Add(new LakeView.Decal { At = new Vector2(at.x, at.z), Size = 0.95f, Kind = 2, Value = p, Color = c, Power = 0.7f * e });
-                _host.Lake.Extra.Add(new LakeView.Decal { At = new Vector2(at.x, at.z), Size = 1.1f, Kind = 3, Value = 0, Color = c, Power = 0.22f * e });
+                _host.Lake.Focus(new Vector2(at.x, at.z), 2.4f, 0.9f * e);
+                _host.Lake.Extra.Add(new LakeView.Decal { At = new Vector2(at.x, at.z), Size = 1.2f, Kind = 2, Value = p, Color = c, Power = 0.9f * e });
+                _host.Lake.Extra.Add(new LakeView.Decal { At = new Vector2(at.x, at.z), Size = 1.6f, Kind = 3, Value = 0, Color = c, Power = 0.34f * e });
             }
         }
     }

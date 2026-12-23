@@ -247,9 +247,9 @@ namespace Maengnori.UI
     public sealed class MarkLayer : VisualElement
     {
         const int Max = 6;
-        const float Stem = 30, R = 13, K = 1.24f, NameSeconds = 7;
+        const float Stem = 34, R = 16, K = 1.5f, NameSeconds = 7;
 
-        struct Mark { public Vector2 At; public float Fill, Alpha, Size; public Color C; public int Shape; }
+        struct Mark { public Vector2 At; public float Fill, Alpha, Size; public Color C; public int Shape; public bool Stays; }
 
         readonly Mark[] _marks = new Mark[Max];
         readonly Label[] _names = new Label[Max];
@@ -276,7 +276,7 @@ namespace Maengnori.UI
             {
                 var t = g.Run.targets[i];
                 var c = t.kind == 0 ? Palette.Frost : Palette.Sprout;
-                Put(dt, t, new Vector3(t.x * g.LakeRadius, 0.75f, t.y * g.LakeRadius), t.got / Mathf.Max(1, t.need), 1, c, t.kind, t.kind == 0 ? "얼음꽃" : "새싹", cam, right);
+                Put(dt, t, new Vector3(t.x * g.LakeRadius, 1.15f, t.y * g.LakeRadius), t.got / Mathf.Max(1, t.need), 1, c, t.kind, t.kind == 0 ? "얼음꽃" : "새싹", true, cam, right);
             }
             if (g.Visitor.Active)
             {
@@ -284,18 +284,19 @@ namespace Maengnori.UI
                 float left = 1 - v.Age / v.Life;
                 // 곧 떠날 때는 깜박인다
                 float a = Mathf.Clamp01(v.Age * 2) * (left < 0.3f ? 0.65f + 0.35f * Mathf.Sin(_t * 11) : 1);
-                Put(dt, VisitorNames[(int)v.Kind], new Vector3(v.X, 1.55f, v.Y), left, a, Palette.Gold, 2, VisitorNames[(int)v.Kind], cam, right);
+                Put(dt, VisitorNames[(int)v.Kind], new Vector3(v.X, 1.55f, v.Y), left, a, Palette.Gold, 2, VisitorNames[(int)v.Kind], false, cam, right);
             }
             for (int i = 0; i < Max; i++)
             {
                 if (i >= _n) _who[i] = null;
-                _names[i].Show(i < _n && _age[i] < NameSeconds);
+                _names[i].Show(i < _n && (_marks[i].Stays || _age[i] < NameSeconds));
             }
             if (_n > 0 || _drawn > 0) MarkDirtyRepaint();
             _drawn = _n;
         }
 
-        void Put(float dt, object who, Vector3 at, float fill, float alpha, Color c, int shape, string name, Camera cam, float right)
+        // 꽃밭에 머무는 표적은 이름표를 늘 달고, 지나가는 손님은 처음에만 단다
+        void Put(float dt, object who, Vector3 at, float fill, float alpha, Color c, int shape, string name, bool stays, Camera cam, float right)
         {
             if (FloatLayer.Behind(cam, at)) return;
             var p = RuntimePanelUtils.CameraTransformWorldToPanel(panel, at, cam);
@@ -306,11 +307,11 @@ namespace Maengnori.UI
             // 두드려 크게 찬 순간에는 표식이 한 번 튄다
             _kick[i] = fill > _was[i] + 0.02f ? 1 : Mathf.Max(0, _kick[i] - dt * 5);
             _was[i] = fill;
-            _marks[i] = new Mark { At = p, Fill = Mathf.Clamp01(fill), Alpha = alpha * Mathf.Clamp01(_age[i] * 3), Size = 1 + 0.28f * _kick[i], C = c, Shape = shape };
+            _marks[i] = new Mark { At = p, Fill = Mathf.Clamp01(fill), Alpha = alpha * Mathf.Clamp01(_age[i] * 3), Size = 1 + 0.28f * _kick[i], C = c, Shape = shape, Stays = stays };
             _names[i].Set(name);
             _names[i].style.left = p.x + R + 7;
             _names[i].style.top = p.y - Stem - R - 10;
-            _names[i].style.opacity = Mathf.Clamp01(_age[i] * 3) * Mathf.Clamp01((NameSeconds - _age[i]) * 1.5f);
+            _names[i].style.opacity = Mathf.Clamp01(_age[i] * 3) * (stays ? 1 : Mathf.Clamp01((NameSeconds - _age[i]) * 1.5f));
         }
 
         void Draw(MeshGenerationContext ctx)
@@ -327,10 +328,12 @@ namespace Maengnori.UI
                 p.MoveTo(c + new Vector2(0, R + 1));
                 p.LineTo(m.At);
                 p.Stroke();
-                p.fillColor = Ink.A(Palette.Shade, 0.80f * m.Alpha);
+                p.fillColor = Ink.A(Palette.Shade, 0.90f * m.Alpha);
+                p.strokeColor = Ink.A(Palette.Paper, 0.80f * m.Alpha);
                 p.BeginPath();
-                p.Arc(c, (R + 2) * m.Size, 0, 360);
+                p.Arc(c, (R + 3.5f) * m.Size, 0, 360);
                 p.Fill();
+                p.Stroke();
                 p.lineWidth = 1.2f;
                 p.strokeColor = Ink.A(m.C, 0.35f * m.Alpha);
                 p.BeginPath();
