@@ -56,9 +56,6 @@ namespace Maengnori.UI
             MarkDirtyRepaint();
         }
 
-        /// <summary>시험용. 한 순간을 붙들어 그린다.</summary>
-        public void Freeze(float t) => _t = t;
-
         void Draw(MeshGenerationContext ctx)
         {
             float w = contentRect.width, h = contentRect.height, s = Mathf.Min(w / W, h / (H + Foot));
