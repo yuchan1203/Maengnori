@@ -521,11 +521,14 @@ namespace Maengnori.Core
 
         // ─── 제야 ─────────────────────────────────────────────────────
 
-        public const double BellMult = 1.6;
-        const double BellBase = 1.6e61, BellStep = 2.11;
+        public const double BellMult = 1.4;
+        const double BellBase = 1.6e61, BellStep = 2.2;
 
         public double BellCost => BellBase * Math.Pow(BellStep, Perm.bell);
         public bool CanRingBell => InFinale && Perm.bell < Content.BellCount && Run.echo >= BellCost;
+
+        /// <summary>종소리 하나가 남기는 여운. 고요에 들 수 없는 제야에도 별자리를 마저 켤 수 있게 한다.</summary>
+        public double BellAfterglow(int bell) => Math.Floor((700 + 70 * bell) * GainMult);
 
         /// <summary>범종을 친다. 서른세 번째에 밤이 끝난다.</summary>
         public bool RingBell()
@@ -533,11 +536,13 @@ namespace Maengnori.Core
             if (!CanRingBell) return false;
             Run.echo -= BellCost;
             Perm.bell++;
+            double glow = BellAfterglow(Perm.bell);
+            Perm.afterglow += glow;
             _paramsDirty = true;
             Recalculate();
             Sim.EmitAt(0, 0, LakeRadius * 1.1f, 8f, RippleKind.Bell, 0, 20f, piercing: true, keepsRest: true,
                 streak: (byte)Math.Min(P.StreakCap, 5));
-            Events.Push(GameEventKind.BellRung, value: Perm.bell, index: Perm.bell);
+            Events.Push(GameEventKind.BellRung, value: glow, index: Perm.bell);
             if (Perm.bell >= Content.BellCount)
             {
                 Perm.finished = true;

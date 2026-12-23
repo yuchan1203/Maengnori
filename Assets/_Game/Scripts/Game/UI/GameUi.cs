@@ -261,6 +261,9 @@ namespace Maengnori.UI
                 case GameEventKind.TargetDone:
                     Pop(e.X, e.Y, e.Index == 0 ? "녹았다" : "피었다", Palette.Tones[5], 28, 1.9f);
                     break;
+                case GameEventKind.BellRung:
+                    if (!G.Perm.finished) Pop(0, 0, "여운 +" + Num.Format(e.Value), Palette.Tones[5], 30, 2.4f);
+                    break;
                 case GameEventKind.SilenceWave:
                     if (_seenSilence++ == 0 && G.Perm.act == 0) Toasts.Push("침묵이 번진다", "침묵에 닿은 연꽃은 잠시 울지 못한다.", Palette.Wash);
                     break;

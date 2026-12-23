@@ -103,6 +103,7 @@ namespace Maengnori.UI
             {
                 t.Title("제야의 종").Body("서른세 번을 모두 울리면 밤이 끝난다. 한 번 칠 때마다 모든 울림이 커진다.");
                 t.Row("한 번 칠 때마다", "모든 울림 " + Num.Mult(Game.BellMult));
+                if (G.Perm.bell < Content.BellCount) t.Row("다음 종이 남기는 여운", Num.Format(G.BellAfterglow(G.Perm.bell + 1)));
                 return;
             }
             t.Title("침묵석").Body(G.Act.StoneHint);
