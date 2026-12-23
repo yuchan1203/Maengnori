@@ -94,7 +94,7 @@ namespace Maengnori.Core
                 Intro = "천 년 만에, 수면이 떨린다.",
                 LakeRadius = 8.5f, StoneRule = TargetRule.Any, StoneMult = 1.5,
                 StoneHint = "연꽃을 곁에 두고 울리면 금이 간다.",
-                StoneHp = new double[] { 2.6e4, 2.8e6, 4.3e10, 1.7e12 },
+                StoneHp = new double[] { 2.2e4, 2.2e6, 4e10, 2e12 },
                 Stones = new[] { (0.50f, 35f), (0.60f, 205f), (0.62f, 120f), (0.60f, 300f) },
                 Epitaph = new[]
                 {
@@ -111,7 +111,7 @@ namespace Maengnori.Core
                 Intro = "잎이 지는 소리가 물에 닿는다.",
                 LakeRadius = 10.5f, StoneRule = TargetRule.Moonlit, StoneMult = 2,
                 StoneHint = "달빛이 덮고 있을 때만 깊게 금이 간다. 모아 치면 달그림자가 따라온다.",
-                StoneHp = new double[] { 1.1e15, 1.5e17, 3.3e19, 1e20 },
+                StoneHp = new double[] { 1e15, 1.6e17, 3.2e19, 1.3e20 },
                 Stones = new[] { (0.62f, 60f), (0.64f, 180f), (0.60f, 285f), (0.66f, 0f) },
                 Epitaph = new[]
                 {
@@ -128,7 +128,7 @@ namespace Maengnori.Core
                 Intro = "호수가 숨을 멈춘 자리마다 얼음이 핀다.",
                 LakeRadius = 12.5f, StoneRule = TargetRule.Overlap, StoneMult = 3,
                 StoneHint = "여러 물결이 한꺼번에 닿아야 금이 간다. 돌을 둥글게 에워싸 보라.",
-                StoneHp = new double[] { 5.7e21, 8.4e23, 3.3e31, 9.8e33 },
+                StoneHp = new double[] { 7.9e21, 4e23, 3.2e29, 1e33 },
                 Stones = new[] { (0.58f, 90f), (0.66f, 220f), (0.62f, 330f), (0.62f, 160f) },
                 Epitaph = new[]
                 {
@@ -145,7 +145,7 @@ namespace Maengnori.Core
                 Intro = "얼음이 풀린 자리에서 먼저 싹이 운다.",
                 LakeRadius = 15f, StoneRule = TargetRule.Streak, StoneMult = 3,
                 StoneHint = "상생이 두 단 넘게 이어진 물결만 듣는다.",
-                StoneHp = new double[] { 1.7e35, 1.7e36, 2.4e37, 2.5e51 },
+                StoneHp = new double[] { 1e35, 1.6e36, 1.6e47, 2.5e51 },
                 Stones = new[] { (0.60f, 140f), (0.66f, 30f), (0.62f, 255f), (0.66f, 200f) },
                 Epitaph = new[]
                 {
@@ -162,7 +162,7 @@ namespace Maengnori.Core
                 Intro = "먼 천둥이 물 밑의 쇠를 깨운다.",
                 LakeRadius = 17.5f, StoneRule = TargetRule.Fever, StoneMult = 3,
                 StoneHint = "맥놀이가 일어난 동안에만 깊게 금이 간다.",
-                StoneHp = new double[] { 1.4e53, 1.2e57, 2.1e60, 3.8e61 },
+                StoneHp = new double[] { 5e53, 1e57, 1e60, 3.2e61 },
                 Stones = new[] { (0.62f, 75f), (0.66f, 195f), (0.64f, 315f), (0.55f, 270f) },
                 Epitaph = new[]
                 {

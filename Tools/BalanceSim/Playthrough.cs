@@ -240,8 +240,8 @@ namespace Maengnori.BalanceSim
             int rounds = args.Length > 1 ? int.Parse(args[1]) : 4, games = args.Length > 2 ? int.Parse(args[2]) : 6;
             var hp = new double[20];
             for (int i = 0; i < 20; i++) hp[i] = Math.Log10(Content.Acts[i / 4].StoneHp[i % 4]);
-            if (args.Contains("smooth"))
-                hp = new[] { 4.3, 6.3, 10.6, 12.3, 14.9, 17.1, 19.4, 20.8, 22.6, 24.8, 28.5, 31.5, 34, 36.8, 45, 51, 54, 57, 59.8, 61.6 };
+            foreach (var arg in args)
+                if (arg.StartsWith("hp=")) hp = arg.Substring(3).Split(',').Select(double.Parse).ToArray();
             for (int round = 0; ; round++)
             {
                 for (int i = 0; i < 20; i++) Content.Acts[i / 4].StoneHp[i % 4] = Math.Pow(10, hp[i]);
