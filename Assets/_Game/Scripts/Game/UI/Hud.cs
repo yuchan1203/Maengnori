@@ -60,10 +60,10 @@ namespace Maengnori.UI
 
         void BuildEcho()
         {
-            var chips = Ui.Box("chips", _chain, _fever, _wind, _breath, _koan);
+            _chips = Ui.Box("chips", _chain, _fever, _wind, _breath, _koan);
             _koan.pickingMode = PickingMode.Position;
             _ui.Tip.Attach(_koan, Side.Right, KoanTip);
-            Add(Ui.Box("echo", Ui.Text("울림", "echo__label"), _echo = Ui.Text("0", "echo__value"), _rate = Ui.Text("", "echo__rate"), chips));
+            Add(_echoBox = Ui.Box("echo", Ui.Text("울림", "echo__label"), _echo = Ui.Text("0", "echo__value"), _rate = Ui.Text("", "echo__rate"), _chips));
         }
 
         void BuildSeason()
@@ -249,6 +249,9 @@ namespace Maengnori.UI
 
         void Slow(Game g, bool fever)
         {
+            // 글자를 키우거나 화면이 좁으면 칩이 왼쪽 침묵석 칸에 닿는다. 그만큼 오른쪽으로 비켜난다
+            float room = resolvedStyle.width - 408, half = _chips.resolvedStyle.width * 0.5f;
+            if (room > 0 && half > 0) _echoBox.style.left = Mathf.Max(0, 2 * (376 + half) - room);
             _rate.Set("초당 " + Num.Format(g.Run.rate));
             int chain = g.Sim.Chain;
             _chain.Set(chain >= 3, chain + "송이  " + Num.Mult(g.Sim.ChainMult), chain >= 100);
@@ -286,8 +289,9 @@ namespace Maengnori.UI
             {
                 _pulseKey.Show(g.CanRelease);
                 _pulseText.Set(fever ? "맥놀이가 일어났다"
-                    : g.CanRelease ? "스페이스 — 맥놀이 " + Num.Mult(g.FeverMultAt(g.Run.pulse))
+                    : g.CanRelease ? "맥놀이 " + Num.Mult(g.FeverMultAt(g.Run.pulse)) + (g.Run.pulse >= 3 ? " · 가득 찼다" : "")
                     : "맥 " + Num.Percent(g.Run.pulse));
+            }
             for (int i = 0; i < 4; i++)
             {
                 _slots[i].Show(g.InstrumentUnlocked(i));

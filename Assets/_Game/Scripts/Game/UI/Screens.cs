@@ -58,7 +58,7 @@ namespace Maengnori.UI
     public sealed class StillScreen : SheetScreen
     {
         readonly Label _gain, _unit, _note, _next, _vow, _title, _go;
-        readonly VisualElement _koans, _koanBox, _goBtn, _close;
+        readonly VisualElement _koans, _koanBox, _goBtn, _close, _sheet;
         readonly VisualElement[] _cards = new VisualElement[Content.Koans.Length];
         readonly Label[] _marks = new Label[Content.Koans.Length];
         int _koan;
@@ -84,7 +84,7 @@ namespace Maengnori.UI
             head.Add(_close = Ui.Text("닫기", "link").Press(() => UI.Close()));
             _koanBox = Ui.Box("", Ui.Text("다음 밤의 화두", "still__h"), Ui.Text("화두를 지킨 밤에 지난 여운의 7할만큼 울리면 깨달음이 남아, 모든 울림이 영구히 ×1.6이 된다.", "still__p"), _koans);
             _goBtn = Ui.Box("btn btn--gold", _go = Ui.Text("")).Press(Go);
-            Add(Sheet("still", head,
+            Add(_sheet = Sheet("still", head,
                 Ui.Box("still__gain", _gain = Ui.Text("", "still__n"), _unit = Ui.Text("", "still__u")),
                 _note = Ui.Text("", "still__p"), _next = Ui.Text("", "still__p"), _vow = Ui.Text("", "still__p"), _koanBox,
                 Ui.Box("sheet__foot", _goBtn)));
@@ -155,6 +155,7 @@ namespace Maengnori.UI
                 _marks[i].Set(i > 0 && G.Perm.enlightened[i] ? "깨달음" : "");
             }
             _koans.EnableInClassList("koans--two", open == 2 || open == 4);
+            _sheet.EnableInClassList("still--wide", open > 6);
             _goBtn.EnableInClassList("btn--gold", act || G.AfterglowGain >= 1);
             _go.Set(act ? "다음 계절로" : G.AfterglowGain >= 1 ? "여운꽃이 필 자리를 고른다" : "여운 없이 새 밤을 연다");
         }
@@ -316,7 +317,7 @@ namespace Maengnori.UI
             sheet.Add(Slide("물과 바람", () => S.ambient, v => S.ambient = v));
             sheet.Add(Ui.Box("set__line"));
             sheet.Add(Choice("화면 효과", new[] { "적게", "보통", "많이" }, () => S.effects, v => S.effects = v));
-            sheet.Add(Choice("글자 크기", new[] { "작게", "보통", "크게" }, () => S.uiScale, v => S.uiScale = v));
+            sheet.Add(Choice("글자 크기", new[] { "작게", "보통", "크게", "아주 크게" }, () => S.uiScale, v => S.uiScale = v));
             sheet.Add(Choice("화면", new[] { "창", "전체 화면" }, () => S.fullscreen ? 1 : 0, v => S.fullscreen = v == 1));
             sheet.Add(Choice("수직 동기화", new[] { "끔", "켬" }, () => S.vsync ? 1 : 0, v => S.vsync = v == 1));
             sheet.Add(Choice("움직임 줄이기", new[] { "끔", "켬" }, () => S.reduceMotion ? 1 : 0, v => S.reduceMotion = v == 1));

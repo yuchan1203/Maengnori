@@ -65,7 +65,9 @@ namespace Maengnori
             HadSave = data != null && data.perm.introSeen;
             AwaySeconds = SaveSystem.SecondsAway(data);
             Game = new Game(data);
-            Game.Data.settings = SaveSystem.LoadSettings() ?? Game.Data.settings;
+            var kept = SaveSystem.LoadSettings();
+            Game.Data.settings = kept ?? Game.Data.settings;
+            if (kept == null && data == null) Game.Data.settings.uiScale = FirstTextSize();
             Num.Scientific = Game.Data.settings.scientific;
             ShownLakeRadius = Game.LakeRadius;
 
@@ -107,6 +109,17 @@ namespace Maengnori
             return t.TryGetComponent(out T c) ? c : t.gameObject.AddComponent<T>();
         }
 
+#pragma warning disable 0414, 0649 // 빌드에서만 읽는다
+        float _screenAt = -9;
+#pragma warning restore 0414, 0649
+
+        /// <summary>작고 촘촘한 화면에서는 처음부터 글자를 키운다. 윈도우 배율로 나눈 높이로 가늠한다.</summary>
+        static int FirstTextSize()
+        {
+            float tall = Screen.dpi > 0 ? Screen.currentResolution.height * 96f / Screen.dpi : 1080;
+            return tall < 850 ? 3 : tall < 1000 ? 2 : 1;
+        }
+
         public void ApplySettings()
         {
             var s = Game.Data.settings;
@@ -121,12 +134,13 @@ namespace Maengnori
             rp.msaaSampleCount = s.effects == 0 ? 2 : 4;
             if (Screen.fullScreen != s.fullscreen)
             {
+                _screenAt = Time.unscaledTime;
                 var d = Screen.mainWindowDisplayInfo;
                 if (s.fullscreen) Screen.SetResolution(d.width, d.height, FullScreenMode.FullScreenWindow);
                 else
                 {
-                    // 제목 줄과 작업 표시줄이 들어갈 자리를 남긴다
-                    float h = Mathf.Min(900, d.workArea.height * 0.9f, d.workArea.width * 0.95f * 9 / 16);
+                    // 제목 줄과 작업 표시줄이 들어갈 자리를 남긴다. 촘촘한 화면에서는 그만큼 크게 연다
+                    float h = Mathf.Min(900 * Mathf.Max(1, Screen.dpi / 96), d.workArea.height * 0.9f, d.workArea.width * 0.95f * 9 / 16);
                     Screen.SetResolution(Mathf.RoundToInt(h * 16 / 9), Mathf.RoundToInt(h), FullScreenMode.Windowed);
                 }
             }
@@ -269,7 +283,8 @@ namespace Maengnori
         void OnApplicationQuit()
         {
 #if !UNITY_EDITOR
-            Game.Data.settings.fullscreen = Screen.fullScreen;
+            // Alt+Enter로 바꾼 것도 남긴다. 방금 설정에서 바꿔 아직 옮겨 가는 중이면 고른 쪽을 따른다
+            if (Time.unscaledTime - _screenAt > 1) Game.Data.settings.fullscreen = Screen.fullScreen;
 #endif
             SaveSettings();
             if (Started) Save();

@@ -179,8 +179,8 @@ namespace Maengnori.UI
 
         void ApplyScale()
         {
-            float[] scale = { 0.88f, 1f, 1.14f };
-            _panel.scale = scale[Mathf.Clamp(G.Data.settings.uiScale, 0, 2)];
+            float[] scale = { 0.88f, 1f, 1.14f, 1.3f };
+            _panel.scale = scale[Mathf.Clamp(G.Data.settings.uiScale, 0, scale.Length - 1)];
         }
 
         public void ApplySettings()
@@ -325,6 +325,9 @@ namespace Maengnori.UI
 
             BrushBar.Show(brush && !_cinema);
             Toasts.EnableInClassList("toasts--high", brush);
+            // 아래 가운데 놓인 종 단추나 안내가 왼쪽까지 닿으면 알림을 그 위로 올린다
+            float half = G.InFinale ? 190 : Guide.HalfWidth;
+            Toasts.EnableInClassList("toasts--up", half > 0 && (wide - shop) * 0.5f - half < 412);
             if (brush) BrushBar.Tick(dt);
             if (started && Hud.visible) Hud.Tick(dt);
             if (hud) Shop.Tick(dt);

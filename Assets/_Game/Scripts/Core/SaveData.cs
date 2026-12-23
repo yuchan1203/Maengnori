@@ -127,6 +127,6 @@ namespace Maengnori.Core
         public int effects = 2;      // 0 적게, 1 보통, 2 많게
         public bool fullscreen = true;
         public bool vsync = true;
-        public int uiScale = 1;      // 0 작게, 1 보통, 2 크게
+        public int uiScale = 1;      // 0 작게, 1 보통, 2 크게, 3 아주 크게
     }
 }

@@ -491,14 +491,18 @@ namespace Maengnori.UI
         };
 
         readonly Label _text;
+        readonly VisualElement _box;
         int _shown = -1;
         float _hold, _wait = 1.2f;
+
+        /// <summary>떠 있는 안내의 반 폭. 없으면 0.</summary>
+        public float HalfWidth => _shown >= 0 && style.opacity.value > 0 ? _box.resolvedStyle.width * 0.5f : 0;
 
         public GuideLine()
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("guide");
-            Add(Ui.Box("guide__box", _text = Ui.Text("", "guide__text")));
+            Add(_box = Ui.Box("guide__box", _text = Ui.Text("", "guide__text")));
             style.opacity = 0;
         }
 
