@@ -330,8 +330,8 @@ namespace Maengnori.UI
             new Step { Text = "길 위를 누르면 물결이 그은 방향으로 꼬리를 물고 흐른다", When = g => g.BrushUnlocked && g.Layout.StrokeCount > 0, Done = g => g.Stats.longestHandsOff >= 12 || g.Stage >= 3 },
             new Step { Text = "<color=#E6EEF5>상 연꽃</color>을 심는다. 궁 다음에 상이 울리면 상생이 이어진다", When = g => g.ToneUnlocked(1) && g.Run.echo >= g.LotusCost(1), Done = g => g.Run.lotus[1] > 0 || g.Stats.bestStreak > 0 },
             new Step { Text = "맥이 한 칸 찼다. <color=#F2B84B>스페이스</color>로 맥놀이를 일으킨다", When = g => g.CanRelease, Done = g => g.Stats.fevers > 0 },
-            new Step { Text = "길게 눌러 숨을 모았다가 놓으면 크게 친다", When = g => g.HeavyUnlocked, Done = g => g.Stats.heavies > 0 },
-            new Step { Text = "손님이 지나간다. 그 곁을 눌러 물결로 맞는다", When = g => g.Visitor.Active, Done = g => g.Stats.visitors > 0 },
+            new Step { Text = "길게 눌러 숨을 모았다가 놓는다. <color=#F2B84B>모아 치기</color>는 멀리까지 울린다", When = g => g.HeavyUnlocked, Done = g => g.Stats.heavies > 0 },
+            new Step { Text = "손님이 지나간다. 그 곁을 눌러 물결로 맞이한다", When = g => g.Visitor.Active, Done = g => g.Stats.visitors > 0 },
             new Step { Text = "막히면 <color=#F2B84B>고요(Q)</color>에 든다. 오늘 밤의 울림이 여운으로 남는다", When = g => g.StillUnlocked, Done = g => g.Perm.nights > 0 },
             new Step { Text = "<color=#F2B84B>천문도(S)</color>에서 여운으로 별자리를 켠다", When = g => g.StarsUnlocked && g.Perm.afterglow >= 1, Done = g => Content.LitStars(g) > 0 },
             new Step { Text = "울림이 모일 때마다 <color=#F2B84B>범종</color>을 친다. 서른세 번이면 밤이 끝난다", When = g => g.InFinale, Done = g => g.Perm.bell >= 2 }

@@ -104,7 +104,7 @@ namespace Maengnori.UI
         {
             t.Title("오행 상생").Body("토는 금을, 금은 수를, 수는 목을, 목은 화를, 화는 다시 토를 낳는다. 낳는 차례로 울리면 단이 쌓이고, 단마다 울림이 커진다.");
             t.Row("단마다", "×" + G.P.StreakBase.ToString("0.00"));
-            t.Row("쌓이는 끝", G.P.StreakCap + "단");
+            t.Row("쌓이는 한도", G.P.StreakCap + "단");
             t.Row("가장 길게 이은 상생", G.Stats.bestStreak + "단");
             if (G.P.LoopBonus > 1) t.Row("한 바퀴 돌 때마다", "×" + G.P.LoopBonus.ToString("0.0"));
         }
@@ -161,7 +161,7 @@ namespace Maengnori.UI
         {
             _tools = Ui.Box("tools");
             _toolBrush = Tool(GlyphKind.Brush, "붓", "B", () => _ui.Input.ToggleBrush(), Side.Above, "붓길", "호수에 길을 그으면 연꽃이 그 길을 따라 핀다. 언제든 공짜로 다시 그을 수 있다.");
-            _toolStill = Tool(GlyphKind.Still, "고요", "Q", () => _ui.Toggle(_ui.Still), Side.Above, "고요", "오늘 밤을 잠재우고 여운을 남긴다. 연꽃과 기예는 사라지고, 여운과 별자리는 남는다.");
+            _toolStill = Tool(GlyphKind.Still, "고요", "Q", () => _ui.Toggle(_ui.Still), Side.Above, "고요", "오늘 밤을 잠재우고 여운을 남긴다. 연꽃과 기예, 악기는 물에 풀리고, 여운과 별자리, 깨진 침묵석은 남는다.");
             _toolSky = Tool(GlyphKind.Sky, "천문도", "S", () => _ui.Toggle(_ui.Sky), Side.Above, "천문도", "여운으로 별자리를 켠다. 켜진 별은 밤이 바뀌어도 꺼지지 않는다.");
             _toolFeat = Tool(GlyphKind.Feat, "업적", "A", () => _ui.Toggle(_ui.Feats), Side.Above, "업적", "하나 이룰 때마다 모든 울림이 5%씩 커진다.");
             Tool(GlyphKind.Gear, "설정", "Esc", () => _ui.Toggle(_ui.Settings), Side.Above, "설정", "소리와 화면, 저장.");

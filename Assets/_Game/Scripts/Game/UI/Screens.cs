@@ -79,7 +79,7 @@ namespace Maengnori.UI
             }
             var head = Ui.Box("sheet__head", _title = Ui.Text("고요", "sheet__title"), Ui.Text("靜", "sheet__hanja"));
             head.Add(_close = Ui.Text("닫기", "link").Press(() => UI.Close()));
-            _koanBox = Ui.Box("", Ui.Text("다음 밤의 화두", "still__h"), Ui.Text("지키며 여운을 하나라도 얻으면 깨달음이 남아, 모든 울림이 영구히 ×1.6이 된다.", "still__p"), _koans);
+            _koanBox = Ui.Box("", Ui.Text("다음 밤의 화두", "still__h"), Ui.Text("화두를 지킨 밤에 여운을 하나라도 얻으면 깨달음이 남아, 모든 울림이 영구히 ×1.6이 된다.", "still__p"), _koans);
             _goBtn = Ui.Box("btn btn--gold", _go = Ui.Text("")).Press(Go);
             Add(Sheet("still", head,
                 Ui.Box("still__gain", _gain = Ui.Text("", "still__n"), _unit = Ui.Text("", "still__u")),
@@ -118,9 +118,9 @@ namespace Maengnori.UI
             _gain.Set("+" + Num.Format(G.AfterglowGain));
             _unit.Set("여운");
             _note.Set(act
-                ? "침묵석 넷이 모두 깨졌다. 연꽃과 기예는 물에 풀리고, 여운과 별자리는 다음 계절로 이어진다."
-                : "연꽃과 기예, 악기는 물에 풀린다. 여운과 별자리, 깨진 침묵석은 남는다.\n여운은 지난 어느 밤보다 크게 울린 만큼만 남는다.");
-            _next.Set(act ? "" : "여운이 하나 더 남으려면 오늘 밤 " + Num.Format(G.NextAfterglowAt()) + " 울림 (지금 " + Num.Format(G.Run.echoTotal) + ")");
+                ? "침묵석 넷이 모두 깨졌다. 연꽃과 기예, 악기는 물에 풀리고, 여운과 별자리는 다음 계절로 이어진다."
+                : "연꽃과 기예, 악기는 물에 풀린다. 여운과 별자리, 깨진 침묵석은 남는다.\n여운은 지난 밤들의 최고 기록을 넘어선 만큼만 새로 남는다.");
+            _next.Set(act ? "" : "여운이 하나 더 남으려면 오늘 밤 " + Num.Format(G.NextAfterglowAt()) + " 울림이 필요하다 (지금까지 " + Num.Format(G.Run.echoTotal) + ")");
             _next.Show(!act);
             _koanBox.Show(G.KoansUnlocked && !(act && G.Perm.act + 1 >= Content.FinaleAct));
             for (int i = 0; i < _cards.Length; i++)
@@ -374,7 +374,7 @@ namespace Maengnori.UI
         public void Fill(double gain, double seconds)
         {
             _line.Set("자리를 비운 " + Num.Time(seconds) + " 동안에도 물결이 돌았다.");
-            _gain.Set("+" + Num.Format(gain));
+            _gain.Set("울림 +" + Num.Format(gain));
         }
     }
 
@@ -405,7 +405,7 @@ namespace Maengnori.UI
             if (!_confirm)
             {
                 _confirm = true;
-                ((Label)_again[0]).text = "모든 밤을 지우고 시작할까";
+                ((Label)_again[0]).text = "모든 밤을 지우고 다시 시작한다";
                 return;
             }
             UI.StartOver();

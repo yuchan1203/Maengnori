@@ -110,7 +110,7 @@ namespace Maengnori.Core
                 Season = "가을", Title = "달을 부르다", Element = "금",
                 Intro = "잎이 지는 소리가 물에 닿는다.",
                 LakeRadius = 10.5f, StoneRule = TargetRule.Moonlit, StoneMult = 2,
-                StoneHint = "달빛이 덮고 있을 때만 깊게 금이 간다. 모아 치면 달그림자가 따라온다.",
+                StoneHint = "달그림자가 돌에 닿아 있을 때만 깊게 금이 간다. 길게 눌러 모아 치면 달그림자가 그리로 온다.",
                 StoneHp = new double[] { 1e15, 1.6e17, 3.2e19, 1.3e20 },
                 Stones = new[] { (0.62f, 60f), (0.64f, 180f), (0.60f, 285f), (0.66f, 0f) },
                 Epitaph = new[]
@@ -127,7 +127,7 @@ namespace Maengnori.Core
                 Season = "겨울", Title = "얼음 아래", Element = "수",
                 Intro = "호수가 숨을 멈춘 자리마다 얼음이 핀다.",
                 LakeRadius = 12.5f, StoneRule = TargetRule.Overlap, StoneMult = 3,
-                StoneHint = "여러 물결이 한꺼번에 닿아야 금이 간다. 돌을 둥글게 에워싸 보라.",
+                StoneHint = "여러 물결이 한꺼번에 닿아야 금이 간다. 돌을 둥글게 에워싸면 사방에서 닿는다.",
                 StoneHp = new double[] { 7.9e21, 4e23, 3.2e29, 1e33 },
                 Stones = new[] { (0.58f, 90f), (0.66f, 220f), (0.62f, 330f), (0.62f, 160f) },
                 Epitaph = new[]
@@ -144,7 +144,7 @@ namespace Maengnori.Core
                 Season = "봄", Title = "고리가 닫히다", Element = "목",
                 Intro = "얼음이 풀린 자리에서 먼저 싹이 운다.",
                 LakeRadius = 15f, StoneRule = TargetRule.Streak, StoneMult = 3,
-                StoneHint = "상생이 두 단 넘게 이어진 물결만 듣는다.",
+                StoneHint = "상생이 두 단 이상 이어진 물결에만 금이 간다.",
                 StoneHp = new double[] { 1e35, 1.6e36, 1.6e47, 2.5e51 },
                 Stones = new[] { (0.60f, 140f), (0.66f, 30f), (0.62f, 255f), (0.66f, 200f) },
                 Epitaph = new[]
@@ -191,9 +191,9 @@ namespace Maengnori.Core
                 Cost = 1.5e3, Value = 14, RadiusMult = 1.3f, RechargeMult = 1f, Stage = 2 },
             new ToneDef { Name = "우", Hanja = "羽", Element = "수", Desc = "물소리. 잠시 뒤 물결을 한 번 더 낸다.",
                 Cost = 1e12, Value = 3e3, RadiusMult = 1f, RechargeMult = 1f, Stage = 6 },
-            new ToneDef { Name = "각", Hanja = "角", Element = "목", Desc = "나무 소리. 울릴 때마다 자라 값이 오른다.",
+            new ToneDef { Name = "각", Hanja = "角", Element = "목", Desc = "나무 소리. 울릴 때마다 자라서 오늘 밤 내내 더 커진다.",
                 Cost = 1e19, Value = 6e5, RadiusMult = 1f, RechargeMult = 1f, Stage = 10 },
-            new ToneDef { Name = "치", Hanja = "徵", Element = "화", Desc = "줄 소리. 이웃의 회복을 앞당긴다.",
+            new ToneDef { Name = "치", Hanja = "徵", Element = "화", Desc = "불 소리. 곁의 연꽃을 더 빨리 깨운다.",
                 Cost = 1e26, Value = 1.2e8, RadiusMult = 1f, RechargeMult = 1f, Stage = 14 }
         };
 
@@ -206,15 +206,15 @@ namespace Maengnori.Core
             new ArtDef { Id = ArtId.Wide, Name = "넓은 물결", Desc = "물결이 더 멀리 퍼진다. 듬성한 길도 이어진다.",
                 Max = 10, Cost = 200, Ratio = 40, Stage = 0, Effect = l => "반경 +" + l * 6 + "%" },
             new ArtDef { Id = ArtId.Breath, Name = "빠른 숨결", Desc = "연꽃이 더 빨리 깨어난다. 더 작은 고리도 돈다.",
-                Max = 14, Cost = 800, Ratio = 40, Stage = 1, Effect = l => "회복 " + Num.Percent(Math.Pow(0.93, l)) },
+                Max = 14, Cost = 800, Ratio = 40, Stage = 1, Effect = l => "회복 시간 " + Num.Percent(Math.Pow(0.93, l)) },
             new ArtDef { Id = ArtId.Overlap, Name = "겹물결", Desc = "겹쳐 닿은 물결이 더 크게 운다. 맥이 차기 시작한다.",
                 Max = 60, Cost = 4000, Ratio = 40, Stage = 1, Effect = l => "겹물결 +" + (20 + l * 15) + "%" },
             new ArtDef { Id = ArtId.Ensemble, Name = "합주", Desc = "함께 우는 연꽃이 많을수록 더 커진다.",
                 Max = 20, Cost = 5e4, Ratio = 150, Stage = 2, Effect = l => "연쇄 지수 " + (0.10 + 0.015 * l).ToString("0.000") },
             new ArtDef { Id = ArtId.Harmony, Name = "상생", Desc = "낳는 음을 이어 울릴 때의 배율이 오른다.",
                 Max = 20, Cost = 1e5, Ratio = 150, Stage = 2, Effect = l => "단마다 ×" + (1.40 + 0.03 * l).ToString("0.00") },
-            new ArtDef { Id = ArtId.Loop, Name = "고리", Desc = "상생 단수의 끝을 한 단 넓힌다.",
-                Max = 10, Cost = 1e28, Ratio = 200, Stage = 14, Effect = l => "상한 +" + l + "단" }
+            new ArtDef { Id = ArtId.Loop, Name = "고리", Desc = "상생이 쌓이는 한도가 한 단 늘어난다.",
+                Max = 10, Cost = 1e28, Ratio = 200, Stage = 14, Effect = l => "한도 +" + l + "단" }
         };
 
         public static readonly InstrumentDef[] Instruments =
@@ -245,9 +245,9 @@ namespace Maengnori.Core
             new KoanDef { Id = KoanId.NonAction, Name = "무위", Line = "두드리지 않아도 물은 운다.",
                 Gain = "모든 울림 ×2.5", Price = "직접 두드릴 수 없다", Stage = 11 },
             new KoanDef { Id = KoanId.Dissonance, Name = "파음", Line = "어긋난 소리도 소리다.",
-                Gain = "겹물결 보너스 ×5", Price = "상생이 이어지지 않는다", Stage = 13 },
+                Gain = "겹물결의 울림 ×5", Price = "상생이 이어지지 않는다", Stage = 13 },
             new KoanDef { Id = KoanId.OneBreath, Name = "한 호흡", Line = "다 비우고 한 번에 친다.",
-                Gain = "맥놀이 배율 ×3", Price = "악기가 잠든다", Stage = 15 }
+                Gain = "맥놀이 배율 ×3", Price = "악기가 울리지 않는다", Stage = 15 }
         };
 
         /// <summary>제야의 종 서른세 번. 한 번에 한 사람씩 부른다.</summary>

@@ -45,7 +45,7 @@ namespace Maengnori.UI
                 seg.Add(_seg[i]);
             }
             Add(Ui.Box("shop__top", Ui.Text("연못", "shop__title"), seg));
-            ui.Tip.Attach(seg, Side.Left, t => t.Title("한 번에 심을 수").Body("Shift를 누르고 있으면 열 송이, Ctrl을 누르고 있으면 살 수 있는 만큼 심는다."));
+            ui.Tip.Attach(seg, Side.Left, t => t.Title("한 번에 심을 송이").Body("Shift를 누르고 있으면 열 송이, Ctrl을 누르고 있으면 심을 수 있는 만큼 심는다."));
 
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.AddToClassList("shop__scroll");
@@ -170,7 +170,7 @@ namespace Maengnori.UI
                 tip.Title(def.Name + " · " + def.Element + "의 음").Body(def.Desc);
                 tip.Row("한 번 울릴 때", Num.Format(G.P.Value[t]));
                 tip.Row("물결 반경", G.P.Radius[t].ToString("0.0"));
-                tip.Row("깨어나는 시간", G.P.Recharge[t].ToString("0.0") + "초");
+                tip.Row("회복 시간", G.P.Recharge[t].ToString("0.0") + "초");
                 if (t == G.Perm.act) tip.Row("제철 음", "×3");
                 if (t == (int)Tone.Gak) tip.Row("이번 밤에 자란 만큼", Num.Mult(G.GrowthMult));
                 if (t > 0) tip.Row("상생", Content.Tones[t - 1].Name + " 다음에 울리면");

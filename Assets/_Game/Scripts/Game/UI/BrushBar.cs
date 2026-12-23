@@ -9,6 +9,7 @@ namespace Maengnori.UI
     public sealed class BrushBar : VisualElement
     {
         const int Slots = 3;
+        const string Help = "호수 위를 끌어 길을 긋는다. 처음과 끝을 맞대면 고리가 된다.";
 
         readonly GameUi _ui;
         readonly GameHost _host;
@@ -52,14 +53,14 @@ namespace Maengnori.UI
                 _saveIcons[i] = new PatternIcon();
                 _saves[i] = Ui.Box("pat", _saveIcons[i], _saveNames[i] = Ui.Text("", "pat__name"));
                 _saves[i].Press(() => LoadSlot(k));
-                _ui.Tip.Attach(_saves[i], Side.Above, t => t.Title("간직한 길").Body(Has(k) ? "간직해 둔 길을 다시 긋는다." : "직접 그은 길을 「간직하기」로 남겨 둘 수 있다."));
+                _ui.Tip.Attach(_saves[i], Side.Above, t => t.Title("간직한 길").Body(Has(k) ? "간직해 둔 길로 바꾼다." : "직접 그은 길을 「간직하기」로 남겨 둘 수 있다."));
                 row.Add(_saves[i]);
             }
             _undo = Ui.Button("한 획 지우기 (Z)", "minibtn", () => { UiSound.Click(); _ui.Input.Brush.Undo(); }, () => _ui.Input.Brush.CanUndo);
             _keep = Ui.Button("간직하기", "minibtn", Keep, () => G.Pattern == PatternId.Free && G.Perm.strokes.Count > 0);
-            var done = Ui.Button("붓을 놓는다 (B)", "minibtn btn--gold", () => _ui.Input.ToggleBrush());
+            var done = Ui.Button("붓 놓기 (B)", "minibtn btn--gold", () => _ui.Input.ToggleBrush());
             var box = Ui.Box("brushbar__in",
-                Ui.Box("brushbar__row", _help = Ui.Text("호수에 끌어서 길을 긋는다. 처음과 끝을 맞대면 고리가 된다.", "brushbar__help"), _undo, _keep, done), row);
+                Ui.Box("brushbar__row", _help = Ui.Text(Help, "brushbar__help"), _undo, _keep, done), row);
             box.pickingMode = PickingMode.Position;
             Add(box);
             this.Show(false);
@@ -105,7 +106,7 @@ namespace Maengnori.UI
             {
                 bool has = Has(i);
                 _saves[i].Show(has || i == G.Perm.saved.Count);
-                _saveNames[i].Set(has ? "간직한 길 " + (i + 1) : "빈 자리");
+                _saveNames[i].Set(has ? "간직한 길 " + (i + 1) : "빈자리");
                 _saves[i].EnableInClassList("item--locked", !has);
                 _saveIcons[i].Set(has ? G.Perm.saved[i].strokes : null, false);
             }
@@ -124,7 +125,7 @@ namespace Maengnori.UI
             int need = G.LotusShort;
             _help.text = need > 0
                 ? $"연꽃이 성기어 물결이 길을 건너지 못한다. <color=#F2B84B>{need}송이</color>를 더 심거나 길을 줄인다."
-                : "호수에 끌어서 길을 긋는다. 처음과 끝을 맞대면 고리가 된다.";
+                : Help;
             _undo.EnableInClassList("btn--off", !_ui.Input.Brush.CanUndo);
             _keep.EnableInClassList("btn--off", G.Pattern != PatternId.Free || G.Perm.strokes.Count == 0);
         }
