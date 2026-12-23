@@ -247,6 +247,34 @@ namespace Maengnori.UI
                     p.Stroke();
                 }
             }
+            if (Chosen >= 0 && !g.StarUnlocked(Chosen)) Path(p, Chosen);
+        }
+
+        /// <summary>아직 켤 수 없는 별을 보고 있으면, 먼저 켜야 할 별들을 거슬러 점선으로 잇는다.</summary>
+        void Path(Painter2D p, int i)
+        {
+            var g = _host.Game;
+            for (int guard = 0; guard < 7 && i >= 0; guard++)
+            {
+                int need = Content.Stars[i].Requires;
+                if (need < 0 || g.Perm.stars[need] > 0 || !g.QuarterUnlocked(Content.Stars[need].Quarter)) return;
+                Vector2 a = Center(need), b = Center(i), d = (b - a).normalized;
+                float from = (need < 7 ? 0.036f : 0.100f) * _r, to = Vector2.Distance(a, b) - (i < 7 ? 0.036f : 0.100f) * _r;
+                p.lineWidth = 2;
+                p.strokeColor = Ink.A(Palette.Gold, 0.8f);
+                for (float s = from; s < to; s += 9)
+                {
+                    p.BeginPath();
+                    p.MoveTo(a + d * s);
+                    p.LineTo(a + d * Mathf.Min(to, s + 4));
+                    p.Stroke();
+                }
+                p.lineWidth = 1.4f;
+                p.BeginPath();
+                p.Arc(a, from, 0, 360);
+                p.Stroke();
+                i = need;
+            }
         }
 
         // 투명도는 255단계뿐이라 밝은 색을 옅게 깔면 층이 진다. 어두운 색을 짙게 깔아 고르게 번지게 한다
