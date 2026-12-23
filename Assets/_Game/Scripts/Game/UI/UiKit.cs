@@ -120,7 +120,8 @@ namespace Maengnori.UI
             e.StopPropagation();
             if (!_repeat) return;
             Fire();
-            if (_count == 0) return;
+            // 사자마자 칸이 사라져 손을 놓쳤으면 되풀이하지 않는다
+            if (_count == 0 || !_down) return;
             _timer = target.schedule.Execute(Repeat).StartingIn(380).Every(75);
         }
 
@@ -821,9 +822,9 @@ namespace Maengnori.UI
             _changed = changed;
             AddToClassList("slider");
             generateVisualContent += Draw;
-            RegisterCallback<PointerDownEvent>(e => { this.CapturePointer(e.pointerId); Move(e.localPosition.x); e.StopPropagation(); });
+            RegisterCallback<PointerDownEvent>(e => { if (e.button != 0) return; this.CapturePointer(e.pointerId); Move(e.localPosition.x); e.StopPropagation(); });
             RegisterCallback<PointerMoveEvent>(e => { if (this.HasPointerCapture(e.pointerId)) Move(e.localPosition.x); });
-            RegisterCallback<PointerUpEvent>(e => { this.ReleasePointer(e.pointerId); UiSound.Click(); });
+            RegisterCallback<PointerUpEvent>(e => { if (!this.HasPointerCapture(e.pointerId) || (e.pressedButtons & 1) != 0) return; this.ReleasePointer(e.pointerId); UiSound.Click(); });
         }
 
         public void Set(float v)

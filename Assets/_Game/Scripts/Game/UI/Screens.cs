@@ -74,7 +74,7 @@ namespace Maengnori.UI
             Add(_fill = Ui.Box("btn__fill"));
             foreach (var k in kids) Add(k);
             RegisterCallback<PointerDownEvent>(e => { if (e.button != 0) return; _down = true; this.CapturePointer(e.pointerId); e.StopPropagation(); });
-            RegisterCallback<PointerUpEvent>(e => { _down = false; this.ReleasePointer(e.pointerId); });
+            RegisterCallback<PointerUpEvent>(e => { if ((e.pressedButtons & 1) != 0) return; _down = false; this.ReleasePointer(e.pointerId); });
             RegisterCallback<PointerCaptureOutEvent>(e => _down = false);
         }
 
@@ -82,6 +82,7 @@ namespace Maengnori.UI
         {
             _down = false;
             _hold = 0;
+            _fill.style.width = 0;
         }
 
         public void Tick(float dt)

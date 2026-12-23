@@ -115,18 +115,6 @@ namespace Maengnori.UI
                 _saveIcons[i].Vacant = !has;
                 _saveIcons[i].Set(has ? G.Perm.saved[i].strokes : null, false);
             }
-        }
-
-        float _t;
-        PatternId _seen;
-
-        public void Tick(float dt)
-        {
-            _t -= dt;
-            if (_t > 0 && _seen == G.Pattern) return;
-            _t = 0.5f;
-            _seen = G.Pattern;
-            Refresh();
             int need = G.LotusShort;
             bool loop = need <= 0 && G.LoopTooShort;
             _short.Show(need > 0);
@@ -135,6 +123,21 @@ namespace Maengnori.UI
             _hint.Show(need > 0 || loop);
             _undo.EnableInClassList("btn--off", !_ui.Input.Brush.CanUndo);
             _keep.EnableInClassList("btn--off", !CanKeep);
+        }
+
+        float _t;
+        PatternId _seen;
+        int _strokes;
+
+        public void Tick(float dt)
+        {
+            _t -= dt;
+            // 획을 긋거나 되돌리면 단추와 모자란 것을 바로 고쳐 보인다
+            if (_t > 0 && _seen == G.Pattern && _strokes == G.Perm.strokes.Count) return;
+            _t = 0.5f;
+            _seen = G.Pattern;
+            _strokes = G.Perm.strokes.Count;
+            Refresh();
         }
     }
 }
