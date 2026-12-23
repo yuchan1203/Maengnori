@@ -28,6 +28,7 @@ namespace Maengnori.UI
         readonly Label _title;
         int _amount; // 0 하나, 1 열, 2 최대
         float _timer;
+        bool _tight;
 
         Game G => _host.Game;
 
@@ -280,8 +281,22 @@ namespace Maengnori.UI
             // 붓을 든 동안에는 위쪽 숫자가 숨으므로 가진 울림을 여기에 적는다
             _title.Set(_host.Input.BrushOn ? "<size=14><color=#B9BECB>울림</color></size>  " + Num.Format(G.Run.echo) : "연못");
             _instrSec.Show(G.InstrumentUnlocked(0));
+            Fit();
             Auto(_autoLotus, G.StarLevel(StarId.Cheongi) > 0, G.Perm.autoLotus, "심");
             Auto(_autoArts, G.StarLevel(StarId.Gaeyang) > 0, G.Perm.autoArts, "익히");
+        }
+
+        /// <summary>다 보이지 않을 만큼 길어지면 칸을 조금 낮춰, 살 수 있는 것이 되도록 한눈에 들어오게 한다.</summary>
+        void Fit()
+        {
+            float view = _scroll.contentViewport.layout.height, all = _scroll.contentContainer.layout.height;
+            if (!(view > 100) || !(all > 0)) return;
+            // 낮춘 칸을 되돌렸을 때 늘어날 높이. 스타일의 shop--tight와 맞춘다
+            float more = 12 + 3 * 7;
+            foreach (var it in _items)
+                if (it.Root.resolvedStyle.display != DisplayStyle.None) more += it.Root.ClassListContains("item--done") ? 5 : 9;
+            _tight = _tight ? all + more > view : all > view + 1;
+            EnableInClassList("shop--tight", _tight);
         }
 
         public void Tick(float dt)

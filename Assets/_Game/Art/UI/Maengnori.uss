@@ -168,6 +168,13 @@ Label { margin: 0; padding: 0; }
 .item--done .item__sub { display: none; }
 .item--done .item__times { display: none; }
 .item--done .item__cost { font-size: 14px; color: var(--paper-soft); }
+/* 상점이 화면보다 길어지면 칸을 낮춘다. 줄어드는 높이는 ShopPanel.Fit과 맞춘다 */
+.shop--tight .shop__sec { margin-top: 7px; margin-bottom: 3px; }
+.shop--tight .item { min-height: 50px; padding-top: 3px; padding-bottom: 3px; margin-bottom: 4px; }
+.shop--tight .item__icon { height: 36px; }
+.shop--tight .item--done { min-height: 28px; padding-top: 1px; padding-bottom: 1px; margin-bottom: 2px; }
+.shop--tight .item--done .item__icon { height: 24px; }
+.shop--tight .shop__scroll > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-bottom: 8px; }
 .item--bump { scale: 1.02; }
 .item__icon { width: 42px; height: 42px; margin-right: 11px; flex-shrink: 0; align-items: center; justify-content: center; }
 .item__mid { flex-grow: 1; flex-shrink: 1; overflow: hidden; }
