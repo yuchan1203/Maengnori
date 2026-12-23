@@ -448,6 +448,199 @@ namespace Maengnori.UI
         }
     }
 
+    /// <summary>기예마다 하나씩 있는 그림. 이름을 읽지 않아도 무엇이 자라는지 알게 한다.</summary>
+    public sealed class ArtGlyph : VisualElement
+    {
+        readonly ArtId _art;
+
+        public ArtGlyph(ArtId art)
+        {
+            _art = art;
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("fill");
+            generateVisualContent += Draw;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            float s = Mathf.Min(contentRect.width, contentRect.height) / 30f;
+            if (s < 0.2f) return;
+            var p = ctx.painter2D;
+            Color ink = Palette.Paper;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            Vector2 V(float x, float y) => new Vector2(x, y) * s;
+            void Pen(float width, float alpha = 1)
+            {
+                p.lineWidth = width * s;
+                p.strokeColor = p.fillColor = Ink.A(ink, alpha);
+            }
+            void Dot(float x, float y, float r)
+            {
+                p.BeginPath();
+                p.Arc(V(x, y), r * s, 0, 360);
+                p.Fill();
+            }
+            void Line(float a, float b, float c, float d)
+            {
+                p.BeginPath();
+                p.MoveTo(V(a, b));
+                p.LineTo(V(c, d));
+                p.Stroke();
+            }
+            void Arc(float x, float y, float rx, float ry, float from, float to)
+            {
+                p.BeginPath();
+                for (int i = 0; i <= 28; i++)
+                {
+                    float a = Mathf.Lerp(from, to, i / 28f) * Mathf.Deg2Rad;
+                    var at = V(x + Mathf.Cos(a) * rx, y + Mathf.Sin(a) * ry);
+                    if (i == 0) p.MoveTo(at); else p.LineTo(at);
+                }
+                p.Stroke();
+            }
+            switch (_art)
+            {
+                case ArtId.Clear: // 작은 종과 맑게 번지는 소리
+                    Pen(1.6f);
+                    p.BeginPath();
+                    p.MoveTo(V(8.5f, 20.5f));
+                    p.BezierCurveTo(V(11, 17.5f), V(9.2f, 8), V(15, 8));
+                    p.BezierCurveTo(V(20.8f, 8), V(19, 17.5f), V(21.5f, 20.5f));
+                    p.ClosePath();
+                    p.Stroke();
+                    Dot(15, 5.6f, 1.5f);
+                    Dot(15, 23.6f, 1.7f);
+                    Pen(1.3f, 0.6f);
+                    Arc(15, 14, 11.5f, 10.5f, -32, 24);
+                    Arc(15, 14, 11.5f, 10.5f, 156, 212);
+                    break;
+                case ArtId.Strike: // 당목이 종의 허리를 친다
+                    Pen(1.2f, 0.6f);
+                    Line(4.6f, 5, 4.6f, 14);
+                    Line(10.4f, 5, 10.4f, 14);
+                    Pen(4.2f);
+                    Line(4, 15.6f, 11, 15.6f);
+                    Pen(1.6f);
+                    p.BeginPath();
+                    p.MoveTo(V(15.4f, 23.2f));
+                    p.BezierCurveTo(V(18, 20), V(16.4f, 8.4f), V(21.4f, 8.4f));
+                    p.BezierCurveTo(V(26.4f, 8.4f), V(24.8f, 20), V(27.4f, 23.2f));
+                    p.ClosePath();
+                    p.Stroke();
+                    Dot(21.4f, 6, 1.4f);
+                    Pen(1.3f, 0.75f);
+                    Line(14.6f, 11.4f, 13.4f, 9.4f);
+                    Line(14.2f, 19.8f, 12.8f, 21.6f);
+                    break;
+                case ArtId.Wide: // 멀리 퍼지는 물결
+                    Pen(1.7f);
+                    Dot(15, 15, 1.9f);
+                    Arc(15, 15, 5.6f, 3.1f, 0, 360);
+                    Pen(1.4f, 0.75f);
+                    Arc(15, 15, 9.4f, 5.8f, 0, 360);
+                    Pen(1.2f, 0.5f);
+                    Arc(15, 15, 13.2f, 8.8f, 0, 360);
+                    break;
+                case ArtId.Breath: // 스치는 바람
+                    Pen(1.7f);
+                    p.BeginPath();
+                    p.MoveTo(V(4, 12));
+                    p.LineTo(V(17.5f, 12));
+                    p.Arc(V(17.5f, 8.6f), 3.4f * s, 90, -130, ArcDirection.CounterClockwise);
+                    p.Stroke();
+                    p.BeginPath();
+                    p.MoveTo(V(7, 16.4f));
+                    p.LineTo(V(22.4f, 16.4f));
+                    p.Arc(V(22.4f, 19.6f), 3.2f * s, -90, 130, ArcDirection.Clockwise);
+                    p.Stroke();
+                    Pen(1.4f, 0.6f);
+                    p.BeginPath();
+                    p.MoveTo(V(4.5f, 20.8f));
+                    p.LineTo(V(13, 20.8f));
+                    p.Arc(V(13, 23.3f), 2.5f * s, -90, 130, ArcDirection.Clockwise);
+                    p.Stroke();
+                    break;
+                case ArtId.Overlap: // 겹친 두 물결. 겹친 자리가 밝다
+                    p.fillColor = Ink.A(ink, 0.85f);
+                    p.BeginPath();
+                    p.Arc(V(10.8f, 15), 7.4f * s, -55.4f, 55.4f, ArcDirection.Clockwise);
+                    p.Arc(V(19.2f, 15), 7.4f * s, 124.6f, 235.4f, ArcDirection.Clockwise);
+                    p.ClosePath();
+                    p.Fill();
+                    Pen(1.6f);
+                    Arc(10.8f, 15, 7.4f, 7.4f, 0, 360);
+                    Arc(19.2f, 15, 7.4f, 7.4f, 0, 360);
+                    break;
+                case ArtId.Ensemble: // 이어질수록 커지는 울림
+                    Pen(1.2f, 0.5f);
+                    p.BeginPath();
+                    p.MoveTo(V(4.5f, 23));
+                    p.BezierCurveTo(V(11, 22), V(18, 17), V(23.5f, 9));
+                    p.Stroke();
+                    Pen(1);
+                    Dot(4.8f, 22.9f, 1.5f);
+                    Dot(10.4f, 20.9f, 2.1f);
+                    Dot(16.6f, 16.6f, 3.0f);
+                    Dot(23.2f, 9.2f, 4.3f);
+                    break;
+                case ArtId.Harmony: // 낳고 낳는 다섯 음
+                    Pen(1.2f, 0.5f);
+                    Arc(15, 15.4f, 10, 10, 0, 360);
+                    Pen(1);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float a = (i * 72 - 90) * Mathf.Deg2Rad;
+                        Dot(15 + Mathf.Cos(a) * 10, 15.4f + Mathf.Sin(a) * 10, i == 0 ? 3.4f : 2.3f);
+                    }
+                    break;
+                case ArtId.Loop: // 꼬리를 무는 고리
+                    Pen(1.8f);
+                    Arc(15, 15, 9.6f, 9.6f, -50, 250);
+                    p.BeginPath();
+                    p.MoveTo(V(8.4f, 2.6f));
+                    p.LineTo(V(12.6f, 5.6f));
+                    p.LineTo(V(9.4f, 9.8f));
+                    p.Stroke();
+                    Dot(15, 15, 2.4f);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>값이 적힌 쪽에서 스며 나오는 금빛. 지금 살 수 있다는 표시다.</summary>
+    public sealed class Sheen : VisualElement
+    {
+        const int N = 10;
+
+        public Sheen()
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("sheen");
+            generateVisualContent += Draw;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            float w = contentRect.width, h = contentRect.height;
+            if (w < 2 || h < 2) return;
+            var m = ctx.Allocate((N + 1) * 2, N * 6);
+            for (int i = 0; i <= N; i++)
+            {
+                float x = i / (float)N;
+                var c = Ink.A(Palette.GoldDeep, 0.05f + 0.55f * x * x);
+                m.SetNextVertex(new Vertex { position = new Vector3(x * w, 0, Vertex.nearZ), tint = c });
+                m.SetNextVertex(new Vertex { position = new Vector3(x * w, h, Vertex.nearZ), tint = c });
+            }
+            for (int i = 0; i < N; i++)
+            {
+                int k = i * 2;
+                m.SetNextIndex((ushort)k); m.SetNextIndex((ushort)(k + 2)); m.SetNextIndex((ushort)(k + 1));
+                m.SetNextIndex((ushort)(k + 2)); m.SetNextIndex((ushort)(k + 3)); m.SetNextIndex((ushort)(k + 1));
+            }
+        }
+    }
+
     /// <summary>돌 네 개의 진행과 지금 돌의 남은 힘.</summary>
     public sealed class StoneBar : VisualElement
     {

@@ -125,8 +125,12 @@ Label { margin: 0; padding: 0; }
     transition-property: background-color, border-color, opacity; transition-duration: 0.12s; overflow: hidden;
 }
 .item:hover { background-color: rgba(52, 66, 90, 0.50); border-color: rgba(241, 232, 214, 0.30); }
-.item--can { border-color: rgba(242, 184, 75, 0.45); background-color: rgba(242, 184, 75, 0.085); }
-.item--can:hover { background-color: rgba(242, 184, 75, 0.17); border-color: var(--gold); }
+.sheen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 0.18s; }
+.item--can { border-color: rgba(242, 184, 75, 0.42); }
+.item--can .sheen { opacity: 0.72; }
+.item--can:hover { background-color: rgba(52, 66, 90, 0.34); border-color: var(--gold); }
+.item--can:hover .sheen { opacity: 1; }
+.item--can .item__seal { border-color: rgba(242, 184, 75, 0.55); }
 .item--locked { opacity: 0.42; }
 .item--max { opacity: 0.6; }
 .item--bump { scale: 1.02; }

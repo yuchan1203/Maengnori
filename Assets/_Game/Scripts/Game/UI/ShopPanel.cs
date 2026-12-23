@@ -80,6 +80,7 @@ namespace Maengnori.UI
         {
             var it = new Item();
             it.Root = Ui.Box("item");
+            it.Root.Add(new Sheen());
             it.Root.Add(it.Fill = Ui.Box("item__fill"));
             var holder = Ui.Box("item__icon", icon);
             it.Name = Ui.Text(name, "item__name");
@@ -189,12 +190,10 @@ namespace Maengnori.UI
 
         // ─── 기예 ─────────────────────────────────────────────────────
 
-        static readonly string[] ArtSeal = { "맑", "타", "넓", "숨", "겹", "합", "생", "고" };
-
         VisualElement ArtRow(int i)
         {
             var def = Content.Arts[i];
-            var it = Make(Seal(ArtSeal[i]), def.Name, "", () => G.BuyArt(i), () => G.ArtUnlocked(i) && !G.ArtMaxed(i) && G.Run.echo >= G.ArtCost(i));
+            var it = Make(Ui.Box("item__seal", new ArtGlyph(def.Id)), def.Name, "", () => G.BuyArt(i), () => G.ArtUnlocked(i) && !G.ArtMaxed(i) && G.Run.echo >= G.ArtCost(i));
             it.Refresh = () =>
             {
                 bool open = G.ArtUnlocked(i);

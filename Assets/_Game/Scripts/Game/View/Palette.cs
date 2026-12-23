@@ -11,6 +11,7 @@ namespace Maengnori
         public static readonly Color Wash = Hex(0x34425A);      // 담묵
         public static readonly Color Paper = Hex(0xF1E8D6);     // 한지
         public static readonly Color Gold = Hex(0xF2B84B);      // 금
+        public static readonly Color GoldDeep = Hex(0x7A5520);  // 어두운 금. 넓게 깔 때 쓴다
         public static readonly Color Vermilion = Hex(0xFF5A3C); // 주홍
 
         // 그늘과 빈자리
