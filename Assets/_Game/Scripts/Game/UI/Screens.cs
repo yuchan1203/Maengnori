@@ -113,6 +113,16 @@ namespace Maengnori.UI
             UI.Input.BeginStill(_koan);
         }
 
+        // 얼마 안 될 때는 하나 더 남길 문턱을, 넉넉할 때는 그동안 모은 것에 견준 크기를 알려 준다
+        string NextLine()
+        {
+            double gain = G.AfterglowGain, total = G.Perm.afterglowTotal;
+            if (gain < 20) return "여운이 하나 더 남으려면 오늘 밤 " + Num.Format(G.NextAfterglowAt()) + " 울림이 필요하다 (지금까지 " + Num.Format(G.Run.echoTotal) + ")";
+            if (total < 1) return "";
+            double ratio = gain / total;
+            return "그동안 남긴 여운 " + Num.Format(total) + "의 " + (ratio < 10 ? Num.Percent(ratio) + "가" : Num.Format(ratio) + "배가") + " 더 남는다.";
+        }
+
         void Refresh()
         {
             bool act = _actClear != null;
@@ -123,8 +133,9 @@ namespace Maengnori.UI
             _note.Set(act
                 ? "침묵석 넷이 모두 깨졌다. 연꽃과 기예, 악기는 물에 풀리고, 여운과 별자리는 다음 계절로 이어진다."
                 : "연꽃과 기예, 악기는 물에 풀린다. 여운과 별자리, 깨진 침묵석은 남는다.\n여운은 지난 밤들의 최고 기록을 넘어선 만큼만 새로 남는다.");
-            _next.Set(act ? "" : "여운이 하나 더 남으려면 오늘 밤 " + Num.Format(G.NextAfterglowAt()) + " 울림이 필요하다 (지금까지 " + Num.Format(G.Run.echoTotal) + ")");
-            _next.Show(!act);
+            string next = act ? "" : NextLine();
+            _next.Set(next);
+            _next.Show(next != "");
             bool vowed = G.Koan != KoanId.None && !G.Perm.enlightened[G.Run.koan];
             _vow.Show(vowed);
             if (vowed)
