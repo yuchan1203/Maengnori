@@ -89,7 +89,7 @@ namespace Maengnori.UI
         {
             if (_anchor == null) return;
             // 가려지거나 사라진 요소를 붙들고 있지 않는다
-            if (_anchor.panel == null || _anchor.resolvedStyle.display == DisplayStyle.None || _anchor.worldBound.width < 1) { Close(); return; }
+            if (_anchor.panel == null || _anchor.resolvedStyle.display == DisplayStyle.None || _anchor.resolvedStyle.visibility == Visibility.Hidden || _anchor.worldBound.width < 1) { Close(); return; }
             _timer -= dt;
             if (_timer <= 0) { _timer = 0.2f; Refill(); }
             var a = _anchor.worldBound;

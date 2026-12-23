@@ -16,10 +16,13 @@ namespace Maengnori.UI
         public virtual bool Dismissable => true;
         /// <summary>화면을 다 덮어 HUD를 치워야 하는가.</summary>
         public virtual bool Covers => false;
+        /// <summary>닫히며 흐려지는 동안 잠긴다. 「다음 계절로」를 두 번 눌러도 한 번만 듣는다.</summary>
+        public readonly PickGate Gate;
 
         protected SheetScreen(GameUi ui, string cls = "screen")
         {
             UI = ui;
+            Gate = new PickGate(this);
             Ui.Classes(this, "fill screen");
             if (cls != "screen") Ui.Classes(this, cls);
             pickingMode = PickingMode.Position;
@@ -122,9 +125,6 @@ namespace Maengnori.UI
                 : "연꽃과 기예, 악기는 물에 풀린다. 여운과 별자리, 깨진 침묵석은 남는다.\n여운은 지난 밤들의 최고 기록을 넘어선 만큼만 새로 남는다.");
             _next.Set(act ? "" : "여운이 하나 더 남으려면 오늘 밤 " + Num.Format(G.NextAfterglowAt()) + " 울림이 필요하다 (지금까지 " + Num.Format(G.Run.echoTotal) + ")");
             _next.Show(!act);
-            _koanBox.Show(G.KoansUnlocked && !(act && G.Perm.act + 1 >= Content.FinaleAct));
-            for (int i = 0; i < _cards.Length; i++)
-            {
             bool vowed = G.Koan != KoanId.None && !G.Perm.enlightened[G.Run.koan];
             _vow.Show(vowed);
             if (vowed)
@@ -133,6 +133,9 @@ namespace Maengnori.UI
                 _vow.Set(G.WillEnlighten ? "<color=#F2B84B>" + name + Ui.Josa(koan, "을", "를") + " 지켰다. 이 밤을 보내면 깨달음이 남는다.</color>"
                     : name + "의 깨달음은 " + Num.Format(G.EnlightenAt) + " 울림에 있다 (지금까지 " + Num.Format(G.Run.echoTotal) + ")");
             }
+            _koanBox.Show(G.KoansUnlocked && !(act && G.Perm.act + 1 >= Content.FinaleAct));
+            for (int i = 0; i < _cards.Length; i++)
+            {
                 bool on = G.KoanUnlocked(i);
                 _cards[i].Show(on);
                 _cards[i].EnableInClassList("koan--on", i == _koan);
@@ -175,7 +178,8 @@ namespace Maengnori.UI
                     _cost = Ui.Text("", "sky__cost"), _state = Ui.Text("", "sky__line soft")),
                 _buy = Ui.Button("별자리를 켠다", "btn--gold sky__buy", () => Buy(_pick), () => _pick >= 0 && CanBuy(_pick)),
                 Ui.Text("별을 누르면 바로 켜진다. 옅은 별은 이웃한 별을 먼저 켜야 한다.", "still__p"));
-            side.pickingMode = PickingMode.Ignore;
+            // 설명 쪽지를 눌렀다고 천문도가 닫히지 않게 한다
+            side.pickingMode = PickingMode.Position;
             Add(side);
         }
 

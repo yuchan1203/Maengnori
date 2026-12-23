@@ -34,6 +34,8 @@ namespace Maengnori.UI
         SheetScreen _open;
         bool _cinema;
         float _titleAlpha = 1, _hudAlpha;
+        PickGate _hudGate, _shopGate, _titleGate;
+        bool _toolsWas, _shopWas;
         Vector2 _tapAt;
         double _tapEcho;
         float _tapWait;
@@ -97,9 +99,16 @@ namespace Maengnori.UI
             if (_open != null) Hide(_open);
             Host.Input.EndBrush();
             _open = s;
+            // 창을 연 그 누름이 막 열린 창의 바깥이나 단추에 이어지지 않게, 다음 프레임부터 받는다
+            s.Gate.Set(false);
             s.Show(true);
             s.OnOpen();
-            s.schedule.Execute(() => { if (_open == s) s.AddToClassList("screen--in"); }).StartingIn(16);
+            s.schedule.Execute(() =>
+            {
+                if (_open != s) return;
+                s.Gate.Set(true);
+                s.AddToClassList("screen--in");
+            }).StartingIn(16);
             Tip.Close();
             UiSound.Open();
         }
@@ -115,6 +124,7 @@ namespace Maengnori.UI
 
         void Hide(SheetScreen s)
         {
+            s.Gate.Set(false);
             s.OnClose();
             s.RemoveFromClassList("screen--in");
             s.schedule.Execute(() => { if (_open != s) s.Show(false); }).StartingIn(260);
@@ -261,14 +271,14 @@ namespace Maengnori.UI
                     else if (e.Index == (int)VisitorKind.Pulse) Pop(e.X, e.Y, "맥 +60%", Palette.Vermilion, 28, 1.9f);
                     else Pop(e.X, e.Y, "순풍 ×2.5", Palette.Tones[3], 28, 1.9f);
                     break;
+                case GameEventKind.BellRung:
+                    if (!G.Perm.finished) Pop(0, 0, "여운 +" + Num.Format(e.Value), Palette.Tones[5], 30, 2.4f);
+                    break;
                 case GameEventKind.TargetSpawned:
                     Toasts.Push(e.Index == 0 ? "얼음꽃이 피었다" : "새싹이 돋았다", e.Index == 0 ? "겹물결이 닿으면 녹는다. 다 녹으면 오늘 밤 여운꽃이 된다." : "상생으로 울린 물결을 먹고 자란다. 다 자라면 오늘 밤 여운꽃이 된다.", Palette.Tones[e.Index == 0 ? 2 : 3]);
                     break;
                 case GameEventKind.TargetDone:
                     Pop(e.X, e.Y, e.Index == 0 ? "녹았다" : "피었다", Palette.Tones[5], 28, 1.9f);
-                    break;
-                case GameEventKind.BellRung:
-                    if (!G.Perm.finished) Pop(0, 0, "여운 +" + Num.Format(e.Value), Palette.Tones[5], 30, 2.4f);
                     break;
                 case GameEventKind.SilenceWave:
                     if (_seenSilence++ == 0 && G.Perm.act == 0) Toasts.Push("침묵이 번진다", "침묵에 닿은 연꽃은 잠시 울지 못한다.", Palette.Wash);
@@ -285,7 +295,15 @@ namespace Maengnori.UI
             bool hud = started && !_cinema && !finished && !(_open != null && _open.Covers);
             bool tools = hud && !brush && !still;
             Hud.EnableInClassList("hud--off", !tools);
-            // 투명해진 HUD가 클릭을 가로채지 않게 마저 감춘다
+            // 흐려지는 동안에도 클릭을 가로채지 않는다. 다 흐려지면 그리지도 않는다.
+            // 켜질 때는 한 프레임 늦게 받아, 타이틀을 누른 손이 막 나타난 단추까지 누르지 않게 한다
+            bool shopOn = hud && !still;
+            if (_hudGate.Open && !tools) Tip.Close();
+            _hudGate.Set(tools && _toolsWas);
+            _shopGate.Set(shopOn && _shopWas);
+            _toolsWas = tools;
+            _shopWas = shopOn;
+            _titleGate.Set(!started);
             _hudAlpha = Mathf.MoveTowards(_hudAlpha, tools ? 1 : 0, dt / 0.5f);
             Hud.visible = _hudAlpha > 0;
             Shop.EnableInClassList("shop--away", !hud || still);
@@ -306,12 +324,8 @@ namespace Maengnori.UI
             BrushBar.Show(brush && !_cinema);
             Toasts.EnableInClassList("toasts--high", brush);
             if (brush) BrushBar.Tick(dt);
-            Hud.pickingMode = PickingMode.Ignore;
-            if (started)
-            {
-                Hud.Tick(dt);
-                if (hud) Shop.Tick(dt);
-            }
+            if (started && Hud.visible) Hud.Tick(dt);
+            if (hud) Shop.Tick(dt);
             Guide.Tick(dt, G, !hud || brush || still || AnyScreen);
             Toasts.Tick(dt, !hud || AnyScreen);
             Story.Tick(dt);

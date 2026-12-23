@@ -13,6 +13,8 @@ namespace Maengnori.UI
             Palette.Hex(0xF2C978), Palette.Hex(0xE6EEF5), Palette.Hex(0x7FA6FF), Palette.Hex(0x6FD9B2), Palette.Hex(0xFF8468)
         };
 
+        static readonly string[] LockedNames = Array.ConvertAll(Content.QuarterAct, act => Content.Acts[act].Season + "에 열린다");
+
         GameHost _host;
         public int Hover = -1;
         public Action<int> Hovered, Clicked;
@@ -107,7 +109,7 @@ namespace Maengnori.UI
                 _quarters[q].style.left = at.x - 60;
                 _quarters[q].style.top = at.y - 12;
                 bool open = g.QuarterUnlocked((Quarter)q);
-                _quarters[q].text = open ? Content.QuarterNames[q] : Content.Acts[Content.QuarterAct[q]].Season + "에 열린다";
+                _quarters[q].Set(open ? Content.QuarterNames[q] : LockedNames[q]);
                 _quarters[q].style.color = Ink.A(QuarterColor[q], open ? 0.75f : 0.3f);
             }
             MarkDirtyRepaint();

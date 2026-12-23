@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Maengnori.Core;
@@ -58,16 +59,17 @@ namespace Maengnori.UI
             return c >= 0 && c < 11172 && c % 28 != 0 ? closed : open;
         }
 
+        static readonly string[] First = { "", "첫", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉" };
+        static readonly string[] Unit = { "", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉" };
+        static readonly string[] Ten = { "", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔" };
+
         public static string Ordinal(int n)
         {
-            string[] a = { "", "첫", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉" };
-            string[] unit = { "", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉" };
-            string[] ten = { "", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔" };
             if (n <= 0) return "첫째";
-            if (n < 10) return a[n] + "째";
+            if (n < 10) return First[n] + "째";
             if (n >= 100) return n + "번째";
             if (n == 20) return "스무째";
-            return ten[n / 10] + (n % 10 == 0 ? "" : unit[n % 10]) + "째";
+            return Ten[n / 10] + (n % 10 == 0 ? "" : Unit[n % 10]) + "째";
         }
     }
 
@@ -78,7 +80,7 @@ namespace Maengnori.UI
         readonly Func<bool> _can;
         readonly bool _repeat;
         IVisualElementScheduledItem _timer;
-        int _count;
+        int _count, _pointer = -1;
         bool _down;
 
         public Presser(Action act, Func<bool> can, bool repeat)
@@ -123,7 +125,8 @@ namespace Maengnori.UI
             if (e.button != 0) return;
             _down = true;
             _count = 0;
-            target.CapturePointer(e.pointerId);
+            _pointer = e.pointerId;
+            target.CapturePointer(_pointer);
             e.StopPropagation();
             if (!_repeat) return;
             Fire();
@@ -142,6 +145,10 @@ namespace Maengnori.UI
             _down = false;
             _timer?.Pause();
             _timer = null;
+            // 살 수 없어 그만둘 때도 붙든 포인터를 놓는다. 쥐고 있으면 다음 클릭이 모두 이 칸으로 온다
+            int p = _pointer;
+            _pointer = -1;
+            if (p >= 0 && target.HasPointerCapture(p)) target.ReleasePointer(p);
         }
 
         void Up(PointerUpEvent e)
@@ -149,12 +156,42 @@ namespace Maengnori.UI
             if (!_down) return;
             bool inside = target.worldBound.Contains(e.position);
             Stop();
-            target.ReleasePointer(e.pointerId);
             e.StopPropagation();
             if (!_repeat && inside) Fire();
         }
 
         void Out(PointerCaptureOutEvent e) => Stop();
+    }
+
+    /// <summary>흐려지며 사라지는 동안 눌리지도, 뒤의 호수를 가리지도 않게 하는 문.</summary>
+    public sealed class PickGate
+    {
+        readonly VisualElement _root;
+        readonly List<VisualElement> _shut = new List<VisualElement>();
+        public bool Open { get; private set; } = true;
+
+        public PickGate(VisualElement root) => _root = root;
+
+        public void Set(bool open)
+        {
+            if (Open == open) return;
+            Open = open;
+            if (!open) { Shut(_root); return; }
+            foreach (var e in _shut) e.pickingMode = PickingMode.Position;
+            _shut.Clear();
+        }
+
+        void Shut(VisualElement e)
+        {
+            if (e.pickingMode == PickingMode.Position)
+            {
+                // 누른 채로 닫히면 되풀이도 여기서 끝난다
+                if (e.HasPointerCapture(PointerId.mousePointerId)) e.ReleasePointer(PointerId.mousePointerId);
+                e.pickingMode = PickingMode.Ignore;
+                _shut.Add(e);
+            }
+            for (int i = 0; i < e.hierarchy.childCount; i++) Shut(e.hierarchy[i]);
+        }
     }
 
     /// <summary>화면 소리로 가는 길. AudioDirector가 채운다.</summary>
@@ -526,7 +563,7 @@ namespace Maengnori.UI
         readonly Label[] _names = new Label[5];
         readonly Label _center;
         float _t, _heat;
-        int _season;
+        int _season, _streak = -1;
 
         public WuxingDial()
         {
@@ -573,8 +610,12 @@ namespace Maengnori.UI
                 _names[i].style.top = at.y - 12;
                 _names[i].style.color = _on[i] ? Palette.Ink : Ink.A(Palette.Paper, 0.25f);
             }
-            _center.Set(streak > 0 ? streak + "단" : "상생");
-            _center.style.color = streak > 0 ? Palette.Gold : Ink.A(Palette.Paper, 0.5f);
+            if (streak != _streak)
+            {
+                _streak = streak;
+                _center.Set(streak > 0 ? streak + "단" : "상생");
+                _center.style.color = streak > 0 ? Palette.Gold : Ink.A(Palette.Paper, 0.5f);
+            }
             MarkDirtyRepaint();
         }
 
