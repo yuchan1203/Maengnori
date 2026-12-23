@@ -348,11 +348,22 @@ namespace Maengnori.UI
             float lift = 5 * (1 - press);
             var skin = new Color(0.97f, 0.91f, 0.80f);
             var line = new Color(0.10f, 0.09f, 0.12f, 0.95f);
-            // 소매
-            q.At(0, lift).Blob(new Color(0.20f, 0.29f, 0.46f), -3f, 47, 17, 46, 23, 66, 21, 74, -8, 74, -9, 66, -3f, 47);
-            q.At(0, lift).Blob(Palette.Paper, -3.6f, 45.5f, 7, 47.5f, 17.6f, 44.5f, 18.8f, 50, 7, 53.2f, -4.8f, 51, -3.6f, 45.5f);
-            q.At(0, lift).HandShape(skin, line);
+            var arm = q.At(0, lift);
+            arm.Disc(new Color(0.07f, 0.08f, 0.13f), 7, 45.6f, 15.4f, 3.8f);
+            arm.HandShape(skin, line);
+            // 저고리 소매. 품이 넉넉하고 아래 배래가 둥글게 처지며, 끝에는 남빛 끝동을 두른다
+            arm.Blob(new Color(0.60f, 0.60f, 0.63f), SleeveUnder);
+            arm.Blob(new Color(0.80f, 0.79f, 0.76f), SleeveOver);
+            arm.Area(new Color(0.23f, 0.35f, 0.62f), SleeveBand);
+            arm.Curve(Ink.A(Palette.Paper, 0.55f), 0.9f, -8.4f, 45.6f, 0, 48.6f, 8, 49.3f, 16, 48.0f, 22.4f, 45.2f);
         }
+
+        static readonly float[] SleeveBand =
+        {
+            -8.4f, 45.4f, -4.4f, 47.4f, 0, 48.6f, 4, 49.2f, 8, 49.3f, 12, 48.9f, 17, 47.6f, 22.4f, 45f, 23.5f, 54.4f, 19.4f, 56.3f, 15.6f, 57.4f, 11.6f, 58.1f, 7.6f, 58.4f, 3.4f, 58.4f, -1, 57.9f, -4.4f, 57.3f, -7.6f, 56.5f, -12.6f, 54.4f
+        };
+        static readonly float[] SleeveUnder = { -10, 51, -14.8f, 57, -17, 64, -15.4f, 71, -9.6f, 75.4f, 0, 76.6f, 6, 70, 2, 54, -10, 51 };
+        static readonly float[] SleeveOver = { -7.6f, 52, -12, 59, -12.6f, 66, -9, 72, 0, 75.4f, 11, 76.4f, 21.6f, 75, 25.4f, 70, 24.6f, 62, 22, 50, 7, 53, -7.6f, 52 };
 
         void HandShape(Color skin, Color line)
         {
