@@ -226,6 +226,151 @@ namespace Maengnori.UI
         }
     }
 
+    /// <summary>
+    /// 연꽃밭에 묻히기 쉬운 것 위에 세우는 작은 표식.
+    /// 얼음꽃과 새싹은 채운 만큼, 손님은 더 머무를 시간만큼 고리가 찬다.
+    /// </summary>
+    public sealed class MarkLayer : VisualElement
+    {
+        const int Max = 6;
+        const float Stem = 30, R = 10.5f, NameSeconds = 7;
+
+        struct Mark { public Vector2 At; public float Fill, Alpha; public Color C; public int Shape; }
+
+        readonly Mark[] _marks = new Mark[Max];
+        readonly Label[] _names = new Label[Max];
+        readonly object[] _who = new object[Max];
+        readonly float[] _age = new float[Max];
+        int _n, _drawn;
+        float _t;
+
+        static readonly string[] VisitorNames = { "두루미", "불나비", "제비" };
+
+        public MarkLayer()
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("fill");
+            generateVisualContent += Draw;
+            for (int i = 0; i < Max; i++) Add(_names[i] = Ui.Text("", "mark__name"));
+        }
+
+        public void Tick(float dt, Game g, Camera cam, float right)
+        {
+            _t += dt;
+            _n = 0;
+            for (int i = 0; i < g.Run.targets.Count && _n < Max - 1; i++)
+            {
+                var t = g.Run.targets[i];
+                var c = t.kind == 0 ? Palette.Frost : Palette.Sprout;
+                Put(dt, t, new Vector3(t.x * g.LakeRadius, 0.75f, t.y * g.LakeRadius), t.got / (float)Mathf.Max(1, t.need), 1, c, t.kind, t.kind == 0 ? "얼음꽃" : "새싹", cam, right);
+            }
+            if (g.Visitor.Active)
+            {
+                var v = g.Visitor;
+                float left = 1 - v.Age / v.Life;
+                // 곧 떠날 때는 깜박인다
+                float a = Mathf.Clamp01(v.Age * 2) * (left < 0.3f ? 0.65f + 0.35f * Mathf.Sin(_t * 11) : 1);
+                Put(dt, VisitorNames[(int)v.Kind], new Vector3(v.X, 1.55f, v.Y), left, a, Palette.Gold, 2, VisitorNames[(int)v.Kind], cam, right);
+            }
+            for (int i = 0; i < Max; i++)
+            {
+                if (i >= _n) _who[i] = null;
+                _names[i].Show(i < _n && _age[i] < NameSeconds);
+            }
+            if (_n > 0 || _drawn > 0) MarkDirtyRepaint();
+            _drawn = _n;
+        }
+
+        void Put(float dt, object who, Vector3 at, float fill, float alpha, Color c, int shape, string name, Camera cam, float right)
+        {
+            var p = RuntimePanelUtils.CameraTransformWorldToPanel(panel, at, cam);
+            if (p.x < 0 || p.y < 60 || p.x > right - 24 || p.y > resolvedStyle.height) return;
+            int i = _n++;
+            if (!ReferenceEquals(_who[i], who)) { _who[i] = who; _age[i] = 0; }
+            _age[i] += dt;
+            _marks[i] = new Mark { At = p, Fill = Mathf.Clamp01(fill), Alpha = alpha * Mathf.Clamp01(_age[i] * 3), C = c, Shape = shape };
+            _names[i].Set(name);
+            _names[i].style.left = p.x + R + 7;
+            _names[i].style.top = p.y - Stem - R - 10;
+            _names[i].style.opacity = Mathf.Clamp01(_age[i] * 3) * Mathf.Clamp01((NameSeconds - _age[i]) * 1.5f);
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            p.lineCap = LineCap.Round;
+            for (int i = 0; i < _n; i++)
+            {
+                var m = _marks[i];
+                var c = m.At - new Vector2(0, Stem + R);
+                p.lineWidth = 1.4f;
+                p.strokeColor = Ink.A(m.C, 0.75f * m.Alpha);
+                p.BeginPath();
+                p.MoveTo(c + new Vector2(0, R + 1));
+                p.LineTo(m.At);
+                p.Stroke();
+                p.fillColor = Ink.A(Palette.Shade, 0.80f * m.Alpha);
+                p.BeginPath();
+                p.Arc(c, R + 2, 0, 360);
+                p.Fill();
+                p.lineWidth = 1.2f;
+                p.strokeColor = Ink.A(m.C, 0.35f * m.Alpha);
+                p.BeginPath();
+                p.Arc(c, R, 0, 360);
+                p.Stroke();
+                if (m.Fill > 0.01f)
+                {
+                    p.lineWidth = 2.6f;
+                    p.strokeColor = Ink.A(m.C, m.Alpha);
+                    p.BeginPath();
+                    p.Arc(c, R, -90, -90 + 360 * m.Fill);
+                    p.Stroke();
+                }
+                p.lineWidth = 1.5f;
+                p.strokeColor = p.fillColor = Ink.A(m.C, 0.95f * m.Alpha);
+                if (m.Shape == 0)
+                {
+                    // 눈꽃
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float a = (30 + k * 60) * Mathf.Deg2Rad;
+                        var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 5.2f;
+                        p.BeginPath();
+                        p.MoveTo(c - d);
+                        p.LineTo(c + d);
+                        p.Stroke();
+                    }
+                }
+                else if (m.Shape == 1)
+                {
+                    // 떡잎 둘
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(0, 5));
+                    p.LineTo(c + new Vector2(0, -0.5f));
+                    p.Stroke();
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        p.BeginPath();
+                        p.MoveTo(c + new Vector2(0, 0.5f));
+                        p.BezierCurveTo(c + new Vector2(s * 1.5f, -4.5f), c + new Vector2(s * 4.5f, -5.5f), c + new Vector2(s * 6.2f, -4.2f));
+                        p.BezierCurveTo(c + new Vector2(s * 5.8f, -1.2f), c + new Vector2(s * 3.2f, 0.8f), c + new Vector2(0, 0.5f));
+                        p.Fill();
+                    }
+                }
+                else
+                {
+                    // 펼친 날개
+                    float flap = Mathf.Sin(_t * 7) * 1.4f;
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-6, -2.4f + flap));
+                    p.QuadraticCurveTo(c + new Vector2(-2.4f, -3.4f + flap), c + new Vector2(0, 1.6f));
+                    p.QuadraticCurveTo(c + new Vector2(2.4f, -3.4f + flap), c + new Vector2(6, -2.4f + flap));
+                    p.Stroke();
+                }
+            }
+        }
+    }
+
     /// <summary>이야기 글과 장막. 시간은 StoryDirector가 잰다.</summary>
     public sealed class StoryOverlay : VisualElement
     {

@@ -21,6 +21,9 @@ namespace Maengnori
         public static readonly Color Empty = new Color(0.24f, 0.28f, 0.36f);       // 아직 차지 않은 칸
         public static readonly Color Asleep = new Color(0.12f, 0.15f, 0.21f);      // 아직 깨지 않은 음
 
+        public static readonly Color Frost = Hex(0x9CC8FF);    // 얼음꽃
+        public static readonly Color Sprout = Hex(0x8FE69A);   // 새싹
+
         // 셰이더에 바로 넘기는 선형 색
         public static readonly Color StoneShade = new Color(0.035f, 0.045f, 0.07f); // 침묵석 둘레의 그늘
         public static readonly Color Hush = new Color(-0.55f, -0.62f, -0.75f);      // 빛을 거두어 가는 침묵의 물결

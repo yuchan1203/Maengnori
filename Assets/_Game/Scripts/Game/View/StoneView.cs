@@ -274,7 +274,7 @@ namespace Maengnori
                 v.Go.transform.rotation = Quaternion.Euler(0, i * 77 + _host.ViewTime * (t.kind == 0 ? 6 : 0), Mathf.Sin(_host.ViewTime * 0.9f + i) * 3);
                 v.Go.transform.localScale = Vector3.one * size * e;
                 _props.Clear();
-                Color c = t.kind == 0 ? Palette.Lin(0x9CC8FF) : Palette.Lin(0x8FE69A);
+                Color c = Palette.Lin(t.kind == 0 ? Palette.Frost : Palette.Sprout);
                 _props.SetColor(IdEmitColor, c);
                 _props.SetFloat(IdEmit, 0.35f + p * 1.4f);
                 v.R.SetPropertyBlock(_props);

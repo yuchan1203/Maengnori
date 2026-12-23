@@ -37,6 +37,7 @@ namespace Maengnori.UI
         PickGate _hudGate, _shopGate, _titleGate;
         bool _toolsWas, _shopWas;
         Vector2 _tapAt;
+        MarkLayer _marks;
         double _tapEcho;
         float _tapWait;
         int _seenVisitors, _seenSilence;
@@ -58,6 +59,7 @@ namespace Maengnori.UI
             top.Add(Root);
 
             Tip = new Tip();
+            Root.Add(_marks = new MarkLayer());
             Root.Add(Floats = new FloatLayer());
             Root.Add(Hud = new Hud(this));
             Root.Add(Guide = new GuideLine());
@@ -331,6 +333,8 @@ namespace Maengnori.UI
             Story.Tick(dt);
             Floats.Tick(dt, Host.MainCamera);
             Floats.Show(hud);
+            _marks.Show(hud && !still);
+            if (hud && !still) _marks.Tick(dt, G, Host.MainCamera, wide * (1 - Host.Cam.PanelShare));
             _open?.Tick(dt);
             Tip.Tick(dt);
 
