@@ -30,4 +30,29 @@ public static class ProjectSetup
         AssetDatabase.SaveAssets();
         return "ok msaa=" + rp.msaaSampleCount;
     }
+
+    /// <summary>실행 파일의 이름표. 아이콘, 버전, 한 번에 하나만 실행, 시작 로고 끄기.</summary>
+    public static string Player()
+    {
+        const string path = "Assets/_Game/Art/Icon/icon.png";
+        AssetDatabase.ImportAsset(path);
+        var im = (TextureImporter)AssetImporter.GetAtPath(path);
+        im.textureType = TextureImporterType.Default;
+        im.alphaIsTransparency = true;
+        im.mipmapEnabled = false;
+        im.npotScale = TextureImporterNPOTScale.None;
+        im.textureCompression = TextureImporterCompression.Uncompressed;
+        im.maxTextureSize = 1024;
+        im.SaveAndReimport();
+        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        var target = UnityEditor.Build.NamedBuildTarget.Standalone;
+        var icons = new Texture2D[PlayerSettings.GetIconSizes(target, IconKind.Any).Length];
+        for (int i = 0; i < icons.Length; i++) icons[i] = icon;
+        PlayerSettings.SetIcons(target, icons, IconKind.Any);
+        PlayerSettings.bundleVersion = "1.0.0";
+        PlayerSettings.forceSingleInstance = true;
+        PlayerSettings.SplashScreen.show = false;
+        AssetDatabase.SaveAssets();
+        return "아이콘 " + icons.Length + "칸 버전 " + PlayerSettings.bundleVersion + " 로고 " + PlayerSettings.SplashScreen.show;
+    }
 }
