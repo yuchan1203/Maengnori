@@ -19,7 +19,7 @@ namespace Maengnori
         MeshFilter _filter;
         MaterialPropertyBlock _props;
         int _shownAct = -1, _shownStone = -1;
-        float _rise, _hit, _shake, _crack, _quiet, _hpShown = 1;
+        float _rise, _hit, _shake, _crack, _quiet, _spark, _hpShown = 1;
 
         sealed class Shard
         {
@@ -119,9 +119,22 @@ namespace Maengnori
             switch (e.Kind)
             {
                 case GameEventKind.StoneHit:
+                    // 조건에 맞는 타격은 금빛으로 달아오르며 불티가 튀고, 빗맞은 타격은 흐린 고리만 번진다
+                    bool good = e.Index > 0;
                     float power = Mathf.Clamp01((float)(e.Value * 60));
-                    _hit = Mathf.Max(_hit, 0.35f + power * 0.65f);
-                    _shake = Mathf.Max(_shake, 0.3f + power);
+                    _hit = Mathf.Max(_hit, good ? 0.5f + power * 0.5f : 0.15f);
+                    _shake = Mathf.Max(_shake, good ? 0.3f + power : 0.2f);
+                    if (_spark > 0) break;
+                    float r = _host.Game.StoneRadius;
+                    _spark = good ? 0.16f : 0.45f;
+                    if (good)
+                    {
+                        // 보는 쪽 물가에서 튀어야 돌에 가리지 않는다
+                        float a = Random.Range(-2.7f, -0.4f);
+                        var from = new Vector3(e.X + Mathf.Cos(a) * r, r * 0.45f, e.Y + Mathf.Sin(a) * r);
+                        _host.Lake.Burst(from, 7 + (int)(power * 9), 2.6f, CrackColor() * 2.3f, 0.12f, 0.6f);
+                    }
+                    else _host.Lake.AddRing(new Vector2(e.X, e.Y), r * 0.9f, r * 1.8f, 0.45f, 0.05f, 0.2f, Palette.Lin(Palette.Wash) * 0.8f);
                     break;
                 case GameEventKind.StoneBroken: Break(new Vector3(e.X, 0, e.Y), e.Index); break;
                 case GameEventKind.SilenceWave: _quiet = 1; break;
@@ -174,6 +187,7 @@ namespace Maengnori
             _hit = Mathf.Max(0, _hit - dt * 3.2f);
             _shake = Mathf.Max(0, _shake - dt * 4f);
             _quiet = Mathf.Max(0, _quiet - dt * 0.7f);
+            _spark -= dt;
 
             bool on = g.StoneActive;
             if (on && (_shownAct != g.Perm.act || _shownStone != g.Perm.stones))

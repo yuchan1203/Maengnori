@@ -101,7 +101,8 @@ Shader "Maengnori/Stone"
                 float beat = .75 + .25 * sin(SCREEN_TIME * 2.2 + i.os.y * 3);
                 c = lerp(c, 0, seam * .7);
                 c += _CrackColor.rgb * (seam * 2.6 + haze) * beat * (1 + _Hit * 2.2);
-                c += _CrackColor.rgb * _Hit * pow(1 - saturate(dot(n, V)), 4) * .16;
+                // 제대로 맞은 순간에는 돌 전체가 안에서부터 달아오른다
+                c += _CrackColor.rgb * _Hit * (pow(1 - saturate(dot(n, V)), 2) * .95 + .15 * (1 - stroke) * (.4 + .6 * exp(-max(i.ws.y, 0) * 1.4)));
                 c = lerp(c, c * .25, _Quiet * .7);
                 return half4(ApplyMist(Sink(c, i.ws), i.ws), 1);
             }
