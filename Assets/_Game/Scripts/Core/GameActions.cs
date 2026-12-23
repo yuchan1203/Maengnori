@@ -1,0 +1,507 @@
+using System;
+
+namespace Maengnori.Core
+{
+    public sealed partial class Game
+    {
+        // ─── 두드리기 ─────────────────────────────────────────────────
+
+        float _tapX, _tapY;
+        double _lastTapAt = -100;
+
+        public bool CanTap => Koan != KoanId.NonAction && !ActClearPending;
+        public float LastTapX => _tapX;
+        public float LastTapY => _tapY;
+
+        /// <summary>짧게 두드린다. 붓길 위라면 그은 방향으로만 흐른다.</summary>
+        public bool Tap(float x, float y)
+        {
+            if (!CanTap || !InsideLake(x, y)) return false;
+            _tapX = x;
+            _tapY = y;
+            _lastTapAt = Run.seconds;
+            _handsOff = 0;
+            _selfRinging = false;
+            Stats.taps++;
+            double pay = P.TapPay;
+            int near = Layout.StrokeCount > 0 ? Sim.Nearest(x, y, TapRadius, onPathOnly: true) : -1;
+            if (near >= 0)
+            {
+                Sim.EmitAlongPath(near, x, y, TapRadius, TapSpeed, RippleKind.Tap, pay, (float)TapMult);
+                if (StarLevel(StarId.Ja) > 0) _secondPulseIn = P.Recharge[0] / P.RechargeRate + 0.35f;
+                _secondX = x;
+                _secondY = y;
+            }
+            else Sim.EmitAt(x, y, TapRadius, TapSpeed, RippleKind.Tap, pay, (float)TapMult);
+            HitVisitor(x, y, TapRadius);
+            Events.Push(GameEventKind.Tap, x, y, near >= 0 ? 1 : 0);
+            return true;
+        }
+
+        float _secondPulseIn, _secondX, _secondY;
+
+        bool InsideLake(float x, float y) => x * x + y * y <= (LakeRadius + 0.8f) * (LakeRadius + 0.8f);
+
+        /// <summary>모아 친다. 넓게 퍼지고, 쉬는 연꽃까지 울리며, 달그림자를 끌어당긴다.</summary>
+        public bool Heavy(float x, float y, float charge)
+        {
+            if (!CanTap || !HeavyUnlocked || Run.breath < 1 || !InsideLake(x, y)) return false;
+            charge = Math.Max(0, Math.Min(1, charge));
+            Run.breath -= 1;
+            _tapX = x;
+            _tapY = y;
+            _lastTapAt = Run.seconds;
+            _handsOff = 0;
+            _selfRinging = false;
+            Stats.heavies++;
+            float power = (float)(TapMult * (2 + 3 * charge));
+            double pay = AverageValue * TapMult * (12 + 28 * charge) * Sim.ChainMult * P.LiveMult;
+            float radius = TapRadius * (1.5f + 1.3f * charge);
+            Sim.EmitAt(x, y, radius, TapSpeed * 1.15f, RippleKind.Heavy, pay, power, piercing: true, keepsRest: true);
+            _moonX = x;
+            _moonY = y;
+            _moonPull = 14;
+            HitVisitor(x, y, radius);
+            Events.Push(GameEventKind.Heavy, x, y, charge);
+            return true;
+        }
+
+        // ─── 맥놀이 ───────────────────────────────────────────────────
+
+        public bool CanRelease => PulseUnlocked && Run.feverLeft <= 0 && Run.pulse >= 1;
+
+        public double FeverMultAt(double pulse)
+        {
+            double m = 3 + 0.5 * 3 * StarLevel(StarId.Jeong);
+            if (Koan == KoanId.OneBreath) m *= 3;
+            return m * Math.Pow(Math.Max(1, pulse), 1.25);
+        }
+
+        public float FeverSeconds => 10f + 3f * StarLevel(StarId.Gwi);
+
+        /// <summary>모은 맥을 한꺼번에 터뜨린다.</summary>
+        public bool ReleasePulse()
+        {
+            if (!CanRelease) return false;
+            Run.feverMult = FeverMultAt(Run.pulse);
+            Run.feverLeft = FeverSeconds;
+            Run.pulse = 0;
+            Stats.fevers++;
+            Stats.bestFever = Math.Max(Stats.bestFever, Run.feverMult);
+            Events.Push(GameEventKind.FeverStart, value: Run.feverMult);
+            return true;
+        }
+
+        void UpdateFever(float dt)
+        {
+            if (_secondPulseIn > 0)
+            {
+                _secondPulseIn -= dt;
+                if (_secondPulseIn <= 0)
+                {
+                    int near = Sim.Nearest(_secondX, _secondY, TapRadius, onPathOnly: true);
+                    if (near >= 0) Sim.EmitAlongPath(near, _secondX, _secondY, TapRadius, TapSpeed, RippleKind.Tap, P.TapPay, 1f);
+                }
+            }
+            if (Run.feverLeft <= 0) return;
+            Run.feverLeft -= dt;
+            if (Run.feverLeft > 0) return;
+            Run.feverLeft = 0;
+            Run.feverMult = 1;
+            Events.Push(GameEventKind.FeverEnd);
+        }
+
+        // ─── 악기 ─────────────────────────────────────────────────────
+
+        float _windTimer, _rainTimer, _rainLeft, _rainDrop, _drumTimer, _koiLeft, _koiTimer;
+        bool _rainHeavy;
+
+        public bool InstrumentsAwake => Koan != KoanId.OneBreath;
+        public bool CanPlay(int i) =>
+            InstrumentUnlocked(i) && InstrumentsAwake && PulseUnlocked && Run.feverLeft <= 0 && Run.pulse >= Content.Instruments[i].PulseCost;
+
+        double InstrumentScale(int i) => InstrumentPower * (1 + 0.5 * Run.instruments[i]);
+        public bool Raining => _rainLeft > 0;
+        public int KoiCount => !InstrumentUnlocked((int)InstrumentId.WoodenFish) || !InstrumentsAwake ? 0
+            : 2 + Math.Min(4, Run.instruments[2] / 3) + (_koiLeft > 0 ? 8 : 0);
+
+        /// <summary>잉어의 자리는 시간의 함수라서 화면과 규칙이 같은 곳을 본다.</summary>
+        public void KoiPosition(int i, double time, out float x, out float y, out float heading)
+        {
+            double p = i * 2.399, w = 0.16 + 0.02 * (i % 4);
+            double a = time * w + p, b = time * w * (1.31 + 0.07 * (i % 3)) + p * 1.7;
+            double r = LakeRadius * (0.62 + 0.18 * Math.Sin(time * 0.11 + p));
+            x = (float)(Math.Cos(a) * r);
+            y = (float)(Math.Sin(b) * r);
+            double a2 = (time + 0.05) * w + p, b2 = (time + 0.05) * w * (1.31 + 0.07 * (i % 3)) + p * 1.7;
+            double r2 = LakeRadius * (0.62 + 0.18 * Math.Sin((time + 0.05) * 0.11 + p));
+            heading = (float)Math.Atan2(Math.Sin(b2) * r2 - y, Math.Cos(a2) * r2 - x);
+        }
+
+        void UpdateInstruments(float dt)
+        {
+            if (!InstrumentsAwake) return;
+
+            // 풍경: 가장 오래 쉰 자리를 두드려 물결의 빈틈을 메운다
+            if (InstrumentUnlocked(0) && Sim.Count > 0)
+            {
+                _windTimer -= dt;
+                if (_windTimer <= 0)
+                {
+                    _windTimer = Math.Max(0.6f, 4.5f * (float)Math.Pow(0.88, Run.instruments[0]));
+                    Gust(1);
+                }
+            }
+
+            // 운판: 비
+            if (InstrumentUnlocked(1) && Sim.Count > 0)
+            {
+                _rainTimer -= dt;
+                if (_rainTimer <= 0)
+                {
+                    _rainTimer = 28;
+                    if (_rainLeft <= 0) StartRain(6, false);
+                }
+                if (_rainLeft > 0)
+                {
+                    _rainLeft -= dt;
+                    _rainDrop -= dt;
+                    while (_rainDrop <= 0)
+                    {
+                        _rainDrop += (_rainHeavy ? 0.06f : 0.13f) / (1 + 0.04f * Run.instruments[1]);
+                        int j = _rng.Range(Sim.Count);
+                        float x = Sim.X[j] + _rng.Range(-0.5f, 0.5f), y = Sim.Y[j] + _rng.Range(-0.5f, 0.5f);
+                        Sim.EmitAt(x, y, 1.3f, 2.6f, RippleKind.Rain, AverageValue * InstrumentScale(1) * P.LiveMult,
+                            (float)Math.Min(1e30, InstrumentScale(1)), piercing: true, keepsRest: true);
+                    }
+                }
+            }
+
+            // 목어: 잉어
+            if (InstrumentUnlocked(2) && Sim.Count > 0)
+            {
+                if (_koiLeft > 0) _koiLeft -= dt;
+                _koiTimer -= dt;
+                if (_koiTimer <= 0)
+                {
+                    int n = KoiCount;
+                    _koiTimer = 0.9f / Math.Max(1, n);
+                    _koiNext = (_koiNext + 1) % Math.Max(1, n);
+                    KoiPosition(_koiNext, Stats.playSeconds, out float x, out float y, out _);
+                    Sim.EmitAt(x, y, 1.35f, 2.6f, RippleKind.Koi, AverageValue * InstrumentScale(2) * P.LiveMult,
+                        (float)Math.Min(1e30, InstrumentScale(2)), piercing: true, keepsRest: true);
+                }
+            }
+
+            // 법고: 북
+            if (InstrumentUnlocked(3) && Sim.Count > 0)
+            {
+                _drumTimer -= dt;
+                if (_drumTimer <= 0)
+                {
+                    _drumTimer = 24;
+                    Beat(1);
+                }
+            }
+        }
+
+        int _koiNext;
+
+        void Gust(int count)
+        {
+            for (int c = 0; c < count; c++)
+            {
+                int best = -1, bestRest = -1;
+                for (int k = 0; k < 14; k++)
+                {
+                    int j = _rng.Range(Sim.Count);
+                    int rest = Sim.Tick - Sim.ReadyTick[j];
+                    if (rest > bestRest && rest >= 0) { bestRest = rest; best = j; }
+                }
+                if (best < 0) return;
+                float x = Sim.X[best], y = Sim.Y[best];
+                Sim.EmitAlongPath(best, x, y, TapRadius, TapSpeed, RippleKind.Wind, AverageValue * P.LiveMult, 1f);
+                Events.Push(GameEventKind.WindGust, x, y);
+            }
+        }
+
+        void StartRain(float seconds, bool heavy)
+        {
+            _rainLeft = seconds;
+            _rainHeavy = heavy;
+            _rainDrop = 0;
+            Events.Push(GameEventKind.RainStart, value: seconds, index: heavy ? 1 : 0);
+        }
+
+        void Beat(double power)
+        {
+            double s = InstrumentScale(3) * power;
+            Sim.EmitAt(0, 0, LakeRadius * 1.05f, 6.5f, RippleKind.Drum, AverageValue * s * 6 * P.LiveMult,
+                (float)Math.Min(1e30, s), piercing: true, keepsRest: true);
+            Events.Push(GameEventKind.DrumBeat, value: power);
+        }
+
+        public bool PlayInstrument(int i)
+        {
+            if (!CanPlay(i)) return false;
+            Run.pulse -= Content.Instruments[i].PulseCost;
+            switch ((InstrumentId)i)
+            {
+                case InstrumentId.WindBell: Gust(Math.Max(4, Layout.StrokeCount * 3)); break;
+                case InstrumentId.CloudGong: StartRain(8, true); break;
+                case InstrumentId.WoodenFish:
+                    _koiLeft = 14;
+                    Events.Push(GameEventKind.KoiCalled);
+                    break;
+                case InstrumentId.Drum: Beat(3); break;
+            }
+            return true;
+        }
+
+        // ─── 계절의 규칙 ──────────────────────────────────────────────
+
+        float _moonX, _moonY, _moonPull, _lightningTimer, _silenceTimer;
+
+        void UpdateSeason(float dt)
+        {
+            if (P.ZoneActive)
+            {
+                // 달그림자는 천천히 떠돌다가, 모아 친 자리로 끌려온다
+                float tx, ty, speed;
+                if (_moonPull > 0)
+                {
+                    _moonPull -= dt;
+                    tx = _moonX;
+                    ty = _moonY;
+                    speed = 2.4f;
+                }
+                else
+                {
+                    double a = Run.seconds * 0.075;
+                    tx = (float)(Math.Cos(a) * LakeRadius * 0.6);
+                    ty = (float)(Math.Sin(a * 1.3) * LakeRadius * 0.6);
+                    speed = 0.7f;
+                }
+                float dx = tx - P.ZoneX, dy = ty - P.ZoneY;
+                float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                float step = Math.Min(d, speed * dt);
+                if (d > 1e-4f)
+                {
+                    P.ZoneX += dx / d * step;
+                    P.ZoneY += dy / d * step;
+                }
+            }
+
+            // 얼음꽃(겨울)과 새싹(봄)
+            if (Perm.act == 2 || Perm.act == 3)
+            {
+                Run.nextTargetIn -= dt;
+                int most = Perm.act == 2 ? 4 : 6;
+                if (Run.nextTargetIn <= 0 && Run.targetsSpawned < most && Run.targets.Count < 3 && TotalLotus >= 20)
+                {
+                    Run.nextTargetIn = Perm.act == 2 ? 55 : 45;
+                    Run.targetsSpawned++;
+                    SpawnSeasonTarget();
+                }
+            }
+
+            // 벼락(여름)
+            if (Perm.act == 4 || InFinale)
+            {
+                _lightningTimer -= dt;
+                if (_lightningTimer <= 0 && Sim.Count > 0)
+                {
+                    _lightningTimer = 16;
+                    float x = _tapX, y = _tapY;
+                    if (Run.seconds - _lastTapAt > 25)
+                    {
+                        int j = _rng.Range(Sim.Count);
+                        x = Sim.X[j];
+                        y = Sim.Y[j];
+                    }
+                    Sim.EmitAt(x, y, LakeRadius * 0.34f, 7f, RippleKind.Lightning, AverageValue * 60 * Sim.ChainMult * P.LiveMult, 8f,
+                        piercing: true, keepsRest: true, streak: (byte)Math.Min(4, P.StreakCap));
+                    Events.Push(GameEventKind.Lightning, x, y);
+                }
+            }
+
+            // 침묵파
+            if (StoneActive && Perm.stones >= 2)
+            {
+                _silenceTimer -= dt;
+                if (_silenceTimer <= 0)
+                {
+                    _silenceTimer = Perm.stones == 2 ? 20 : 16;
+                    var s = StonePosition(Perm.stones);
+                    float r = (Perm.stones == 2 ? 3.1f : 3.9f) * (0.75f + LakeRadius / 34f);
+                    Sim.EmitAt(s.x, s.y, r, 3f, RippleKind.Silence);
+                    Events.Push(GameEventKind.SilenceWave, s.x, s.y, r);
+                }
+            }
+        }
+
+        void SpawnSeasonTarget()
+        {
+            for (int tries = 0; tries < 24; tries++)
+            {
+                float r = (float)Math.Sqrt(_rng.NextFloat()) * 0.55f + 0.32f;
+                double a = _rng.NextFloat() * Math.PI * 2;
+                float x = (float)Math.Cos(a) * r, y = (float)Math.Sin(a) * r;
+                bool clear = true;
+                foreach (var g in Perm.ghosts) if (Near(g.x, g.y, x, y, 0.13f)) clear = false;
+                foreach (var g in Run.specials) if (Near(g.x, g.y, x, y, 0.13f)) clear = false;
+                foreach (var t in Run.targets) if (Near(t.x, t.y, x, y, 0.2f)) clear = false;
+                if (StoneActive)
+                {
+                    var s = StonePosition(Perm.stones);
+                    if (Near(s.x / LakeRadius, s.y / LakeRadius, x, y, 0.22f)) clear = false;
+                }
+                if (!clear) continue;
+                int kind = Perm.act == 2 ? 0 : 1;
+                Run.targets.Add(new SeasonTargetState
+                {
+                    x = x, y = y, kind = kind,
+                    need = kind == 0 ? 60 + 60 * Run.targetsSpawned : 80 + 60 * Run.targetsSpawned
+                });
+                _layoutDirty = true;
+                Events.Push(GameEventKind.TargetSpawned, x * LakeRadius, y * LakeRadius, index: kind);
+                return;
+            }
+        }
+
+        static bool Near(float ax, float ay, float bx, float by, float d)
+        {
+            float dx = ax - bx, dy = ay - by;
+            return dx * dx + dy * dy < d * d;
+        }
+
+        void CollectSeasonTargets()
+        {
+            for (int i = Run.targets.Count - 1; i >= 0; i--)
+            {
+                ref var t = ref Sim.Targets[i + 1];
+                if (!t.Active || t.Hits == 0) continue;
+                var s = Run.targets[i];
+                s.got += t.GoodHits;
+                t.Hits = t.GoodHits = 0;
+                t.Damage = 0;
+                if (s.got < s.need) continue;
+                Run.targets.RemoveAt(i);
+                Run.specials.Add(new GhostState { x = s.x, y = s.y, act = Perm.act });
+                _layoutDirty = true;
+                _paramsDirty = true;
+                Events.Push(GameEventKind.TargetDone, s.x * LakeRadius, s.y * LakeRadius, index: s.kind);
+            }
+        }
+
+        // ─── 손님 ─────────────────────────────────────────────────────
+
+        public struct VisitorInfo
+        {
+            public bool Active;
+            public VisitorKind Kind;
+            public float Age, Life;
+            public float X, Y;
+            public float Ax, Ay, Bx, By, Cx, Cy;
+        }
+
+        public VisitorInfo Visitor;
+        public float TailwindLeft { get; private set; }
+        float _visitorTimer;
+
+        void UpdateVisitor(float dt)
+        {
+            if (TailwindLeft > 0) TailwindLeft -= dt;
+            if (!Visitor.Active)
+            {
+                if (Perm.act == 0 && Perm.stones == 0 && Perm.nights == 0) return;
+                _visitorTimer -= dt;
+                if (_visitorTimer > 0) return;
+                _visitorTimer = _rng.Range(50f, 80f) * (float)Math.Pow(0.82, StarLevel(StarId.Sim));
+                double a = _rng.NextFloat() * Math.PI * 2, b = a + Math.PI * _rng.Range(0.7f, 1.3f);
+                float r = LakeRadius * 0.92f, m = LakeRadius * 0.45f;
+                double c = _rng.NextFloat() * Math.PI * 2;
+                float roll = _rng.NextFloat();
+                Visitor = new VisitorInfo
+                {
+                    Active = true,
+                    Kind = roll < 0.5f ? VisitorKind.Bounty : roll < 0.75f && PulseUnlocked ? VisitorKind.Pulse : VisitorKind.Tailwind,
+                    Life = 16,
+                    Ax = (float)Math.Cos(a) * r, Ay = (float)Math.Sin(a) * r,
+                    Bx = (float)Math.Cos(b) * r, By = (float)Math.Sin(b) * r,
+                    Cx = (float)Math.Cos(c) * m, Cy = (float)Math.Sin(c) * m
+                };
+                Visitor.X = Visitor.Ax;
+                Visitor.Y = Visitor.Ay;
+                Events.Push(GameEventKind.VisitorSpawned, Visitor.X, Visitor.Y, index: (int)Visitor.Kind);
+                return;
+            }
+            Visitor.Age += dt;
+            float t = Visitor.Age / Visitor.Life;
+            if (t >= 1)
+            {
+                Visitor.Active = false;
+                Events.Push(GameEventKind.VisitorLeft, Visitor.X, Visitor.Y);
+                return;
+            }
+            float u = 1 - t;
+            Visitor.X = u * u * Visitor.Ax + 2 * u * t * Visitor.Cx + t * t * Visitor.Bx;
+            Visitor.Y = u * u * Visitor.Ay + 2 * u * t * Visitor.Cy + t * t * Visitor.By;
+        }
+
+        void HitVisitor(float x, float y, float radius)
+        {
+            if (!Visitor.Active) return;
+            float dx = Visitor.X - x, dy = Visitor.Y - y;
+            float r = radius + 0.5f;
+            if (dx * dx + dy * dy > r * r) return;
+            Visitor.Active = false;
+            Stats.visitors++;
+            double value = 0;
+            switch (Visitor.Kind)
+            {
+                case VisitorKind.Bounty:
+                    value = Math.Max(Run.rate * 40, AverageValue * 60);
+                    Gain(value);
+                    break;
+                case VisitorKind.Pulse:
+                    value = 0.6;
+                    Run.pulse = Math.Min(3, Run.pulse + 0.6);
+                    break;
+                case VisitorKind.Tailwind:
+                    value = 20;
+                    TailwindLeft = 20;
+                    break;
+            }
+            Events.Push(GameEventKind.VisitorCaught, Visitor.X, Visitor.Y, value, (int)Visitor.Kind);
+        }
+
+        // ─── 제야 ─────────────────────────────────────────────────────
+
+        public const double BellMult = 1.6;
+        const double BellBase = 1.6e61, BellStep = 2.11;
+
+        public double BellCost => BellBase * Math.Pow(BellStep, Perm.bell);
+        public bool CanRingBell => InFinale && Perm.bell < Content.BellCount && Run.echo >= BellCost;
+
+        /// <summary>범종을 친다. 서른세 번째에 밤이 끝난다.</summary>
+        public bool RingBell()
+        {
+            if (!CanRingBell) return false;
+            Run.echo -= BellCost;
+            Perm.bell++;
+            _paramsDirty = true;
+            Recalculate();
+            Sim.EmitAt(0, 0, LakeRadius * 1.1f, 8f, RippleKind.Bell, 0, 20f, piercing: true, keepsRest: true,
+                streak: (byte)Math.Min(P.StreakCap, 5));
+            Events.Push(GameEventKind.BellRung, value: Perm.bell, index: Perm.bell);
+            if (Perm.bell >= Content.BellCount)
+            {
+                Perm.finished = true;
+                CheckAchievements();
+                Events.Push(GameEventKind.Ending);
+            }
+            return true;
+        }
+    }
+}
