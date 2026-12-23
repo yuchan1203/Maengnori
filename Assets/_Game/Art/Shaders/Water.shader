@@ -50,6 +50,10 @@ Shader "Maengnori/Water"
                 q = p * 1.9 - float2(t * .11, -t * .07);
                 a = ValueNoise(q);
                 g += float2(ValueNoise(q + float2(e, 0)) - a, ValueNoise(q + float2(0, e)) - a) / e * .018;
+                // 잔물결. 달빛이 비단처럼 매끈하지 않고 잘게 부서지게 한다
+                q = p * float2(4.6, 7.4) + float2(t * .23, -t * .31);
+                a = ValueNoise(q);
+                g += float2(ValueNoise(q + float2(e, 0)) - a, ValueNoise(q + float2(0, e)) - a) / e * float2(.012, .020);
                 return g;
             }
 
