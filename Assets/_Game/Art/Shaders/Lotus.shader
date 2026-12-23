@@ -64,7 +64,7 @@ Shader "Maengnori/Lotus"
                     df = abs(df) < 1e-3 ? 1e-3 : df;
                     float f = f0 + df * v;
                     float r = L * (cos(f0) - cos(f)) / df, y = L * (sin(f) - sin(f0)) / df;
-                    float w = W * pow(saturate(sin(3.14159 * pow(v, .72))), lerp(.75, 1.05, shape.w)) * (1 - .15 * v);
+                    float w = W * pow(saturate(sin(3.14159 * pow(saturate(v), .72))), lerp(.75, 1.05, shape.w)) * (1 - .15 * v);
                     float cup = lerp(.75, .34, saturate(open));
                     float side = u * w, lift = u * u * w * cup;
                     // 안쪽 면의 법선
