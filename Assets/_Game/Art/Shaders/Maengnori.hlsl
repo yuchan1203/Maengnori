@@ -1,0 +1,209 @@
+#ifndef MAENGNORI_INCLUDED
+#define MAENGNORI_INCLUDED
+
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+// ─── 모든 셰이더가 함께 쓰는 전역 값. SkyView와 LakeView가 채운다 ───
+float4 _ToneColor[8];      // rgb: 음의 색
+float4 _ToneShape[8];      // x 길이, y 폭, z 벌어짐, w 뾰족함
+float4 _MoonDir;           // xyz: 달을 향한 방향
+float4 _MoonColor;
+float4 _AmbientTop, _AmbientBottom;
+float4 _MistColor;         // rgb, a: 진하기
+float4 _LakeInfo;          // x 호수 반지름, y 수면 텍스처의 반폭, z 화면 시각, w 안개가 물러난 정도
+float4 _SeasonTint;
+float _ReflectPass;        // 1이면 물에 비친 모습을 그리는 중
+float _Dawn;               // 0 밤, 1 해돋이
+float _Fever;              // 맥놀이의 세기
+
+TEXTURE2D(_SurfaceTex); SAMPLER(sampler_SurfaceTex); // rgb 물결 빛, a 높이
+TEXTURE2D(_GlowTex);    SAMPLER(sampler_GlowTex);    // 연꽃이 물에 드리운 빛
+
+#define SCREEN_TIME _LakeInfo.z
+
+struct LotusData
+{
+    float2 pos;
+    float tone;
+    float seed;
+    float age;      // 울린 뒤 지난 시간
+    float ready;    // 깨어난 뒤 지난 시간. 음수면 깨어나기까지 남은 시간
+    float born;
+    float streak;
+    float mute;
+    float scale;
+    float2 pad;
+};
+
+struct RingData
+{
+    float2 center;
+    float radius;
+    float width;
+    float4 color;   // rgb, a 세기
+    float height;
+    float kind;     // 0 물결, 1 점선, 2 침묵
+    float2 pad;
+};
+
+// ─── 잡음 ────────────────────────────────────────────────────────
+
+float Hash11(float p)
+{
+    p = frac(p * .1031);
+    p *= p + 33.33;
+    return frac(p * (p + p));
+}
+
+float Hash21(float2 p)
+{
+    float3 p3 = frac(float3(p.xyx) * .1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return frac((p3.x + p3.y) * p3.z);
+}
+
+float2 Hash22(float2 p)
+{
+    float3 p3 = frac(float3(p.xyx) * float3(.1031, .1030, .0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return frac((p3.xx + p3.yz) * p3.zy);
+}
+
+float3 Hash33(float3 p)
+{
+    p = frac(p * float3(.1031, .1030, .0973));
+    p += dot(p, p.yxz + 33.33);
+    return frac((p.xxy + p.yxx) * p.zyx);
+}
+
+float ValueNoise(float2 p)
+{
+    float2 i = floor(p), f = frac(p);
+    f = f * f * (3 - 2 * f);
+    return lerp(lerp(Hash21(i), Hash21(i + float2(1, 0)), f.x),
+                lerp(Hash21(i + float2(0, 1)), Hash21(i + float2(1, 1)), f.x), f.y);
+}
+
+float ValueNoise3(float3 p)
+{
+    float3 i = floor(p), f = frac(p);
+    f = f * f * (3 - 2 * f);
+    float n = i.x + i.y * 157 + 113 * i.z;
+    float4 a = float4(Hash11(n), Hash11(n + 1), Hash11(n + 157), Hash11(n + 158));
+    float4 b = float4(Hash11(n + 113), Hash11(n + 114), Hash11(n + 270), Hash11(n + 271));
+    float4 c = lerp(a, b, f.z);
+    float2 d = lerp(c.xz, c.yw, f.x);
+    return lerp(d.x, d.y, f.y);
+}
+
+float Fbm(float2 p, int octaves)
+{
+    float v = 0, a = .5;
+    for (int i = 0; i < octaves; i++)
+    {
+        v += a * ValueNoise(p);
+        p = mul(float2x2(1.6, 1.2, -1.2, 1.6), p) + 17.3;
+        a *= .5;
+    }
+    return v;
+}
+
+// x: 가장 가까운 경계까지의 거리, y: 칸 번호
+float2 Voronoi(float2 p)
+{
+    float2 n = floor(p), f = frac(p);
+    float2 mg = 0, mr = 0;
+    float md = 8;
+    for (int j = -1; j <= 1; j++)
+    for (int i = -1; i <= 1; i++)
+    {
+        float2 g = float2(i, j), o = Hash22(n + g), r = g + o - f;
+        float d = dot(r, r);
+        if (d < md) { md = d; mr = r; mg = g; }
+    }
+    md = 8;
+    for (int y = -2; y <= 2; y++)
+    for (int x = -2; x <= 2; x++)
+    {
+        float2 g = mg + float2(x, y), o = Hash22(n + g), r = g + o - f;
+        if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(.5 * (mr + r), normalize(r - mr)));
+    }
+    return float2(md, Hash21(n + mg));
+}
+
+// ─── 수면 텍스처 ─────────────────────────────────────────────────
+
+float2 SurfaceUV(float2 xz) { return xz / (2 * _LakeInfo.y) + .5; }
+
+float4 SurfaceClip(float2 xz)
+{
+    float4 p = float4(xz / _LakeInfo.y, .5, 1);
+#if UNITY_UV_STARTS_AT_TOP
+    p.y = -p.y;
+#endif
+    return p;
+}
+
+float EdgeMask(float2 uv)
+{
+    float2 e = smoothstep(0, .02, uv) * smoothstep(0, .02, 1 - uv);
+    return e.x * e.y;
+}
+
+float WaterHeight(float2 xz)
+{
+    float2 uv = SurfaceUV(xz);
+    float h = SAMPLE_TEXTURE2D_LOD(_SurfaceTex, sampler_SurfaceTex, uv, 0).a * EdgeMask(uv);
+    return h / (1 + abs(h) * 1.4); // 물결이 한데 몰려도 연꽃이 튀어 오르지 않게 누른다
+}
+
+float3 GlowAt(float2 xz)
+{
+    float2 uv = SurfaceUV(xz);
+    return SAMPLE_TEXTURE2D_LOD(_GlowTex, sampler_GlowTex, uv, 0).rgb * EdgeMask(uv);
+}
+
+// ─── 빛과 안개 ───────────────────────────────────────────────────
+
+float3 NightLight(float3 albedo, float3 n, float3 ws, float wrap)
+{
+    float l = saturate((dot(n, _MoonDir.xyz) + wrap) / (1 + wrap));
+    float3 amb = lerp(_AmbientBottom.rgb, _AmbientTop.rgb, n.y * .5 + .5);
+    float3 under = GlowAt(ws.xz) * saturate(.65 - n.y * .5) * exp(-max(ws.y, 0) * .45);
+    return albedo * (_MoonColor.rgb * l + amb + under * 1.6);
+}
+
+float MistAmount(float3 ws)
+{
+    float r = length(ws.xz);
+    float n = Fbm(ws.xz * .045 + float2(SCREEN_TIME * .012, SCREEN_TIME * .007), 3) - .5;
+    float edge = _LakeInfo.x + 1.5 + n * 9;
+    float bank = smoothstep(edge, edge + 17, r);
+    float high = exp(-max(ws.y - 1, 0) * .09);
+    return saturate(bank * high * _MistColor.a);
+}
+
+float3 ApplyMist(float3 c, float3 ws)
+{
+    return lerp(c, _MistColor.rgb, MistAmount(ws));
+}
+
+// 물에 잠긴 부분은 깊이만큼 어둠에 먹힌다
+float3 Sink(float3 c, float3 ws)
+{
+    float d = max(0, -ws.y);
+    return lerp(_AmbientBottom.rgb * .10, c, exp(-d * 2.0) * (d > 0 ? .6 : 1));
+}
+
+void ClipReflection(float3 ws)
+{
+    if (_ReflectPass > .5) clip(ws.y + .015);
+}
+
+float EaseOutBack(float t)
+{
+    t = saturate(t) - 1;
+    return 1 + 2.7 * t * t * t + 1.7 * t * t;
+}
+
+#endif

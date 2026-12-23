@@ -1,0 +1,110 @@
+Shader "Maengnori/Water"
+{
+    Properties
+    {
+        _Deep ("깊은 물", Color) = (.018, .026, .045, 1)
+        _Shallow ("먹이 풀린 물", Color) = (.045, .066, .105, 1)
+        _Mirror ("비침", Range(0, 1)) = .52
+        _Distort ("흔들림", Range(0, 2)) = 1
+        _Ripple ("물결의 세기", Range(0, 4)) = 1.6
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-50" }
+        Pass
+        {
+            Name "Water"
+            Tags { "LightMode"="UniversalForward" }
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite On
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Maengnori.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+            float4 _Deep, _Shallow;
+            float _Mirror, _Distort, _Ripple;
+            CBUFFER_END
+            TEXTURE2D(_ReflectTex); SAMPLER(sampler_ReflectTex);
+            float4 _SurfaceTex_TexelSize;
+
+            struct Varyings { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; };
+
+            Varyings Vert(float3 pos : POSITION)
+            {
+                Varyings o;
+                o.ws = TransformObjectToWorld(pos);
+                o.cs = TransformWorldToHClip(o.ws);
+                return o;
+            }
+
+            float2 Calm(float2 p, float t)
+            {
+                float2 g = 0;
+                float e = .08;
+                float2 q = p * .55 + float2(t * .05, t * .035);
+                float a = Fbm(q, 3);
+                g += float2(Fbm(q + float2(e, 0), 3) - a, Fbm(q + float2(0, e), 3) - a) / e * .055;
+                q = p * 1.9 - float2(t * .11, -t * .07);
+                a = ValueNoise(q);
+                g += float2(ValueNoise(q + float2(e, 0)) - a, ValueNoise(q + float2(0, e)) - a) / e * .018;
+                return g;
+            }
+
+            half4 Frag(Varyings i) : SV_Target
+            {
+                float3 ws = i.ws;
+                float2 uv = SurfaceUV(ws.xz);
+                float mask = EdgeMask(uv);
+                float4 surf = SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv) * mask;
+                float2 tx = _SurfaceTex_TexelSize.xy * 1.5;
+                float unit = tx.x * 2 * _LakeInfo.y * 2;
+                float hx = SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv + float2(tx.x, 0)).a - SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv - float2(tx.x, 0)).a;
+                float hz = SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv + float2(0, tx.y)).a - SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv - float2(0, tx.y)).a;
+                float2 g = float2(hx, hz) / unit * mask * _Ripple * .5;
+                g = g / (1 + length(g) * .9);
+                g += Calm(ws.xz, SCREEN_TIME);
+
+                float3 N = normalize(float3(-g.x, 1, -g.y));
+                float3 toCam = _WorldSpaceCameraPos - ws;
+                float dist = length(toCam);
+                float3 V = toCam / dist;
+
+                // 먹이 물에 풀린 결
+                float2 q = ws.xz * .11;
+                float2 warp = float2(Fbm(q + SCREEN_TIME * .010, 3), Fbm(q.yx + 7.7 - SCREEN_TIME * .013, 3));
+                float ink = Fbm(q * 1.7 + warp * 2.4, 4);
+                float3 deep = lerp(_Deep.rgb, _Shallow.rgb, smoothstep(.30, .72, ink));
+                deep += deep * (N.x + N.z) * .7;
+
+                float2 suv = GetNormalizedScreenSpaceUV(i.cs);
+                float2 off = N.xz * _Distort * float2(.55, .9) * saturate(14 / dist);
+                float3 refl = SAMPLE_TEXTURE2D(_ReflectTex, sampler_ReflectTex, saturate(suv + off)).rgb;
+                float f = pow(1 - saturate(dot(N, V)), 4);
+                float mirror = lerp(_Mirror, 1, f);
+
+                // 달이 비친 자리가 하얗게 타지 않게 밝은 쪽을 눌러 담는다
+                refl = refl / (1 + max(refl.r, max(refl.g, refl.b)) * .55);
+                float3 c = deep + refl * mirror;
+
+                // 달빛 윤슬
+                float3 R = reflect(-V, N);
+                float glint = pow(saturate(dot(R, _MoonDir.xyz)), 300) * 1.5 + pow(saturate(dot(R, _MoonDir.xyz)), 24) * .03;
+                c += _MoonColor.rgb * glint;
+
+                float3 glow = GlowAt(ws.xz + g * .6);
+                c += glow * (.14 + .26 * ink);
+                c += max(surf.rgb, -c * .85);
+
+                float alpha = lerp(.80, 1, f);
+                float mist = MistAmount(ws);
+                alpha = lerp(alpha, 1, saturate(dist / 60 + mist));
+                c = lerp(c, _MistColor.rgb, mist);
+                return half4(c, alpha);
+            }
+            ENDHLSL
+        }
+    }
+}
