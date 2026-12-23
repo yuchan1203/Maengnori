@@ -179,6 +179,11 @@ namespace Maengnori.Core
             Recalculate();
             RefreshPattern();
             RebuildLayout();
+            // 첫 틱이 돌기 전에 두드려도 지난 밤의 배율로 받지 않게 한다
+            P.LiveMult = 1;
+            P.FeverActive = false;
+            P.RechargeRate = 1;
+            P.TapPay = AverageValue * TapMult * 2;
         }
 
         /// <summary>물결은 저장하지 않는다. 불러온 호수를 길마다 깨워 떠나던 때처럼 다시 돌게 한다.</summary>
@@ -882,7 +887,7 @@ namespace Maengnori.Core
             Sim.Earned = 0;
             if (earned > 0) Gain(earned);
             _rateWindow += earned;
-            _calmWindow += earned / P.LiveMult;
+            _calmWindow += earned / (P.LiveMult * P.RechargeRate);
             if (++_rateTicks >= 30)
             {
                 double r = _rateWindow / (_rateTicks * dt), c = _calmWindow / (_rateTicks * dt);
@@ -1011,6 +1016,7 @@ namespace Maengnori.Core
         {
             if (!(awaySeconds >= 60) || InFinale || _leftRate <= 0) return 0;
             double gain = _leftRate * Math.Min(awaySeconds, OfflineCap) * 0.35;
+            _leftRate = 0; // 한 번 켤 때 한 번만 받는다
             Gain(gain);
             Events.Push(GameEventKind.Offline, value: gain, index: (int)Math.Min(awaySeconds, int.MaxValue));
             return gain;

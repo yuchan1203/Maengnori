@@ -338,9 +338,10 @@ namespace Maengnori.Core
                 int most = Perm.act == 2 ? 4 : 6;
                 if (Run.nextTargetIn <= 0 && Run.targetsSpawned < most && Run.targets.Count < 3 && TotalLotus >= 20)
                 {
-                    Run.nextTargetIn = Perm.act == 2 ? 55 : 45;
-                    Run.targetsSpawned++;
-                    SpawnSeasonTarget();
+                    // 마땅한 자리를 못 찾았으면 몫을 쓰지 않고 잠시 뒤 다시 찾는다
+                    bool grew = SpawnSeasonTarget();
+                    Run.nextTargetIn = !grew ? 5 : Perm.act == 2 ? 55 : 45;
+                    if (grew) Run.targetsSpawned++;
                 }
             }
 
@@ -379,7 +380,7 @@ namespace Maengnori.Core
             }
         }
 
-        void SpawnSeasonTarget()
+        bool SpawnSeasonTarget()
         {
             for (int tries = 0; tries < 24; tries++)
             {
@@ -404,7 +405,7 @@ namespace Maengnori.Core
                 });
                 _layoutDirty = true;
                 Events.Push(GameEventKind.TargetSpawned, x * LakeRadius, y * LakeRadius, index: kind);
-                return;
+                return true;
             }
         }
 
@@ -425,7 +426,7 @@ namespace Maengnori.Core
                 float dx = s.x * LakeRadius - x, dy = s.y * LakeRadius - y, r = radius + 0.4f;
                 if (dx * dx + dy * dy > r * r) continue;
                 s.got += s.need * share;
-                Events.Push(GameEventKind.TargetProgress, s.x * LakeRadius, s.y * LakeRadius, s.got / s.need, s.kind);
+                Events.Push(GameEventKind.TargetProgress, s.x * LakeRadius, s.y * LakeRadius, Math.Min(1, s.got / s.need), s.kind);
             }
         }
 

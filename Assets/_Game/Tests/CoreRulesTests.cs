@@ -267,7 +267,9 @@ namespace Maengnori.Tests
             Assert.AreEqual(0, g.ApplyOffline(30));
             Assert.AreEqual(0, g.ApplyOffline(double.NaN));
             Assert.AreEqual(1000 * 600 * 0.35, g.ApplyOffline(600), 1);
-            Assert.AreEqual(1000 * 1800 * 0.35, g.ApplyOffline(1e7), 1);
+            d = At(0, 2, 40);
+            d.run.calm = 1000;
+            Assert.AreEqual(1000 * 1800 * 0.35, new Game(d).ApplyOffline(1e7), 1);
         }
 
         [Test]
