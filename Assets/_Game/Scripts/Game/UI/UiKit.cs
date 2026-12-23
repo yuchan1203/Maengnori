@@ -211,7 +211,7 @@ namespace Maengnori.UI
             for (int x = 0; x <= Nx; x++)
             {
                 float u = x * 2f / Nx - 1, v = y * 2f / Ny - 1;
-                float a = Mathf.SmoothStep(1, 0, Mathf.Abs(u)) * Mathf.SmoothStep(1, 0, Mathf.Abs(v));
+                float a = Mathf.SmoothStep(0, 1, (1 - Mathf.Abs(u)) / 0.6f) * Mathf.SmoothStep(0, 1, (1 - Mathf.Abs(v)) / 0.8f);
                 m.SetNextVertex(new Vertex { position = new Vector3((u * 0.5f + 0.5f) * w, (v * 0.5f + 0.5f) * h, Vertex.nearZ), tint = new Color(_c.r, _c.g, _c.b, _c.a * a) });
             }
             for (int y = 0; y < Ny; y++)

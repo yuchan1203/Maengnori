@@ -246,7 +246,7 @@ namespace Maengnori.UI
             _skip.style.opacity = 0;
         }
 
-        static readonly Color NightInk = new Color(0.012f, 0.016f, 0.030f, 0.72f), DayInk = new Color(0.10f, 0.045f, 0.030f, 0.66f);
+        static readonly Color NightInk = new Color(0.012f, 0.016f, 0.030f, 0.90f), DayInk = new Color(0.10f, 0.045f, 0.030f, 0.86f);
 
         public float VeilNow => _veilNow;
 
