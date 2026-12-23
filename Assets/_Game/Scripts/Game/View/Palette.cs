@@ -12,7 +12,6 @@ namespace Maengnori
         public static readonly Color Paper = Hex(0xF1E8D6);     // 한지
         public static readonly Color Gold = Hex(0xF2B84B);      // 금
         public static readonly Color GoldDeep = Hex(0x7A5520);  // 어두운 금. 넓게 깔 때 쓴다
-        public static readonly Color DayInk = Hex(0x5A3426);   // 해돋이의 한지에 긋는 먹
         public static readonly Color Vermilion = Hex(0xFF5A3C); // 주홍
 
         // 탁본. 놀이 화면의 글과 표는 이 여섯으로만 적는다
@@ -22,6 +21,7 @@ namespace Maengnori
         public static readonly Color Ground = Hex(0x101114);    // 두드려 올린 먹
         public static readonly Color Torn = Hex(0xBFBBB0);      // 찢은 종이의 가장자리
         public static readonly Color Seal = Hex(0xE2452F);      // 인주. 지금 누를 수 있다
+        public static readonly Color Leaf = Hex(0xECEAE4);      // 해가 뜬 뒤의 흰 종이. 글은 Ground로 적는다
 
         // 그늘과 빈자리
         public static readonly Color Shade = new Color(0.012f, 0.016f, 0.030f);    // 글 밑에 번지는 먹

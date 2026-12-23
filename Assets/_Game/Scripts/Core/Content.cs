@@ -103,7 +103,7 @@ namespace Maengnori.Core
                 LakeRadius = 8.5f, StoneRule = TargetRule.Any, StoneMult = 1.5,
                 StoneHp = new double[] { 2.2e4, 2.2e6, 4e10, 2e12 },
                 Stones = new[] { (0.50f, 35f), (0.60f, 205f), (0.62f, 120f), (0.60f, 300f) },
-                Epitaph = new[] { "해마다 종이 서른세 번 울렸다.", "그치면 새해가 떴다.", "종지기는 손으로 들었다.", "그해 겨울은 길었다." }
+                Epitaph = new[] { "해마다 종이\n서른세 번\n울렸다.", "그치면\n새해가 떴다.", "종지기는\n손으로 들었다.", "그해 겨울은\n길었다." }
             },
             new ActDef
             {
@@ -111,7 +111,7 @@ namespace Maengnori.Core
                 LakeRadius = 10.5f, StoneRule = TargetRule.Moonlit, StoneMult = 2,
                 StoneHp = new double[] { 1e15, 1.6e17, 3.2e19, 1.3e20 },
                 Stones = new[] { (0.62f, 60f), (0.64f, 180f), (0.60f, 285f), (0.66f, 0f) },
-                Epitaph = new[] { "그믐밤, 홀로 올랐다.", "치고, 이름을 불렀다.", "떠난 이가 서른셋.", "한 번에 한 사람씩." }
+                Epitaph = new[] { "그믐밤,\n홀로 올랐다.", "치고,\n이름을 불렀다.", "떠난 이가\n서른셋.", "한 번에\n한 사람씩." }
             },
             new ActDef
             {
@@ -119,7 +119,7 @@ namespace Maengnori.Core
                 LakeRadius = 12.5f, StoneRule = TargetRule.Overlap, StoneMult = 3,
                 StoneHp = new double[] { 7.9e21, 4e23, 3.2e29, 1e33 },
                 Stones = new[] { (0.58f, 90f), (0.66f, 220f), (0.62f, 330f), (0.62f, 160f) },
-                Epitaph = new[] { "서른 번째, 눈이 왔다.", "서른한 번째, 손이 얼었다.", "서른두 번째가 호수를 건넜다.", "마지막은 제 이름이었다." }
+                Epitaph = new[] { "서른 번째,\n눈이 왔다.", "서른한 번째,\n손이 얼었다.", "서른두 번째가\n호수를 건넜다.", "마지막은\n제 이름이었다." }
             },
             new ActDef
             {
@@ -127,7 +127,7 @@ namespace Maengnori.Core
                 LakeRadius = 15f, StoneRule = TargetRule.Streak, StoneMult = 3,
                 StoneHp = new double[] { 1e35, 1.6e36, 1.6e47, 2.5e51 },
                 Stones = new[] { (0.60f, 140f), (0.66f, 30f), (0.62f, 255f), (0.66f, 200f) },
-                Epitaph = new[] { "울지 못한 종이 밤을 붙들었다.", "해는 오지 않았다.", "누각이 가라앉았다.", "소리는 멀어질 뿐이다." }
+                Epitaph = new[] { "울지 못한 종이\n밤을 붙들었다.", "해는\n오지 않았다.", "누각이\n가라앉았다.", "소리는\n멀어질 뿐이다." }
             },
             new ActDef
             {
@@ -135,7 +135,7 @@ namespace Maengnori.Core
                 LakeRadius = 17.5f, StoneRule = TargetRule.Fever, StoneMult = 3,
                 StoneHp = new double[] { 5e53, 1e57, 1e60, 3.2e61 },
                 Stones = new[] { (0.62f, 75f), (0.66f, 195f), (0.64f, 315f), (0.55f, 270f) },
-                Epitaph = new[] { "소리 하나가 천 년을 떠돌았다.", "꽃 한 송이 흔들 만큼 작아졌다.", "그 소리가 물을 두드렸다.", "그게 너다." }
+                Epitaph = new[] { "소리 하나가\n천 년을\n떠돌았다.", "꽃 한 송이\n흔들 만큼\n작아졌다.", "그 소리가\n물을 두드렸다.", "그게 너다." }
             },
             new ActDef
             {

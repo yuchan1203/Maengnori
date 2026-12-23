@@ -29,8 +29,8 @@ namespace Maengnori.UI
         public EndingCard Ending { get; private set; }
 
         PanelSettings _panel;
-        SignIcon _noticeSign;
-        VisualElement _noticeBox;
+        Label _noticeText;
+        VisualElement _noticeBox, _noticeFill;
         SheetScreen _open, _back;
         bool _cinema;
         float _titleAlpha = 1, _hudAlpha;
@@ -74,10 +74,11 @@ namespace Maengnori.UI
             Tip.Panel = Shop;
             // 손은 상점과 단추 위를 짚어야 하므로 그것들 뒤에 얹는다
             Root.Add(Guide);
-            var stop = Ui.Icon(Sign.Close, "notice__btn", () => { UiSound.Click(); Host.Input.CancelStill(); });
-            stop.Add(Ui.Text("Esc", "tool__key"));
-            Root.Add(_noticeBox = Ui.Box("notice", _noticeSign = new SignIcon(Sign.Glow, 74), stop));
-            Root.Add(Story = new StoryOverlay());
+            var pick = new Jeonggan(131, new[] { 372f, 160 }, new[] { 58f }, afloat: true);
+            pick.Put(Ui.Box("notice__say", _noticeFill = Ui.Box("notice__fill"), _noticeText = Ui.Text("")));
+            pick.Put(Ui.Box("notice__stop", Ui.Text("그만두기"), Ui.Text("Esc", "notice__key"))).Press(() => { UiSound.Click(); Host.Input.CancelStill(); });
+            Root.Add(_noticeBox = Ui.Box("notice", pick));
+            Root.Add(Story = new StoryOverlay(this));
             Root.Add(Title = new TitleScreen(this));
             Root.Add(Still = new StillScreen(this));
             Root.Add(Sky = new SkyScreen(this));
@@ -222,6 +223,7 @@ namespace Maengnori.UI
             Shop.Forget();
             Hud.Forget();
             Guide.Forget();
+            Feats.Forget();
             _seenVisitors = _seenSilence = 0;
             _tapWait = 0;
             _tapEcho = 0;
@@ -270,6 +272,7 @@ namespace Maengnori.UI
                     break;
                 case GameEventKind.Achievement:
                     Toasts.Push(Words.Feat(e.Index));
+                    Feats.Got(e.Index);
                     break;
                 case GameEventKind.SelfRinging:
                     Toasts.Push(Words.Alone);
@@ -331,10 +334,11 @@ namespace Maengnori.UI
             _titleGate.Set(!started && !AnyScreen);
             _hudAlpha = Mathf.MoveTowards(_hudAlpha, tools ? 1 : 0, dt / 0.5f);
             Hud.visible = _hudAlpha > 0;
-            Shop.EnableInClassList("shop--away", !hud || still);
+            Shop.EnableInClassList("shop--away", !hud || still || _open == Offline);
             // 상점이 실제로 가리는 폭. 화면 비율과 글자 크기에 따라 달라진다
             float wide = Root.resolvedStyle.width, shop = Shop.resolvedStyle.width, side = hud && !still && wide > 1 && shop > 1 ? shop : 0;
             Host.Cam.PanelShare = side > 0 ? Mathf.Min(0.4f, side / wide) : 0;
+            Host.Cam.PageShare = _open == Ending && wide > 1 ? Mathf.Min(0.5f, EndingCard.Covered / wide) : 0;
 
             _titleAlpha = Mathf.MoveTowards(_titleAlpha, started ? 0 : 1, dt / 1.2f);
             Title.EnableInClassList("title--off", started);
@@ -344,14 +348,14 @@ namespace Maengnori.UI
             _noticeBox.Show(still);
             if (still)
             {
-                // 여운이 남는 밤에는 꽃이, 아닌 밤에는 달만 뜬다
-                bool bloom = G.AfterglowGain >= 1;
-                _noticeSign.Sign = bloom ? Sign.Ghost : Sign.Night;
-                _noticeSign.Tint = bloom ? Palette.Tones[5] : Palette.Paper;
+                // 여운이 남지 않는 밤에는 꽃이 피지 않는다
+                _noticeText.Set((G.AfterglowGain >= 1 ? Words.GhostFlower + " 필" : "고요에 들") + " 자리를 길게 누른다");
+                _noticeFill.style.width = Length.Percent(Mathf.Clamp01(Input.StillHold) * 100);
             }
 
             BrushBar.Show(brush && !_cinema);
             Toasts.EnableInClassList("toasts--high", brush);
+            Toasts.EnableInClassList("toasts--off", _cinema);
             // 아래 가운데 놓인 종 단추가 왼쪽까지 닿으면 알림을 그 위로 올린다
             Toasts.EnableInClassList("toasts--up", G.InFinale && (wide - shop) * 0.5f - 200 < 450);
             if (brush) BrushBar.Tick(dt);

@@ -11,7 +11,7 @@ namespace Maengnori.UI
     {
         /// <summary>계절이 바뀌면 그 계절의 돌을 깨는 법이 한동안 흰 칸에 적힌다.</summary>
         const float FreshSeconds = 16;
-        const float ToolWide = 58, StoneHigh = 42;
+        const float StoneHigh = 42;
 
         readonly GameUi _ui;
         readonly GameHost _host;
@@ -19,12 +19,13 @@ namespace Maengnori.UI
 
         Label _echo, _rate, _pulseName, _pulseMult, _bellNext, _bellCost, _bellWait;
         VisualElement _echoBox, _stats, _stone, _stoneTable, _called, _rule, _pulse, _core, _finale, _bell, _bellFill, _bellSeal, _bellKey, _pulseSeal, _pulseKey;
-        Down _season, _ruleA, _ruleB;
+        BrushName _season;
+        Down _ruleA, _ruleB;
         KeepsakeGrid _names;
         Label _namesCount;
         PulseWave _wave;
         Jeonggan _tools, _band;
-        readonly Stat _chain = new Stat("연쇄"), _streakBox = new Stat("상생"), _wind = new Stat("순풍"), _koan = new Stat("화두"), _breath = new Stat("숨");
+        readonly Stat _chain = new Stat("연쇄"), _streakBox = new Stat(Words.Streak), _wind = new Stat("순풍"), _koan = new Stat("화두"), _breath = new Stat("숨");
         readonly Breaths _breaths = new Breaths();
         readonly VisualElement[] _slots = new VisualElement[4], _slotSeals = new VisualElement[4], _stoneCells = new VisualElement[Content.StonesPerAct], _stoneFills = new VisualElement[Content.StonesPerAct];
         readonly Label[] _stonePct = new Label[Content.StonesPerAct];
@@ -39,6 +40,8 @@ namespace Maengnori.UI
         public VisualElement ToolSky => _toolSky;
         public VisualElement PulseCore => _core;
         public VisualElement BellButton => _bell;
+        /// <summary>계절의 이름이 걸리는 자리. 크게 걸렸던 이름이 여기로 내려앉는다.</summary>
+        public VisualElement SeasonName => _season;
 
         /// <summary>지금 걸려 있는 효과 하나. 이름과 값을 한 줄로 적는다.</summary>
         sealed class Stat : VisualElement
@@ -175,7 +178,7 @@ namespace Maengnori.UI
             _breath.Add(_breaths);
             _stats = Ui.Box("stats", _chain, _streakBox, _wind, _breath, _koan);
             _ui.Tip.Attach(_chain, Side.Below, t => t.Name("연쇄").Play(Scene.Ensemble).Note("3초 안에 함께 울린 연꽃이 많을수록 커진다")
-                .Say("지금", Num.LiveMult(G.Sim.ChainMult)).Say("가장 길게", Num.Format(G.Stats.bestChain)));
+                .Say(Words.Now, Num.LiveMult(G.Sim.ChainMult)).Say("가장 길게", Num.Format(G.Stats.bestChain)));
             _ui.Tip.Attach(_streakBox, Side.Below, StreakTip);
             _ui.Tip.Attach(_wind, Side.Below, t => t.Name("순풍").Play(Scene.Guest).Note("손님이 두고 간 바람. 모든 울림이 커진다"));
             _ui.Tip.Attach(_breath, Side.Below, t => t.Name("숨").Play(Scene.Heavy).Note("길게 눌러 모아 치면 하나를 쓴다").Say("돌아오는 데", Num.Seconds(G.BreathSeconds)));
@@ -189,7 +192,7 @@ namespace Maengnori.UI
 
         void StreakTip(Tip t)
         {
-            t.Name("상생", _streak > 0 ? _streak + "단" : "").Play(G.LoopClosed ? Scene.Loop : Scene.Harmony).Note("궁 상 우 각 치 차례로 이어 울릴 때마다 한 단씩 오른다");
+            t.Name(Words.Streak, _streak > 0 ? _streak + "단" : "").Play(G.LoopClosed ? Scene.Loop : Scene.Harmony).Note("궁 상 우 각 치 차례로 이어 울릴 때마다 한 단씩 오른다");
             t.Say("한 단마다", Num.Mult(G.P.StreakBase)).Say("가장 높이", G.P.StreakCap + "단").Say("내 기록", G.Stats.bestStreak + "단");
             if (G.P.LoopBonus > 1) t.Say("한 바퀴를 돌면", Num.Mult(G.P.LoopBonus));
         }
@@ -198,7 +201,8 @@ namespace Maengnori.UI
 
         void BuildSeason()
         {
-            _season = new Down("season__name", 0);
+            _season = new BrushName(23);
+            _season.AddToClassList("season__name");
             var table = new Jeonggan(21, new[] { 50f }, Jeonggan.Even(Content.StonesPerAct, StoneHigh), afloat: true);
             for (int i = 0; i < _stoneCells.Length; i++)
                 _stoneCells[i] = Ui.Box("stone__cell", _stoneFills[i] = Ui.Box("stone__fill"), _stonePct[i] = Ui.Text("", "stone__pct"));
@@ -212,7 +216,7 @@ namespace Maengnori.UI
             _stone = Ui.Box("stone", _stoneTable, _rule, _called);
             _stone.pickingMode = PickingMode.Position;
             _ui.Tip.Attach(_stone, Side.Right, StoneTip);
-            Add(Ui.Box("season", _season.Rubbed(Rub.Big, 23), _stone));
+            Add(Ui.Box("season", _season, _stone));
             Under(new Vector4(150, 110, 120, 90), _season, _stone);
         }
 
@@ -224,7 +228,7 @@ namespace Maengnori.UI
                 if (G.Perm.bell < Content.BellCount) t.Say("이번에 남는 여운", "+" + Num.Format(G.BellAfterglow(G.Perm.bell + 1)));
                 return;
             }
-            t.Name("침묵석", G.Perm.stones + " / " + Content.StonesPerAct).Play(Scenes.Rule(G.Act.StoneRule)).Note(Words.Rule(G.Act.StoneRule) + " " + Words.Works);
+            t.Name(Words.Stone, G.Perm.stones + " / " + Content.StonesPerAct).Play(Scenes.Rule(G.Act.StoneRule)).Note(Words.Rule(G.Act.StoneRule) + " " + Words.Works);
             t.Say("깨면 모든 울림", Num.Mult(G.Act.StoneMult));
             if (!G.StoneActive) return;
             t.Say("남은 힘", Num.Format(G.Perm.stoneHp));
@@ -246,11 +250,12 @@ namespace Maengnori.UI
                 t.Name(Boons.Fever).Play(G.Stats.fevers > 0 ? Scene.Fever : Scene.Overlap).Note("겹친 물결에 맥이 찬다. 모아서 터뜨릴수록 크다");
                 t.Say("한 칸", Num.Mult(G.FeverMultAt(1))).Say("두 칸", Num.Mult(G.FeverMultAt(2))).Say("세 칸", Num.Mult(G.FeverMultAt(3))).Say("이어지는 시간", Num.Seconds(G.FeverSeconds));
             });
-            _band = new Jeonggan(33, Jeonggan.Even(4, ToolWide), new[] { 26f, 70 }, false, true);
+            _band = KeyCell.Table(33, 4);
             for (int i = 0; i < 4; i++)
             {
                 int k = i;
-                _slots[i] = _band.Put(Ui.Box("key-cell", Ui.Text((i + 1).ToString(), "key-cell__k"), _slotSeals[i] = new Seal("key-cell__seal", i)), Ui.Box("tool", new Down("tool__name", 28, Content.Instruments[i].Name)));
+                _slots[i] = KeyCell.Put(_band, (i + 1).ToString(), Content.Instruments[i].Name, out var seal);
+                _slotSeals[i] = seal;
                 _slots[i].Press(() => Play(k), () => G.CanPlay(k));
                 _ui.Tip.Attach(_slots[i], Side.Above, t => t.Name(Content.Instruments[k].Name).Play(Scenes.Of((InstrumentId)k)).Note(Words.Play((InstrumentId)k)).Say("쓰는 맥", Num.Percent(Content.Instruments[k].PulseCost)));
                 _slots[i].RegisterCallback<PointerEnterEvent>(_ => _spend = (float)Content.Instruments[k].PulseCost);
@@ -273,9 +278,7 @@ namespace Maengnori.UI
 
         VisualElement Tool(string word, string key, Action act, Action<Tip> tip)
         {
-            var seal = new Seal("key-cell__seal", _tools.childCount);
-            seal.Show(false);
-            var t = _tools.Put(Ui.Box("key-cell", Ui.Text(key, "key-cell__k"), seal), Ui.Box("tool", new Down("tool__name", 28, word)));
+            var t = KeyCell.Put(_tools, key, word, out var seal);
             t.Press(act);
             t.userData = seal;
             if (tip != null) _ui.Tip.Attach(t, Side.Above, tip);
@@ -284,11 +287,11 @@ namespace Maengnori.UI
 
         void BuildTools()
         {
-            _tools = new Jeonggan(41, Jeonggan.Even(5, ToolWide), new[] { 26f, 70 }, false, true);
+            _tools = KeyCell.Table(41, 5);
             _toolBrush = Tool(Boons.Brush, "B", () => _ui.Input.ToggleBrush(), t => t.Name(Boons.Brush).Play(Scene.Path).Note("길을 그으면 연꽃이 그 길로 옮겨 온다"));
             _toolStill = Tool(Boons.Still, "Q", () => _ui.Toggle(_ui.Still), t => t.Name(Boons.Still).Play(Scene.Rest).Note("모은 것을 내려놓고 여운을 얻는다").Say("얻을 여운", "+" + Num.Format(G.AfterglowGain)));
             _toolSky = Tool("별", "S", () => _ui.Toggle(_ui.Sky), t => t.Name(Boons.Sky).Play(Scene.Kindle).Note("여운으로 별자리를 켠다").Say("가진 여운", Num.Format(G.Perm.afterglow)).Say("켠 별자리", Content.LitStars(G) + " / " + Content.Stars.Length));
-            Tool("업적", "A", () => _ui.Toggle(_ui.Feats), t => t.Name("업적").Say("모든 울림", Num.Mult(G.AchievementMult)));
+            Tool("업적", "A", () => _ui.Toggle(_ui.Feats), t => t.Name("업적").Say(Words.AllEcho, Num.Mult(G.AchievementMult)));
             Tool("설정", "Esc", () => _ui.Toggle(_ui.Settings), null);
             Add(Ui.Box("tools", _tools));
             Under(new Vector4(90, 60, 70, 80), _tools);
@@ -299,7 +302,7 @@ namespace Maengnori.UI
         void BuildFinale()
         {
             var table = new Jeonggan(51, new[] { 132f, 250 }, new[] { 74f }, afloat: true);
-            table.Put(Ui.Box("bell__next", _bellNext = Ui.Text("", "bell__n"), Ui.Text("번째 종", "bell__nth")));
+            table.Put(Ui.Box("bell__next", _bellNext = Ui.Text("", "bell__n"), Ui.Text(Words.NthBell, "bell__nth")));
             table.Put(Ui.Box("bell__do", _bellSeal = new Seal("bell__seal", 2), _bellCost = Ui.Text("", "bell__cost"), _bellWait = Ui.Text("", "bell__wait"), _bellKey = Ui.Text("엔터", "bell__key"), _bellFill = Ui.Box("price__fill")));
             _bell = Ui.Box("bell", table);
             Under(new Vector4(130, 70, 130, 60), _bell);
@@ -390,7 +393,7 @@ namespace Maengnori.UI
             string way = !koan || g.Perm.enlightened[g.Run.koan] ? "" : g.WillEnlighten ? "  " + Boons.Awake : "  " + Num.Percent(Toward(g.Run.echoTotal, g.EnlightenAt));
             _koan.Set(koan, Content.Koans[g.Run.koan].Name + way);
 
-            SetSeason(g.Act.Season);
+            _season.Set(g.Act.Season);
             bool finale = g.InFinale;
             _stoneTable.Show(!finale && (g.StoneActive || g.Perm.stones > 0));
             _rule.Show(!finale && g.StoneActive);
@@ -399,7 +402,7 @@ namespace Maengnori.UI
             if (finale)
             {
                 _namesCount.Set(g.Perm.bell + " / " + Content.BellCount);
-                _names.Set(g.Perm.bell);
+                _names.Set(g.Perm.bell, _ui.Story.Calling);
                 bool can = g.CanRingBell;
                 _bellSeal.Show(can);
                 _bellKey.Show(can);
@@ -450,17 +453,6 @@ namespace Maengnori.UI
             _tools.Fit(tools);
             Call(_toolSky, _ui.AnyStarAffordable());
             Call(_toolStill, g.StillUnlocked && g.AfterglowGain >= Math.Max(8, g.Perm.afterglowTotal * 0.5));
-        }
-
-        string _seasonNow;
-
-        // 이름이 길수록 글자를 줄여 늘 비슷한 높이를 차지하게 한다
-        void SetSeason(string name)
-        {
-            if (_seasonNow == name) return;
-            _seasonNow = name;
-            _season.Set(name);
-            for (int i = 1; i <= 3; i++) _season.EnableInClassList("season__name--" + i, i == Mathf.Min(3, name.Length));
         }
 
         /// <summary>큰 수가 목표까지 온 길. 자릿수로 재어, 멀었을 때에도 움직임이 보인다.</summary>

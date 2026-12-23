@@ -157,7 +157,28 @@ namespace Maengnori.Core
             Star(StarId.Jin, Quarter.Phoenix, "진", 4, 25000, 4, Boon.Band, l => Num.Mult(1.15 + 0.02 * l), new[] { -.5f, .55f, .5f, .4f, .4f, -.55f, -.45f, -.4f }, Chain(4, true), (int)StarId.Ik)
         };
 
-        /// <summary>별자리의 중심 자리. 남쪽이 위인 전통 천문도의 방위를 쓴다.</summary>
+        /// <summary>28수가 하늘에서 차지하는 옛 도수. 모두 더하면 365다.</summary>
+        static readonly int[] Degrees =
+        {
+            16, 12, 14, 11, 16, 2, 9,
+            26, 8, 12, 10, 17, 16, 9,
+            12, 9, 15, 5, 5, 18, 11,
+            33, 4, 15, 7, 18, 18, 17
+        };
+
+        /// <summary>28수 하나가 차지하는 칸의 두 끝(도). 남쪽이 위인 전통 천문도의 방위를 쓴다. 사방은 90도씩이고, 그 안에서는 옛 도수가 클수록 조금 넓다.</summary>
+        public static (float from, float to) Mansion(int k)
+        {
+            // 하늘의 차례(동→북→서→남)가 반시계로 이어지게 둔다
+            int q = k / 7;
+            float at = q == 0 ? -45f : q == 1 ? 225f : q == 2 ? 135f : 45f, sum = 0;
+            for (int i = 0; i < 7; i++) sum += Degrees[q * 7 + i];
+            float Wide(int i) => 90 * (0.1f + 0.3f * Degrees[i] / sum);
+            for (int i = q * 7; i < k; i++) at += Wide(i);
+            return (at, at + Wide(k));
+        }
+
+        /// <summary>별자리의 중심 자리. 28수는 제 칸 안에서 안팎으로 번갈아 놓는다.</summary>
         public static (float x, float y) StarCenter(StarId id)
         {
             int i = (int)id;
@@ -168,13 +189,9 @@ namespace Maengnori.Core
                 float[] dy = { .075f, -.055f, -.085f, .02f, .055f, .085f, .035f };
                 return (dx[i], dy[i]);
             }
-            int k = i - 7;          // 서 7, 북 7, 동 7, 남 7
-            int q = k / 7, n = k % 7;
-            // 각도는 하늘의 차례(동→북→서→남)가 반시계로 이어지게 둔다
-            float start = q == 0 ? -45f : q == 1 ? 225f : q == 2 ? 135f : 45f;
-            float deg = start + (n + 0.5f) * (90f / 7f);
-            float r = (n & 1) == 0 ? 0.82f : 0.60f;
-            double a = deg * Math.PI / 180.0;
+            var (from, to) = Mansion(i - 7);
+            float r = (i - 7) % 7 % 2 == 0 ? 0.785f : 0.565f;
+            double a = (from + to) * 0.5 * Math.PI / 180.0;
             return ((float)Math.Cos(a) * r, (float)Math.Sin(a) * r);
         }
     }

@@ -123,20 +123,20 @@ namespace Maengnori
             _host.Slow = 1;
         }
 
-        /// <summary>종각을 비춘 뒤 두루마리를 펴고, 돌이 삼켰던 말 한 마디를 그림과 함께 보여 준다.</summary>
+        /// <summary>종각을 비춘 뒤 비석에 종이를 대고, 돌이 삼켰던 말 한 마디를 그림과 함께 두드려 낸다.</summary>
         IEnumerator Reveal(int act, int index)
         {
-            var def = Content.Acts[act];
             _host.Cam.Cut(Shot.Pavilion, false, 1.7f);
             _host.Pavilion.Retarget();
             _ui.Story.Skippable(true);
             yield return Wait(1.5f);
             _ui.Story.Paint(act, index);
-            yield return Wait(1.7f);
-            _ui.Story.Line(def.Epitaph[index], Num.Mult(def.StoneMult));
-            yield return Wait(5.2f);
-            _ui.Story.HideLine();
-            _ui.Story.RollUp();
+            // 두드리는 동안 넘기면 다 뜬 종이를 바로 보이고, 한 번 더 넘기면 걷는다
+            _skip = false;
+            while (!_ui.Story.Painted && !_skip) yield return null;
+            _ui.Story.FinishPaint();
+            yield return Wait(4.2f);
+            _ui.Story.Peel();
         }
 
         IEnumerator StoneBroken(int act, int index)
@@ -171,12 +171,13 @@ namespace Maengnori
             _host.Sky.SetSeason(G.Perm.act, true);
             _host.Cam.Cut(Shot.Season, true);
             _ui.Toasts.ClearAll();
-            yield return Hold(0.3f);
+            // 먹이 다 덮은 위에 계절의 이름을 먼저 세우고 먹을 걷는다
+            _ui.Story.Season(G.Act.Season);
+            yield return Hold(1.2f);
             _ui.Story.Veil(0, 2.6f);
-            _ui.Story.Big(Signs.Season(G.Perm.act), G.Act.Season);
             _ui.Story.Skippable(true);
-            yield return Wait(4.2f);
-            _ui.Story.HideBig();
+            yield return Wait(3.8f);
+            _ui.Story.SeasonHome();
             _host.Cam.Cut(Shot.Play, false, 2.6f);
             yield return Wait(1.2f);
             Leave();
@@ -205,15 +206,16 @@ namespace Maengnori
                     var s = G.Sim;
                     if (s.Count > 0) G.Tap(s.X[0], s.Y[0]);
                 }
-                yield return Wait(3.4f);
-                _ui.Story.HideLine();
-                yield return Wait(0.9f);
+                yield return Wait(i == 2 ? 3.8f : 3f);
             }
+            _ui.Story.HideLines();
+            yield return Wait(0.9f);
             G.Perm.introSeen = true;
             _host.Cam.Cut(Shot.Play, false, 3.4f);
-            _ui.Story.Big(Signs.Season(0), Content.Acts[0].Season);
+            _ui.Story.Season(Content.Acts[0].Season);
             yield return Wait(2.8f);
-            _ui.Story.HideBig();
+            _ui.Story.SeasonHome();
+            yield return Wait(0.6f);
             Leave();
         }
 
@@ -261,14 +263,11 @@ namespace Maengnori
                 yield break;
             }
             _host.Cam.Cut(Shot.Night, true);
-            yield return Hold(0.2f);
+            _ui.Story.Night(G.Perm.nights + 1, gain, koan);
+            yield return Hold(0.8f);
             _ui.Story.Veil(0, 1.6f);
             _ui.Story.Skippable(true);
-            var def = Content.Koans[koan];
-            _ui.Story.Big(Sign.Night, (G.Perm.nights + 1).ToString(),
-                gain >= 1 ? new Worth(Sign.Glow, "big__bit", 40).Of(Palette.Tones[5]).Set("+" + Num.Format(gain)) : null,
-                koan > 0 ? new Worth(Boons.Of(def.Gain), "big__bit", 40).Of(Palette.Gold).Set(def.Name) : null);
-            yield return Wait(2.9f);
+            yield return Wait(2.6f);
             _ui.Story.HideBig();
             _host.Cam.Cut(Shot.Play, false, 2f);
             yield return Wait(0.8f);
@@ -277,8 +276,6 @@ namespace Maengnori
         }
 
         // ─── 제야 ─────────────────────────────────────────────────────
-
-        int _bellShown;
 
         IEnumerator Bell(int n)
         {
@@ -293,27 +290,17 @@ namespace Maengnori
             else at = Quaternion.Euler(0, n * 137.5f, 0) * new Vector3(0, 0.6f, G.LakeRadius * 0.6f);
             _host.Creatures.ReleaseLantern(at, Color.Lerp(Palette.Lin(0xFFB45A), Palette.Lin(Palette.Tones[n % 5]), 0.35f), 0.4f, 1.5f);
             while (Busy) yield return null;
-            _bellShown = n;
-            _ui.Story.Line(Content.BellLines[n - 1], "", n - 1);
-            for (float t = 0; t < 5.2f; t += Time.unscaledDeltaTime)
-            {
-                if (_bellShown != n) yield break;
-                yield return null;
-            }
-            _ui.Story.HideLine();
+            _ui.Story.Call(n - 1);
         }
 
         IEnumerator Ending()
         {
-            _bellShown = -1;
             Enter();
-            _ui.Story.HideLine();
             _ui.Toasts.ClearAll();
             _host.Save();
             yield return Hold(1.6f);
-            _ui.Story.Line(Content.BellLines[Content.BellCount - 1], "", Content.BellCount - 1);
-            yield return Hold(4.6f);
-            _ui.Story.HideLine();
+            _ui.Story.Call(Content.BellCount - 1);
+            yield return Hold(6f);
             // 아리랑 첫 절은 풍등과, 둘째 절은 해돋이와 함께 간다
             UiSound.Play?.Invoke("dawn");
             _host.Cam.Cut(Shot.Ending, false, 5f);
@@ -321,12 +308,10 @@ namespace Maengnori
             yield return Hold(8f);
             _ui.Story.Skippable(true);
             _ui.Story.Line("이름들이 물 위로 떠오른다.");
-            yield return Wait(6f);
-            _ui.Story.HideLine();
-            yield return Wait(5f);
+            yield return Wait(11f);
             _ui.Story.Line("종소리가 그치면 해가 뜬다.");
             yield return Wait(5.5f);
-            _ui.Story.HideLine();
+            _ui.Story.HideLines();
             yield return Wait(8.5f);
             StartCoroutine(Sunrise(20));
             _ui.Story.Day(true);
@@ -337,7 +322,7 @@ namespace Maengnori
             while (_host.Sky.Dawn < 0.9f) yield return null;
             _ui.Story.Line("약속은 지켜졌다.");
             yield return Wait(6f);
-            _ui.Story.HideLine();
+            _ui.Story.HideLines();
             yield return Wait(9f);
             _ui.Story.BigLogo();
             yield return Wait(6.5f);

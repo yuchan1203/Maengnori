@@ -29,6 +29,9 @@ namespace Maengnori
         /// <summary>오른쪽 상점이 가리는 폭(화면 비율). 호수를 그만큼 왼쪽으로 민다.</summary>
         public float PanelShare = 0.21f;
         float _panel = 0.21f;
+        /// <summary>해돋이에서 오른쪽에 놓인 종이가 가리는 폭(화면 비율). 누각을 그만큼 왼쪽으로 민다.</summary>
+        public float PageShare;
+        float _page;
         /// <summary>붓을 든 동안 위에서 내려다본다. 비스듬히 보면 원을 긋기 어렵다.</summary>
         public bool Plan;
         float _plan;
@@ -185,6 +188,7 @@ namespace Maengnori
             _yaw += (_yawTo - _yaw) * k;
             _tilt += (_tiltTo - _tilt) * k;
             _panel += (PanelShare - _panel) * (1 - Mathf.Exp(-dt * 4));
+            _page += (PageShare - _page) * (1 - Mathf.Exp(-dt * 1.6f));
             _plan += ((Plan ? 1 : 0) - _plan) * (1 - Mathf.Exp(-dt * 4.5f));
             _radius = Mathf.MoveTowards(_radius, _host.Game.LakeRadius, dt * 2.2f);
             float aspect = Main.aspect;
@@ -209,7 +213,7 @@ namespace Maengnori
 
             int v = (int)Shot.Pavilion;
             float size = _host.Pavilion.Size;
-            // 종각은 왼쪽 절반에 담고, 오른쪽은 두루마리에 내준다. 화면이 좁으면 그만큼 물러난다
+            // 종각은 왼쪽 절반에 담고, 오른쪽은 비석에 내준다. 화면이 좁으면 그만큼 물러난다
             _orbit[v].Radius = 9.8f * size * Mathf.Max(1, 1.7f / aspect) + _shotTime * 0.10f;
             Set(v, -16 + _shotTime * 2.0f, 8.5f - Mathf.Min(3f, _shotTime * 0.5f));
 
@@ -223,6 +227,7 @@ namespace Maengnori
 
             int s = (int)Shot.Sunrise;
             _orbit[s].Radius = _radius * 1.35f + _shotTime * 0.12f;
+            _compose[s].Composition.ScreenPosition = new Vector2(-_page * 0.5f, 0.17f);
             Set(s, Mathf.Lerp(12, -3, Mathf.SmoothStep(0, 1, _shotTime / 30f)), Mathf.Lerp(9, 6.2f, Mathf.SmoothStep(0, 1, _shotTime / 24f)));
 
             // 계절이 바뀔 때: 물가에서 새 계절의 하늘과 산을 올려다본다

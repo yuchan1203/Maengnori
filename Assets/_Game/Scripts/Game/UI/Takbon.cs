@@ -1,10 +1,15 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Maengnori.Core;
 
 namespace Maengnori.UI
 {
-    /// <summary>탁본 한 장. 먹을 두드린 바탕 둘레로 찢은 종이가 드러나고, 호수 위에 옅은 그늘을 드리운다.</summary>
+    /// <summary>
+    /// 탁본 한 장. 먹을 두드린 바탕 둘레로 찢은 종이가 드러나고, 호수 위에 옅은 그늘을 드리운다.
+    /// 해가 뜬 뒤에는 흑백이 뒤집혀 흰 종이가 된다. 그 위에는 먹으로 찍은 글을 놓는다.
+    /// </summary>
     public sealed class Takbon : VisualElement
     {
         const float Step = 7, Tile = 1024, Reach = 34;
@@ -12,17 +17,20 @@ namespace Maengnori.UI
         readonly Texture2D _ground;
         readonly int _seed;
         readonly float _paper;
+        readonly bool _day;
 
         /// <param name="paper">먹이 닿지 않은 종이 가장자리의 폭.</param>
-        public Takbon(Texture2D ground, int seed, float paper = 9)
+        /// <param name="day">먹을 두드리지 않은 흰 종이.</param>
+        public Takbon(Texture2D ground, int seed, float paper = 9, bool day = false)
         {
             _ground = ground;
             _seed = seed;
             _paper = paper;
+            _day = day;
             pickingMode = PickingMode.Ignore;
             AddToClassList("fill");
             var shade = Ui.Box("fill");
-            shade.generateVisualContent += Shade;
+            shade.generateVisualContent += ctx => Shade(ctx, day ? 0.34f : 0.62f);
             Add(shade);
             var body = Ui.Box("fill").Rubbed(Rub.Torn, seed);
             body.generateVisualContent += Body;
@@ -45,7 +53,7 @@ namespace Maengnori.UI
             return ((h ^ (h >> 16)) & 0xFFFF) / 65535f;
         }
 
-        static void Shade(MeshGenerationContext ctx)
+        static void Shade(MeshGenerationContext ctx, float deep)
         {
             var r = ctx.visualElement.contentRect;
             if (r.width < 8 || r.height < 8) return;
@@ -56,7 +64,7 @@ namespace Maengnori.UI
             for (int x = 0; x < 4; x++)
             {
                 bool inside = x > 0 && x < 3 && y > 0 && y < 3;
-                m.SetNextVertex(new Vertex { position = new Vector3(xs[x], ys[y], Vertex.nearZ), tint = new Color(0, 0, 0, inside ? 0.62f : 0) });
+                m.SetNextVertex(new Vertex { position = new Vector3(xs[x], ys[y], Vertex.nearZ), tint = new Color(0, 0, 0, inside ? deep : 0) });
             }
             for (int y = 0; y < 3; y++)
             for (int x = 0; x < 3; x++)
@@ -77,6 +85,8 @@ namespace Maengnori.UI
             int nx = Mathf.Max(2, Mathf.RoundToInt(w / Step)), ny = Mathf.Max(2, Mathf.RoundToInt(h / Step)), n = (nx + ny) * 2;
             var edge = new Vector2[n];
             var ink = new Vector2[n];
+            // 모서리 둘레의 점들이 이웃한 변을 넘지 않게 안쪽으로 모은다
+            Vector2 Within(Vector2 v, float m) => new Vector2(Mathf.Clamp(v.x, m, w - m), Mathf.Clamp(v.y, m, h - m));
             for (int i = 0; i < n; i++)
             {
                 // 왼쪽 위에서 시계 방향으로 돈다
@@ -92,15 +102,16 @@ namespace Maengnori.UI
                 else if (i == nx) inward = new Vector2(-1, 1);
                 else if (i == nx + ny) inward = -Vector2.one;
                 else if (i == nx * 2 + ny) inward = new Vector2(1, -1);
-                edge[i] = at + inward * torn;
-                ink[i] = at + inward * (torn + paper);
+                edge[i] = Within(at + inward * torn, 5);
+                ink[i] = Within(at + inward * (torn + paper), 6 + _paper * 0.8f);
             }
+            var rim = _day ? Palette.Leaf : Palette.Torn;
             var m = ctx.Allocate(n * 2, n * 6);
             for (int i = 0; i < n; i++)
             {
                 float k = 0.86f + 0.14f * Hash(_seed + 7, i);
-                m.SetNextVertex(new Vertex { position = new Vector3(edge[i].x, edge[i].y, Vertex.nearZ), tint = Dim(Palette.Torn, k) });
-                m.SetNextVertex(new Vertex { position = new Vector3(ink[i].x, ink[i].y, Vertex.nearZ), tint = Dim(Palette.Torn, k * 0.80f) });
+                m.SetNextVertex(new Vertex { position = new Vector3(edge[i].x, edge[i].y, Vertex.nearZ), tint = Dim(rim, k) });
+                m.SetNextVertex(new Vertex { position = new Vector3(ink[i].x, ink[i].y, Vertex.nearZ), tint = _day ? rim : Dim(rim, k * 0.80f) });
             }
             for (int i = 0; i < n; i++)
             {
@@ -108,11 +119,11 @@ namespace Maengnori.UI
                 m.SetNextIndex((ushort)a); m.SetNextIndex((ushort)b); m.SetNextIndex((ushort)(a + 1));
                 m.SetNextIndex((ushort)b); m.SetNextIndex((ushort)(b + 1)); m.SetNextIndex((ushort)(a + 1));
             }
-            var g = ctx.Allocate(n + 1, n * 3, _ground);
+            var g = ctx.Allocate(n + 1, n * 3, _day ? null : _ground);
             var shift = new Vector2(Hash(_seed, 1), Hash(_seed, 2));
             Vertex On(Vector2 at)
             {
-                return new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = Color.white, uv = new Vector2(at.x / Tile, -at.y / Tile) + shift };
+                return new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = _day ? rim : Color.white, uv = new Vector2(at.x / Tile, -at.y / Tile) + shift };
             }
             for (int i = 0; i < n; i++) g.SetNextVertex(On(ink[i]));
             g.SetNextVertex(On(new Vector2(w, h) * 0.5f));
@@ -137,6 +148,9 @@ namespace Maengnori.UI
         VisualElement _foot;
         float _footHigh;
         int _tiers = 1, _shown;
+
+        /// <summary>선을 긋는 색. 흰 종이에는 먹으로 긋는다.</summary>
+        public Color Line = Palette.Mark;
 
         /// <param name="cols">한 단에 놓는 세로줄의 폭.</param>
         /// <param name="rows">가로줄의 높이. 위에서부터.</param>
@@ -167,16 +181,21 @@ namespace Maengnori.UI
         }
 
         /// <summary>세로줄 하나를 놓는다. 칸은 위에서부터 가로줄의 높이대로 담긴다.</summary>
-        public VisualElement Put(params VisualElement[] cells)
+        public VisualElement Put(params VisualElement[] cells) => Put(null, cells);
+
+        /// <param name="span">한 칸이 차지하는 가로줄의 수. 여러 줄에 걸치는 것이 있을 때만 적는다.</param>
+        public VisualElement Put(int[] span, params VisualElement[] cells)
         {
             var col = Ui.Box("col");
             col.style.width = _cols[_cells.childCount % _cols.Length];
             col.style.height = _high;
             col.style.marginBottom = _gap;
-            for (int i = 0; i < cells.Length; i++)
+            for (int i = 0, row = 0; i < cells.Length; i++)
             {
+                float high = 0;
+                for (int k = span == null ? 1 : span[i]; k > 0; k--) high += _rows[row++];
                 cells[i].AddToClassList("cell");
-                cells[i].style.height = _rows[i];
+                cells[i].style.height = high;
                 col.Add(cells[i]);
             }
             _cells.Add(col);
@@ -221,9 +240,9 @@ namespace Maengnori.UI
         void Draw(MeshGenerationContext ctx)
         {
             var p = ctx.painter2D;
-            p.strokeColor = Palette.Mark;
+            p.strokeColor = Line;
             float w = Width;
-            void Line(float x0, float y0, float x1, float y1, float wide)
+            void Rule(float x0, float y0, float x1, float y1, float wide)
             {
                 p.lineWidth = wide;
                 p.BeginPath();
@@ -234,23 +253,186 @@ namespace Maengnori.UI
             for (int t = 0; t < _tiers; t++)
             {
                 float top = t * (_high + _gap), foot = t == _tiers - 1 && _foot != null && _foot.Shown() ? _footHigh : 0, low = top + _high, y = top, x = 0;
-                for (int i = 0; i < _rows.Length - 1; i++) Line(0, y += _rows[i], w, y, Thin);
+                for (int i = 0; i < _rows.Length - 1; i++) Rule(0, y += _rows[i], w, y, Thin);
                 if (foot > 0)
                 {
-                    Line(0, low, w, low, Thin);
-                    Line(w - _cols[_cols.Length - 1], low, w - _cols[_cols.Length - 1], low + foot, Thin);
+                    Rule(0, low, w, low, Thin);
+                    Rule(w - _cols[_cols.Length - 1], low, w - _cols[_cols.Length - 1], low + foot, Thin);
                 }
-                for (int i = 0; i < Across - 1; i++) Line(x += _cols[i], top, x, low, Thin);
+                for (int i = 0; i < Across - 1; i++) Rule(x += _cols[i], top, x, low, Thin);
                 // 바깥 줄은 모서리에서 조금씩 엇갈린다
-                Line(-1.5f, top, w + 1.5f, top, Thick);
-                Line(-1.5f, low + foot, w + 1.5f, low + foot, Thick);
-                Line(0, top, 0, low + foot, Thick);
-                Line(w, top, w, low + foot, Thick);
+                Rule(-1.5f, top, w + 1.5f, top, Thick);
+                Rule(-1.5f, low + foot, w + 1.5f, low + foot, Thick);
+                Rule(0, top, 0, low + foot, Thick);
+                Rule(w, top, w, low + foot, Thick);
             }
         }
     }
 
-    /// <summary>세로로 내려 쓴 글. 한 글자씩 놓고, 띄어 쓴 자리는 조금만 비운다.</summary>
+    /// <summary>줄마다 칸을 달리 나누는 표. 왼쪽에 이름, 오른쪽에 고를 것이나 적을 것을 놓는다.</summary>
+    public sealed class Ledger : VisualElement
+    {
+        const float Pad = 5, Thick = 3.2f, Thin = 1.4f;
+
+        readonly float _wide;
+        readonly VisualElement _rows, _lines;
+        /// <summary>선을 긋는 색. 흰 종이에는 먹으로 긋는다.</summary>
+        public Color Line = Palette.Mark;
+
+        public Ledger(float seed, float wide)
+        {
+            _wide = wide;
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("jeong");
+            style.width = wide;
+            Add(_rows = Ui.Box().Rubbed(Rub.Small, seed));
+            Add(_lines = Ui.Box("jeong__lines").Rubbed(Rub.Line, seed + 0.5f));
+            _lines.generateVisualContent += Draw;
+            _rows.RegisterCallback<GeometryChangedEvent>(_ => Redraw());
+        }
+
+        /// <summary>줄을 숨기거나 드러낸 뒤에 선을 다시 긋는다.</summary>
+        public void Redraw() => _lines.MarkDirtyRepaint();
+
+        /// <summary>한 줄을 놓는다. 폭을 적지 않은(0) 칸들은 남은 폭을 고르게 나눈다.</summary>
+        public VisualElement Row(float high, params (float wide, VisualElement cell)[] cells)
+        {
+            float left = _wide;
+            int free = 0;
+            foreach (var c in cells)
+            {
+                left -= c.wide;
+                if (c.wide <= 0) free++;
+            }
+            var row = Ui.Box("ledger__row");
+            row.style.height = high;
+            foreach (var c in cells)
+            {
+                c.cell.AddToClassList("cell");
+                c.cell.style.width = c.wide > 0 ? c.wide : left / free;
+                row.Add(c.cell);
+            }
+            _rows.Add(row);
+            return row;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            p.strokeColor = Line;
+            void Rule(float x0, float y0, float x1, float y1, float wide)
+            {
+                p.lineWidth = wide;
+                p.BeginPath();
+                p.MoveTo(new Vector2(Pad + x0, Pad + y0));
+                p.LineTo(new Vector2(Pad + x1, Pad + y1));
+                p.Stroke();
+            }
+            float y = 0;
+            foreach (var row in _rows.Children())
+            {
+                if (!row.Shown()) continue;
+                float high = row.resolvedStyle.height, x = 0;
+                if (!(high > 1)) return;
+                if (y > 0) Rule(0, y, _wide, y, Thin);
+                for (int i = 0; i < row.childCount - 1; i++) Rule(x += row[i].resolvedStyle.width, y, x, y + high, Thin);
+                y += high;
+            }
+            Rule(-1.5f, 0, _wide + 1.5f, 0, Thick);
+            Rule(-1.5f, y, _wide + 1.5f, y, Thick);
+            Rule(0, 0, 0, y, Thick);
+            Rule(_wide, 0, _wide, y, Thick);
+        }
+    }
+
+    /// <summary>
+    /// 크기가 저마다 다른 칸을 짜 맞춘 표. 칸은 자리와 크기로 놓고 사이에는 가는 선을 긋는다.
+    /// 옛 악보가 박을 굵은 선으로 묶던 법을 따라, 함께 읽을 칸들의 둘레에는 굵은 선을 긋는다.
+    /// </summary>
+    public sealed class Board : VisualElement
+    {
+        const float Pad = 5, Thick = 3.2f, Thin = 1.4f;
+
+        readonly float _w, _h;
+        readonly List<(Vector2 a, Vector2 b)> _thin = new List<(Vector2, Vector2)>(), _thick = new List<(Vector2, Vector2)>();
+        readonly VisualElement _cells;
+        /// <summary>선을 긋는 색. 흰 종이에는 먹으로 긋는다.</summary>
+        public Color Line = Palette.Mark;
+
+        public Board(float seed, float w, float h)
+        {
+            _w = w;
+            _h = h;
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("jeong");
+            style.width = w;
+            style.height = h;
+            Add(_cells = Ui.Box("fill").Rubbed(Rub.Small, seed));
+            var lines = Ui.Box("jeong__lines").Rubbed(Rub.Line, seed + 0.5f);
+            lines.generateVisualContent += Draw;
+            Add(lines);
+        }
+
+        public T Put<T>(float x, float y, float w, float h, T cell) where T : VisualElement
+        {
+            cell.AddToClassList("cell");
+            cell.AddToClassList("board__cell");
+            cell.style.left = x;
+            cell.style.top = y;
+            cell.style.width = w;
+            cell.style.height = h;
+            _cells.Add(cell);
+            // 이웃한 칸이 같은 선을 겹쳐 긋지 않게 오른쪽과 아래만 긋는다
+            if (x + w < _w - 1) _thin.Add((new Vector2(x + w, y), new Vector2(x + w, y + h)));
+            if (y + h < _h - 1) _thin.Add((new Vector2(x, y + h), new Vector2(x + w, y + h)));
+            return cell;
+        }
+
+        /// <summary>묶음을 가르는 굵은 선.</summary>
+        public void Bar(float x0, float y0, float x1, float y1) => _thick.Add((new Vector2(x0, y0), new Vector2(x1, y1)));
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            p.strokeColor = Line;
+            void Rule(Vector2 a, Vector2 b, float wide)
+            {
+                p.lineWidth = wide;
+                p.BeginPath();
+                p.MoveTo(a + new Vector2(Pad, Pad));
+                p.LineTo(b + new Vector2(Pad, Pad));
+                p.Stroke();
+            }
+            foreach (var (a, b) in _thin) Rule(a, b, Thin);
+            foreach (var (a, b) in _thick) Rule(a, b, Thick);
+            Rule(new Vector2(-1.5f, 0), new Vector2(_w + 1.5f, 0), Thick);
+            Rule(new Vector2(-1.5f, _h), new Vector2(_w + 1.5f, _h), Thick);
+            Rule(Vector2.zero, new Vector2(0, _h), Thick);
+            Rule(new Vector2(_w, 0), new Vector2(_w, _h), Thick);
+        }
+    }
+
+    /// <summary>온 만큼 바탕이 차오르는 칸. 수도 함께 적는다.</summary>
+    public sealed class Gauge : VisualElement
+    {
+        readonly VisualElement _fill;
+        readonly Label _text;
+
+        public Gauge()
+        {
+            pickingMode = PickingMode.Ignore;
+            Add(_fill = Ui.Box("gauge__fill"));
+            Add(_text = Ui.Text(""));
+        }
+
+        public void Set(string text, float k = 0)
+        {
+            _text.Set(text);
+            _fill.style.width = Length.Percent(Mathf.Clamp01(k) * 100);
+        }
+    }
+
+    /// <summary>세로로 내려 쓴 글. 한 글자씩 놓고, 띄어 쓴 자리는 조금만 비운다. 비문처럼 마침표를 쓰지 않고 쉼표 자리는 비워 둔다.</summary>
     public sealed class Down : VisualElement
     {
         readonly float _step;
@@ -270,12 +452,106 @@ namespace Maengnori.UI
             if (_text == text) return;
             _text = text;
             Clear();
-            foreach (char ch in text)
+            for (int i = 0; i < text.Length; i++)
             {
-                var e = ch == ' ' ? Ui.Box() : Ui.Text(ch.ToString());
-                if (_step > 0) e.style.height = ch == ' ' ? _step * 0.34f : _step;
+                char ch = text[i];
+                if (ch == '.') continue;
+                bool gap = ch == ' ' || ch == ',';
+                // 두 자리까지의 수는 한 칸에 나란히 적는다
+                bool two = char.IsDigit(ch) && i + 1 < text.Length && char.IsDigit(text[i + 1]);
+                var e = gap ? Ui.Box("down__gap") : Ui.Text(two ? text.Substring(i++, 2) : ch.ToString());
+                if (_step > 0) e.style.height = gap ? _step * 0.34f : _step;
                 Add(e);
             }
+        }
+    }
+
+    /// <summary>붓으로 내려 쓴 이름. 길수록 글자를 줄여 늘 비슷한 높이를 차지한다.</summary>
+    public sealed class BrushName : VisualElement
+    {
+        readonly Down _text = new Down("brush", 0);
+
+        public BrushName(float seed, string text = "")
+        {
+            pickingMode = PickingMode.Ignore;
+            Add(_text);
+            this.Rubbed(Rub.Big, seed);
+            Set(text);
+        }
+
+        public void Set(string text)
+        {
+            _text.Set(text);
+            for (int i = 1; i <= 3; i++) _text.EnableInClassList("brush--" + i, i == Mathf.Min(3, text.Length));
+        }
+    }
+
+    /// <summary>위에 글쇠, 아래에 이름을 적은 누름 칸. 놀이 화면의 도구와 창의 닫기가 모두 이 칸이다.</summary>
+    public static class KeyCell
+    {
+        public const float Wide = 58, KeyHigh = 26, NameHigh = 70;
+
+        public static Jeonggan Table(float seed, int n) => new Jeonggan(seed, Jeonggan.Even(n, Wide), new[] { KeyHigh, NameHigh }, false, true);
+
+        /// <param name="seal">지금 누를 수 있다는 표시. 숨긴 채로 놓는다.</param>
+        public static VisualElement Put(Jeonggan table, string key, string word, out Seal seal)
+        {
+            seal = new Seal("key-cell__seal", table.childCount);
+            seal.Show(false);
+            return table.Put(Ui.Box("key-cell", Ui.Text(key, "key-cell__k"), seal), Ui.Box("tool", new Down("tool__name", 28, word)));
+        }
+    }
+
+    /// <summary>값 한 칸. 살 수 있으면 붉은 동그라미를 찍고, 모자라면 모인 만큼 아래 줄이 차오른다.</summary>
+    public sealed class PriceCell : VisualElement
+    {
+        readonly VisualElement _seal, _fill;
+        readonly Label _when, _n, _unit;
+
+        public PriceCell(int seed)
+        {
+            AddToClassList("price");
+            pickingMode = PickingMode.Ignore;
+            Add(Ui.Box("price__top", _seal = new Seal(null, seed), _when = Ui.Text("", "price__when")));
+            Add(_n = Ui.Text("", "price__n"));
+            Add(_unit = Ui.Text("", "price__unit"));
+            Add(_fill = Ui.Box("price__fill"));
+        }
+
+        /// <param name="count">한 번에 사는 수. 하나면 적지 않는다.</param>
+        public void Set(double cost, double have, double rate, int count = 1)
+        {
+            bool can = have >= cost;
+            EnableInClassList("price--can", can);
+            _seal.Show(can);
+            _when.Set(can ? count > 1 ? "+" + count : "" : rate > 0 ? Num.Wait((cost - have) / rate) : "");
+            var (n, unit) = Cut(Num.Format(cost));
+            _n.Set(n);
+            _n.EnableInClassList("price__n--long", n.Length > 5);
+            _unit.Set(unit);
+            _unit.EnableInClassList("price__unit--long", unit.Length > 3);
+            _unit.Show(unit != "");
+            _fill.style.width = Length.Percent(can ? 0 : (float)(100 * have / Math.Max(1, cost)));
+        }
+
+        /// <summary>값 대신 말을 적는다.</summary>
+        public void Say(string word)
+        {
+            RemoveFromClassList("price--can");
+            _seal.Show(false);
+            _when.Set("");
+            _n.Set(word);
+            _n.RemoveFromClassList("price__n--long");
+            _unit.Show(false);
+            _fill.style.width = 0;
+        }
+
+        /// <summary>큰 수를 숫자와 단위로 가른다. 단위는 아랫줄에 적는다.</summary>
+        static (string, string) Cut(string s)
+        {
+            for (int i = 0; i < s.Length; i++)
+                if (s[i] >= '가' || s[i] == '×' || s[i] == 'e') return (s.Substring(0, i), s.Substring(i));
+            return (s, "");
         }
     }
 
@@ -308,9 +584,19 @@ namespace Maengnori.UI
             p.Fill(FillRule.OddEven);
         }
 
+        /// <summary>책에 붉은 먹으로 두르듯 무엇 하나를 크게 에워싼다.</summary>
+        public static void Loop(Painter2D p, Vector2 c, float r, float thick, int seed)
+        {
+            p.fillColor = Palette.Seal;
+            p.BeginPath();
+            Ring(p, c, r, 0.035f, seed * 1.7f);
+            Ring(p, c + new Vector2(0.02f, -0.015f) * r, r - thick, 0.045f, seed * 2.3f + 2);
+            p.Fill(FillRule.OddEven);
+        }
+
         static void Ring(Painter2D p, Vector2 c, float r, float sway, float turn)
         {
-            const int N = 18;
+            int N = r > 20 ? 40 : 18;
             for (int i = 0; i < N; i++)
             {
                 float a = i * Mathf.PI * 2 / N, k = 1 + sway * (0.6f * Mathf.Sin(a * 2 + turn) + 0.4f * Mathf.Sin(a * 3 - turn * 1.3f));

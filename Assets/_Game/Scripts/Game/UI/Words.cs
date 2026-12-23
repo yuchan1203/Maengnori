@@ -26,14 +26,17 @@ namespace Maengnori.UI
             return stones > 0 ? (season, "돌 " + Count(stones)) : (Sub(season).TrimEnd(), "오면");
         }
 
+        /// <summary>그 계절이 와야 열리는 것에 적는다.</summary>
+        public static string Comes(int act) => Sub(Content.Acts[act].Season) + "오면";
+
         /// <summary>같은 말을 한 줄로.</summary>
         public static string Whenever(Game g, int stage)
         {
             var (act, stones) = Wait(g, stage);
-            string many = Obj("침묵석 " + Count(stones));
+            string many = Obj(Stone + " " + Count(stones));
             if (act < 0) return many + "더 깨면";
             string season = Content.Acts[act].Season;
-            return stones > 0 ? season + "에 " + many + "깨면" : Sub(season) + "오면";
+            return stones > 0 ? season + "에 " + many + "깨면" : Comes(act);
         }
 
         // ─── 돌 ───────────────────────────────────────────────────────
@@ -55,7 +58,9 @@ namespace Maengnori.UI
 
         // ─── 이름 ─────────────────────────────────────────────────────
 
-        public const string Echo = "울림", Streak = "상생", Pulse = "맥", Wind = "순풍", Breath = "숨", Afterglow = "여운", GhostFlower = "여운꽃";
+        public const string Echo = "울림", Streak = "상생", Pulse = "맥", Wind = "순풍", Breath = "숨", Afterglow = "여운", GhostFlower = "여운꽃", On = "켬", Off = "끔",
+            AllEcho = "모든 울림", Now = "지금", NthBell = "번째 종",
+            Lotus = "연꽃", Instrument = "악기", Stone = "침묵석", None = "없음", Then = "다음", AutoPlant = "저절로 심기", AutoLearn = "저절로 익히기", Kept = "모은 여운", AwakeMult = "×1.6";
 
         // ─── 알림 ─────────────────────────────────────────────────────
 
@@ -69,8 +74,9 @@ namespace Maengnori.UI
 
         public static string Tone(int i) => Content.Tones[i].Name + " 연꽃을 심을 수 있다";
         public static string Band(int i) => Obj(Content.Instruments[i].Name) + "익힐 수 있다";
-        public static string Awake(int i) => "화두「" + Content.Koans[i].Name + "」" + (Closed(Content.Koans[i].Name) ? "을" : "를") + " 깨쳤다. 모든 울림 ×1.6";
-        public static string Feat(int i) => "업적「" + (Boons.Name(i) + " " + Boons.Goal(i)).Trim() + "」모든 울림 +5%";
+        public static string Awake(int i) => "화두「" + Content.Koans[i].Name + "」" + (Closed(Content.Koans[i].Name) ? "을" : "를") + " 깨쳤다. " + AllEcho + " " + AwakeMult;
+        public static string Greet(string season) => Obj(season) + "맞는다";
+        public static string Feat(int i) => "업적「" + (Boons.Name(i) + " " + Boons.Goal(i)).Trim() + "」" + AllEcho + " +5%";
         public static string Milestone(Game g, int tone, int n) => Content.Tones[tone].Name + " " + n + "송이. 울림 " + Num.Mult(2 + 0.15 * g.StarLevel(StarId.Bang));
         public static string Target(int kind) => kind == 0 ? "얼음꽃이 맺혔다. 겹친 물결에 핀다" : "새싹이 돋았다. 상생에 핀다";
 

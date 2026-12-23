@@ -66,48 +66,6 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>아직 잠긴 것이 기다리는 때. 어느 계절에 돌을 몇 개 깨면 되는지를 그림으로 센다.</summary>
-    public sealed class NeedMark : VisualElement
-    {
-        const float High = 26;
-        int _season = -2, _stones = -1;
-
-        public NeedMark()
-        {
-            pickingMode = PickingMode.Ignore;
-            style.height = High;
-            generateVisualContent += Draw;
-        }
-
-        public void Set(Game g, int stage)
-        {
-            int act = stage / Content.StonesPerAct, stone = stage % Content.StonesPerAct;
-            bool later = act > g.Perm.act;
-            Set(later ? act : -1, later ? stone : Mathf.Max(1, stage - g.Stage));
-        }
-
-        public void Set(int season, int stones)
-        {
-            if (_season == season && _stones == stones) return;
-            _season = season;
-            _stones = stones;
-            style.width = (season >= 0 ? High + 5 : 0) + stones * 17 + 2;
-            MarkDirtyRepaint();
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            var p = new Pen(ctx, Vector2.zero, High / 30f);
-            float x = 0;
-            if (_season >= 0)
-            {
-                Signs.Draw(p, Signs.Season(_season), Ink.A(Palette.Paper, 0.9f));
-                x = 36;
-            }
-            for (int i = 0; i < _stones; i++) p.Stone(x + 9 + i * 19.6f, 26, 14.5f, 0.9f);
-        }
-    }
-
     /// <summary>놀이의 이름. 처음과 끝에 같은 것을 건다.</summary>
     public sealed class Logo : VisualElement
     {
@@ -115,8 +73,39 @@ namespace Maengnori.UI
         {
             pickingMode = PickingMode.Ignore;
             Ui.Classes(this, "logo " + cls);
-            Add(Ui.Text("맥놀이", "logo__a"));
-            Add(Ui.Text("가라앉은 종", "logo__b"));
+            Add(Ui.Text("맥놀이", "logo__a").Rubbed(Rub.Big, 101));
+            Add(Ui.Text("가라앉은 종", "logo__b").Rubbed(Rub.Small, 102));
+        }
+    }
+
+    /// <summary>
+    /// 목판본의 접는 줄에 새기던 물고기 꼬리 모양의 검은 표(어미). 흰 종이의 단추 줄 위아래에 하나씩 놓는다.
+    /// </summary>
+    public sealed class FishTail : VisualElement
+    {
+        readonly bool _up;
+
+        public FishTail(bool up)
+        {
+            _up = up;
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Draw;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            float w = contentRect.width, h = contentRect.height;
+            var p = ctx.painter2D;
+            float At(float y) => _up ? h - y : y;
+            p.fillColor = Palette.Ground;
+            p.BeginPath();
+            p.MoveTo(new Vector2(0, At(0)));
+            p.LineTo(new Vector2(w, At(0)));
+            p.LineTo(new Vector2(w, At(h)));
+            p.LineTo(new Vector2(w * 0.5f, At(h * 0.42f)));
+            p.LineTo(new Vector2(0, At(h)));
+            p.ClosePath();
+            p.Fill();
         }
     }
 }

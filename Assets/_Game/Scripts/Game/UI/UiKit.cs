@@ -566,48 +566,96 @@ namespace Maengnori.UI
         }
     }
 
-    public sealed class InkSlider : VisualElement
+    /// <summary>
+    /// 소리의 크기를 고르는 줄. 흰 칸을 끌어 올리면 줄이 그만큼 길게, 크게 떤다. 칸 위의 줄은 가만히 있다.
+    /// 만지는 동안과 그 뒤 잠깐만 움직인다.
+    /// </summary>
+    public sealed class VolumeString : VisualElement
     {
-        float _v;
-        readonly Action<float> _changed;
+        const float Knob = 66, Step = 0.05f, Ring = 1.4f;
 
-        public InkSlider(float v, Action<float> changed)
+        readonly Action<float> _changed;
+        readonly VisualElement _line, _knob;
+        readonly Label _text;
+        readonly int _seed;
+        float _v, _t, _ring;
+        bool _held;
+
+        public VolumeString(Action<float> changed, int seed)
         {
-            _v = v;
             _changed = changed;
-            AddToClassList("slider");
-            generateVisualContent += Draw;
-            RegisterCallback<PointerDownEvent>(e => { if (e.button != 0) return; this.CapturePointer(e.pointerId); Move(e.localPosition.x); e.StopPropagation(); });
-            RegisterCallback<PointerMoveEvent>(e => { if (this.HasPointerCapture(e.pointerId)) Move(e.localPosition.x); });
+            _seed = seed;
+            AddToClassList("string");
+            Add(_line = Ui.Box("fill"));
+            _line.generateVisualContent += Draw;
+            Add(_knob = Ui.Box("string__knob", _text = Ui.Text("")));
+            _knob.style.height = Knob;
+            RegisterCallback<GeometryChangedEvent>(_ => Set(_v));
+            RegisterCallback<PointerDownEvent>(e => { if (e.button != 0) return; this.CapturePointer(e.pointerId); _held = true; Move(e.localPosition.y); e.StopPropagation(); });
+            RegisterCallback<PointerMoveEvent>(e => { if (this.HasPointerCapture(e.pointerId)) Move(e.localPosition.y); });
             RegisterCallback<PointerUpEvent>(e => { if (!this.HasPointerCapture(e.pointerId) || (e.pressedButtons & 1) != 0) return; this.ReleasePointer(e.pointerId); UiSound.Click(); });
+            RegisterCallback<PointerCaptureOutEvent>(e => _held = false);
         }
+
+        float Reach => Mathf.Max(1, contentRect.height - Knob - 8);
 
         public void Set(float v)
         {
             _v = v;
-            MarkDirtyRepaint();
+            _text.Set(Core.Num.Percent(v));
+            _knob.style.top = 4 + (1 - v) * Reach;
+            _line.MarkDirtyRepaint();
         }
 
-        void Move(float x)
+        void Move(float y)
         {
-            _v = Mathf.Clamp01((x - 8) / Mathf.Max(1, contentRect.width - 16));
-            _changed(_v);
-            MarkDirtyRepaint();
+            float v = Mathf.Clamp01(Mathf.Round((1 - (y - 4 - Knob * 0.5f) / Reach) / Step) * Step);
+            _ring = Ring;
+            if (Mathf.Approximately(v, _v)) return;
+            _changed(v);
+            Set(v);
+        }
+
+        /// <param name="still">움직임을 줄인다. 떠는 모양만 남긴다.</param>
+        public void Tick(float dt, bool still)
+        {
+            if (_held) _ring = Ring;
+            if (_ring <= 0 || still) return;
+            _ring -= dt;
+            _t += dt * Mathf.Clamp01(_ring);
+            _line.MarkDirtyRepaint();
         }
 
         void Draw(MeshGenerationContext ctx)
         {
-            float w = contentRect.width, y = contentRect.height * 0.5f;
+            float w = contentRect.width, h = contentRect.height, top = 4 + (1 - _v) * Reach, low = top + Knob, x = w * 0.5f;
+            if (h < 40) return;
             var p = ctx.painter2D;
-            p.lineCap = LineCap.Round;
-            p.lineWidth = 3;
-            p.strokeColor = Ink.A(Palette.Paper, 0.2f);
-            p.BeginPath(); p.MoveTo(new Vector2(8, y)); p.LineTo(new Vector2(w - 8, y)); p.Stroke();
-            float x = 8 + (w - 16) * _v;
-            p.strokeColor = Palette.Gold;
-            p.BeginPath(); p.MoveTo(new Vector2(8, y)); p.LineTo(new Vector2(x, y)); p.Stroke();
-            p.fillColor = Palette.Paper;
-            p.BeginPath(); p.Arc(new Vector2(x, y), 7, 0, 360); p.Fill();
+            p.strokeColor = Palette.MarkFaint;
+            p.lineWidth = 1.4f;
+            if (top > 12)
+            {
+                p.BeginPath();
+                p.MoveTo(new Vector2(x, 5));
+                p.LineTo(new Vector2(x, top));
+                p.Stroke();
+            }
+            float len = h - 5 - low;
+            if (len < 3) return;
+            // 두 끝을 매어 둔 줄이라 가운데가 가장 크게 떤다
+            float swing = (3 + 21 * _v) * Mathf.Cos(_t * 34 + _seed), turns = Mathf.Max(1, Mathf.Round(len / 34));
+            p.strokeColor = Palette.Mark;
+            p.lineWidth = 2.6f;
+            p.BeginPath();
+            const int N = 64;
+            for (int i = 0; i <= N; i++)
+            {
+                float k = i / (float)N;
+                var at = new Vector2(x + swing * Mathf.Sin(k * turns * Mathf.PI) * Mathf.Sin(Mathf.Min(1, k * 6) * Mathf.PI * 0.5f), low + len * k);
+                if (i == 0) p.MoveTo(at);
+                else p.LineTo(at);
+            }
+            p.Stroke();
         }
     }
 }

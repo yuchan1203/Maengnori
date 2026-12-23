@@ -25,37 +25,33 @@ namespace Maengnori.UI
             }
         }
 
-        readonly Label _name, _level, _note, _now, _next;
+        readonly Label _name, _level, _note;
         readonly Picto _picto = new Picto();
-        readonly SignIcon _what = new SignIcon(Sign.Echo, 24);
-        readonly VisualElement _head, _change, _arrow, _rows, _lines;
-        readonly NeedMark _need = new NeedMark();
-        readonly List<Worth> _pool = new List<Worth>();
+        readonly VisualElement _head, _lines;
         readonly List<Line> _said = new List<Line>();
         VisualElement _anchor;
         Side _side;
         Action<Tip> _fill;
         float _timer;
-        int _used, _saidUsed;
-        bool _played, _changed, _locked;
+        int _saidUsed;
+        bool _played;
         Rub _way;
 
         /// <summary>왼쪽에 펼 때 넘어서야 하는 판. 상점의 다른 칸을 가리지 않는다.</summary>
         public VisualElement Panel;
 
-        public Tip(Texture2D ground)
+        /// <param name="ground">쪽지의 바탕. 없으면 창 안에 박아 두고 쓰는 풀이가 된다.</param>
+        public Tip(Texture2D ground = null)
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("tip");
-            Add(new Takbon(ground, 7, 5));
+            if (ground != null) Add(new Takbon(ground, 7, 5));
+            else AddToClassList("tip--set");
             var body = Ui.Box();
             body.Add(_head = Ui.Box("tip__head", _name = Ui.Text("", "tip__name"), _level = Ui.Text("", "tip__level")).Rubbed(Rub.Small, 61));
             body.Add(_picto);
             body.Add(_note = Ui.Text("", "tip__note").Rubbed(Rub.Small, 63));
-            body.Add(_change = Ui.Box("tip__change", _what, _now = Ui.Text("", "tip__now"), _arrow = new SignIcon(Sign.Next, 15).Of(Palette.MarkDim), _next = Ui.Text("", "tip__next")));
-            body.Add(_rows = Ui.Box("tip__rows"));
             body.Add(_lines = Ui.Box().Rubbed(Rub.Small, 64));
-            body.Add(_need);
             Add(body);
             style.opacity = 0;
             this.Show(false);
@@ -82,6 +78,14 @@ namespace Maengnori.UI
             style.opacity = 0;
         }
 
+        /// <summary>박아 둔 풀이에 적는다.</summary>
+        public void Tell(Action<Tip> fill)
+        {
+            _fill = fill;
+            Refill();
+            style.opacity = 1;
+        }
+
         public void Close()
         {
             _anchor = null;
@@ -91,8 +95,8 @@ namespace Maengnori.UI
 
         void Refill()
         {
-            _used = _saidUsed = 0;
-            _played = _changed = _locked = false;
+            _saidUsed = 0;
+            _played = false;
             _name.Set("");
             _level.Set("");
             _note.Set("");
@@ -100,13 +104,9 @@ namespace Maengnori.UI
             _head.Show(_name.text != "" || _level.text != "");
             _picto.Show(_played);
             _note.Show(_note.text != "");
-            _change.Show(_changed);
-            _need.Show(_locked);
-            for (int i = 0; i < _pool.Count; i++) _pool[i].Show(i < _used);
-            _rows.Show(_used > 0);
             for (int i = 0; i < _said.Count; i++) _said[i].Show(i < _saidUsed);
             _lines.Show(_saidUsed > 0);
-            visible = _head.Shown() || _played || _changed || _used > 0 || _saidUsed > 0 || _locked;
+            visible = _head.Shown() || _played || _saidUsed > 0;
         }
 
         public Tip Name(string name, string level = "")
@@ -145,51 +145,6 @@ namespace Maengnori.UI
             var line = _said[_saidUsed++];
             line.Name.Set(name);
             line.Value.Set(v);
-            return this;
-        }
-
-        /// <summary>지금 값과 다음 값. 다음이 비어 있으면 지금 값만 적는다.</summary>
-        public Tip Change(Sign what, string now, string next)
-        {
-            _changed = true;
-            _what.Sign = what;
-            _now.Set(now);
-            _now.Show(now != "");
-            _next.Set(next);
-            _next.Show(next != "");
-            _arrow.Show(now != "" && next != "");
-            return this;
-        }
-
-        public Tip Row(Sign what, string v, Color? tint = null, bool barred = false)
-        {
-            if (_used == _pool.Count)
-            {
-                var w = new Worth(what, "tip__row", 20);
-                _rows.Add(w);
-                _pool.Add(w);
-            }
-            var row = _pool[_used++];
-            row.Icon.Sign = what;
-            row.Icon.Tint = tint ?? Palette.Paper;
-            row.Icon.Barred = barred;
-            row.Set(v);
-            return this;
-        }
-
-        /// <summary>아직 잠겼다. 열리는 때를 보여 준다.</summary>
-        public Tip Need(Game g, int stage)
-        {
-            _locked = true;
-            _need.Set(g, stage);
-            return this;
-        }
-
-        /// <summary>그 계절이 와야 열린다.</summary>
-        public Tip Need(int season)
-        {
-            _locked = true;
-            _need.Set(season, 0);
             return this;
         }
 

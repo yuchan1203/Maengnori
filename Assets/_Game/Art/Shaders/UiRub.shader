@@ -44,10 +44,13 @@ Shader "Maengnori/UiRub"
                 return o;
             }
 
-            half Light(float2 uv, float2 lo, float2 hi)
+            // 밝기와 투명도. 흰 칸의 검은 글씨는 밝기로, 바탕 없이 놓인 먹 글씨는 투명도로 가장자리를 찾는다
+            half2 Look(half4 c) { return half2(max(c.r, max(c.g, c.b)), c.a); }
+
+            half Edge(half2 l, float2 uv, float2 lo, float2 hi)
             {
-                half4 c = tex2D(_MainTex, clamp(uv, lo, hi));
-                return max(c.r, max(c.g, c.b));
+                half2 d = abs(l - Look(tex2D(_MainTex, clamp(uv, lo, hi))));
+                return max(d.x, d.y);
             }
 
             half4 frag(v2f i) : SV_Target
@@ -71,12 +74,10 @@ Shader "Maengnori/UiRub"
                 half wear = saturate(lerp(n.b, wide, _Patch) * _Gain - _Cut);
                 if (_Keep > 0)
                 {
-                    half l = max(c.r, max(c.g, c.b));
+                    half2 l = Look(c);
                     float2 r = texel * scale * 2.6;
-                    half edge = abs(l - Light(uv + float2(r.x, 0), lo, hi));
-                    edge = max(edge, abs(l - Light(uv - float2(r.x, 0), lo, hi)));
-                    edge = max(edge, abs(l - Light(uv + float2(0, r.y), lo, hi)));
-                    edge = max(edge, abs(l - Light(uv - float2(0, r.y), lo, hi)));
+                    half edge = max(Edge(l, uv + float2(r.x, 0), lo, hi), Edge(l, uv - float2(r.x, 0), lo, hi));
+                    edge = max(edge, max(Edge(l, uv + float2(0, r.y), lo, hi), Edge(l, uv - float2(0, r.y), lo, hi)));
                     wear = lerp(wear, 1, _Keep * saturate(edge * 3));
                 }
                 c *= wear;

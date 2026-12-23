@@ -17,13 +17,71 @@ namespace Maengnori.UI
             {
                 case Feel.Reach: return Name(ArtId.Wide);
                 case Feel.Rest: return Name(ArtId.Breath);
-                case Feel.Price: return "연꽃 값";
+                case Feel.Price: return Words.Lotus + " 값";
                 case Feel.Tap: return "두드리기";
                 case Feel.Overlap: return Name(ArtId.Overlap);
                 case Feel.Streak: return Name(ArtId.Harmony);
                 case Feel.Fever: return Fever;
-                case Feel.Band: return "악기";
-                default: return "울림";
+                case Feel.Band: return Words.Instrument;
+                default: return Words.Echo;
+            }
+        }
+
+        /// <summary>별이 하는 일의 이름. 기예나 화두가 하는 일과 같으면 그 이름을 쓴다.</summary>
+        public static string Name(StarDef d)
+        {
+            switch (d.Boon)
+            {
+                case Boon.Start: return "새 밤 " + Content.Tones[0].Name + " " + Words.Lotus;
+                case Boon.StartAll: return "새 밤 " + Words.Lotus;
+                case Boon.AutoPlant: return Words.AutoPlant;
+                case Boon.AutoLearn: return Words.AutoLearn;
+                case Boon.Stone: return "돌 깨는 힘";
+                case Boon.Glow: return Words.Afterglow;
+                case Boon.GhostReach: return Words.GhostFlower + " 물결";
+                case Boon.GhostUp: return Words.GhostFlower + " " + Words.Echo;
+                case Boon.Hold: return Words.Breath;
+                case Boon.Reach: return Name(ArtId.Wide);
+                case Boon.Rest: return Name(ArtId.Breath);
+                case Boon.Ensemble: return Name(ArtId.Ensemble);
+                case Boon.ToneUp: return Content.Tones[d.Tone].Name + " " + Words.Echo;
+                case Boon.Twin: return "붓길 되울림";
+                case Boon.Tap: return Name(Feel.Tap);
+                case Boon.Layers: return "겹치는 수";
+                case Boon.Overlap: return Name(ArtId.Overlap);
+                case Boon.Away: return "모이는 시간";
+                case Boon.Pulse: return "빠른 " + Words.Pulse;
+                case Boon.Grow: return Content.Tones[(int)Tone.Gak].Name + " 자람";
+                case Boon.Cheap: return Name(Feel.Price);
+                case Boon.Milestone: return "송이가 찰 때";
+                case Boon.Guest: return "잦은 손님";
+                case Boon.FeverUp: return Fever;
+                case Boon.FeverLong: return "긴 " + Fever;
+                case Boon.Streak: return Words.Streak;
+                case Boon.StreakCap: return Name(ArtId.Loop);
+                case Boon.Band: return Words.Instrument;
+                default: return Words.AllEcho;
+            }
+        }
+
+        /// <summary>업적의 갈래를 부르는 말.</summary>
+        public static string Name(FeatKind k)
+        {
+            switch (k)
+            {
+                case FeatKind.First: return "첫걸음";
+                case FeatKind.Ring: return "울린 횟수";
+                case FeatKind.Chain: return Name(ArtId.Ensemble);
+                case FeatKind.Streak: return Words.Streak;
+                case FeatKind.Lotus: return Words.Lotus;
+                case FeatKind.Fever: return Fever;
+                case FeatKind.Guest: return "손님";
+                case FeatKind.Alone: return "손 놓기";
+                case FeatKind.Season: return "계절";
+                case FeatKind.Ghost: return Words.GhostFlower;
+                case FeatKind.Star: return Sky;
+                case FeatKind.Koan: return Awake;
+                default: return "모은 울림";
             }
         }
 
@@ -34,19 +92,17 @@ namespace Maengnori.UI
             switch (d.Kind)
             {
                 case FeatKind.First: return feat == 2 ? Brush : feat == 6 ? Name(ArtId.Overlap) : string.Concat(System.Array.ConvertAll(Content.Tones, t => t.Name));
-                case FeatKind.Ring: return "울린 횟수";
-                case FeatKind.Chain: return Name(ArtId.Ensemble);
-                case FeatKind.Streak: return Name(ArtId.Harmony);
-                case FeatKind.Lotus: return "연꽃";
-                case FeatKind.Fever: return Fever;
-                case FeatKind.Guest: return "손님";
-                case FeatKind.Alone: return feat == 4 ? "손 놓기" : "함께 울린 연꽃";
-                case FeatKind.Season: return feat == 3 ? "침묵석" : Content.Acts[feat == 39 ? Content.FinaleAct : (int)d.Goal].Season;
-                case FeatKind.Ghost: return feat == 7 ? Still : "여운꽃";
-                case FeatKind.Star: return feat == 28 ? "북두칠성" : Sky;
-                case FeatKind.Koan: return Awake;
-                default: return "모은 울림";
+                case FeatKind.Season: return feat == 3 ? Words.Stone : Content.Acts[feat == 39 ? Content.FinaleAct : (int)d.Goal].Season;
+                default: return feat == 11 ? "함께 울린 연꽃" : feat == 7 ? Still : feat == 28 ? "북두칠성" : Name(d.Kind);
             }
+        }
+
+        /// <summary>업적 칸에 적는 말. 목표가 수이면 수를, 처음 해 보는 일이나 계절이면 그 이름을 적는다.</summary>
+        public static string Cell(int feat)
+        {
+            var kind = Content.Achievements[feat].Kind;
+            if (feat == 39) return Goal(feat) + Words.NthBell;
+            return kind == FeatKind.First || kind == FeatKind.Season || feat == 7 || feat == 28 ? Name(feat) : Goal(feat);
         }
 
         public static Sign Of(Feel f)
@@ -78,37 +134,6 @@ namespace Maengnori.UI
                 case Feel.Fever: return Scene.Fever;
                 case Feel.Band: return Scene.Drum;
                 default: return Scene.Clear;
-            }
-        }
-
-        /// <summary>별 하나의 그림. 한 음만 키우는 별에는 그 음의 꽃을 쓴다.</summary>
-        public static Sign Of(StarDef d) => d.Boon == Boon.ToneUp ? Signs.Lotus(d.Tone) : d.Boon == Boon.Grow ? Signs.Lotus((int)Tone.Gak) : Of(d.Boon);
-
-        static Sign Of(Boon b)
-        {
-            switch (b)
-            {
-                case Boon.Start: case Boon.StartAll: return Sign.Flower;
-                case Boon.AutoPlant: case Boon.AutoLearn: return Sign.Auto;
-                case Boon.Stone: return Sign.Stone;
-                case Boon.Glow: return Sign.Glow;
-                case Boon.GhostReach: case Boon.GhostUp: return Sign.Ghost;
-                case Boon.Hold: return Sign.Hold;
-                case Boon.Reach: return Sign.Wide;
-                case Boon.Rest: return Sign.Breath;
-                case Boon.Ensemble: return Sign.Ensemble;
-                case Boon.ToneUp: case Boon.Milestone: return Sign.Flower;
-                case Boon.Twin: return Sign.Brush;
-                case Boon.Tap: return Sign.Hand;
-                case Boon.Layers: case Boon.Overlap: return Sign.Overlap;
-                case Boon.Away: return Sign.Time;
-                case Boon.Cheap: return Sign.Price;
-                case Boon.Guest: return Sign.Guest;
-                case Boon.Pulse: case Boon.FeverUp: case Boon.FeverLong: return Sign.Pulse;
-                case Boon.Streak: return Sign.Harmony;
-                case Boon.StreakCap: return Sign.Loop;
-                case Boon.Band: return Sign.Drum;
-                default: return Sign.Echo;
             }
         }
 
@@ -211,14 +236,13 @@ namespace Maengnori.UI
             }
         }
 
-        /// <summary>업적까지 온 길.</summary>
-        public static string Way(int i, Game g)
-        {
-            var d = Content.Achievements[i];
-            double now = System.Math.Min(d.Goal, d.Now(g));
-            string Say(double v) => i == 4 ? Num.Time(v) : i == 11 ? Num.Percent(v) : i == 17 ? Num.Mult(v) : Num.Format(v);
-            return Say(now) + " / " + Say(d.Goal);
-        }
+        static string Say(int i, double v) => i == 4 ? Num.Time(v) : i == 11 ? Num.Percent(v) : i == 17 ? Num.Mult(v) : Num.Format(v);
+
+        /// <summary>업적까지 온 만큼.</summary>
+        public static string Came(int i, Game g) => Say(i, System.Math.Min(Content.Achievements[i].Goal, Content.Achievements[i].Now(g)));
+
+        /// <summary>온 만큼과 목표.</summary>
+        public static string Way(int i, Game g) => Came(i, g) + " / " + Say(i, Content.Achievements[i].Goal);
 
         /// <summary>업적의 목표를 적는 말. 그림만으로 되는 것은 비운다.</summary>
         public static string Goal(int i)

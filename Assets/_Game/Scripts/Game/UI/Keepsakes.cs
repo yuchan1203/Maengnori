@@ -4,32 +4,83 @@ using Maengnori.Core;
 
 namespace Maengnori.UI
 {
-    /// <summary>제야의 종이 부르는 서른세 사람. 저마다 남긴 것 하나를 그림으로 갖는다.</summary>
-    public sealed class KeepsakeIcon : VisualElement
+    /// <summary>
+    /// 제야의 종이 부르는 한 사람. 제사 때 이름을 적어 세우는 지방처럼 흰 종이에 먹으로 적고, 부르고 나면 밑에서부터 살라 하늘로 보낸다.
+    /// </summary>
+    public sealed class Slip : VisualElement
     {
-        int _who;
-        Color _c = Palette.Gold;
+        const float W = 92, H = 440, In = 0.35f, Stay = 4.4f, Burn = 1.3f;
+        const int N = 14;
 
-        public KeepsakeIcon(float size)
+        readonly VisualElement _clip;
+        readonly Down _text;
+        int _who = -1;
+        float _t;
+
+        /// <summary>지금 부르는 사람. 아무도 부르지 않으면 -1이다.</summary>
+        public int Who => this.Shown() ? _who : -1;
+
+        public Slip()
         {
             pickingMode = PickingMode.Ignore;
-            AddToClassList("keepsake");
-            style.width = style.height = size;
-            generateVisualContent += ctx =>
-            {
-                float s = Mathf.Min(contentRect.width, contentRect.height);
-                if (s < 4) return;
-                var p = new Pen(ctx, new Vector2((contentRect.width - s) * 0.5f, (contentRect.height - s) * 0.5f), s / 30f);
-                p.Glow(Ink.A(_c, 0.35f), 15, 15, 24, 24);
-                Keepsakes.Draw(p, _who, _c);
-            };
+            AddToClassList("slip");
+            var sheet = Ui.Box("slip__sheet").Rubbed(Rub.Torn, 81);
+            sheet.generateVisualContent += Paper;
+            var mark = Ui.Box("slip__mark");
+            mark.generateVisualContent += ctx => { if (_who >= 0) Keepsakes.Draw(new Pen(ctx, Vector2.zero, mark.contentRect.width / 30f), _who, Palette.Ground); };
+            Add(_clip = Ui.Box("slip__clip", sheet, Ui.Box("slip__in", mark, _text = new Down("slip__text", 32)).Rubbed(Rub.Small, 82)));
+            this.Show(false);
         }
 
-        public void Set(int who)
+        public void Call(int who, string text)
         {
-            if (_who == who) return;
             _who = who;
-            MarkDirtyRepaint();
+            _t = 0;
+            _text.Set(text);
+            this.Show(true);
+            Tick(0);
+            _clip.Query().ForEach(e => e.MarkDirtyRepaint());
+        }
+
+        public void Drop() => this.Show(false);
+
+        public void Tick(float dt)
+        {
+            if (!this.Shown()) return;
+            _t += dt;
+            float a = Mathf.Clamp01(_t / In), k = Gone;
+            style.opacity = a * Mathf.Clamp01((1 - k) * 5);
+            style.translate = new Translate(0, 18 * (1 - a) * (1 - a) - 70 * k * k);
+            _clip.style.height = k > 0 ? Edge(k) + 14 : H;
+            if (k > 0) _clip[0].MarkDirtyRepaint();
+            if (k >= 1) Drop();
+        }
+
+        float Gone => Mathf.Clamp01((_t - In - Stay) / Burn);
+        static float Edge(float k) => Mathf.Lerp(H, 30, Mathf.SmoothStep(0, 1, k));
+
+        void Paper(MeshGenerationContext ctx)
+        {
+            float k = Gone, low = k > 0 ? Edge(k) : H - 3;
+            var m = ctx.Allocate((N + 1) * 3, N * 12);
+            var rng = new Rng(7);
+            for (int i = 0; i <= N; i++)
+            {
+                // 위의 두 모서리를 접는다. 타는 끝은 들쭉날쭉하고 검게 그을린다
+                float x = W * i / N, edge = Mathf.Min(x, W - x), top = 3 + Mathf.Max(0, 13 - edge), rag = k > 0 ? rng.Range(-9f, 9f) + 5 * Mathf.Sin(i * 1.3f + _t * 5) : 0;
+                float y = low + rag, burnt = k > 0 ? Mathf.Clamp01(k * 8) : 0;
+                x = Mathf.Clamp(x, 3, W - 3);
+                m.SetNextVertex(new Vertex { position = new Vector3(x, top, Vertex.nearZ), tint = Palette.Leaf });
+                m.SetNextVertex(new Vertex { position = new Vector3(x, Mathf.Max(top, y - 34 * burnt), Vertex.nearZ), tint = Palette.Leaf });
+                m.SetNextVertex(new Vertex { position = new Vector3(x, Mathf.Max(top, y), Vertex.nearZ), tint = Color.Lerp(Palette.Leaf, Palette.Ground, burnt) });
+            }
+            for (int i = 0; i < N; i++)
+            for (int r = 0; r < 2; r++)
+            {
+                int a = i * 3 + r, b = a + 3;
+                m.SetNextIndex((ushort)a); m.SetNextIndex((ushort)b); m.SetNextIndex((ushort)(a + 1));
+                m.SetNextIndex((ushort)b); m.SetNextIndex((ushort)(b + 1)); m.SetNextIndex((ushort)(a + 1));
+            }
         }
     }
 
@@ -38,7 +89,7 @@ namespace Maengnori.UI
     {
         public const int Cols = 11, Rows = 3;
         public const float Cell = 27;
-        int _n = -1;
+        int _n = -1, _now = -1;
 
         public KeepsakeGrid()
         {
@@ -47,10 +98,12 @@ namespace Maengnori.UI
             generateVisualContent += Draw;
         }
 
-        public void Set(int n)
+        /// <param name="now">지금 부르고 있는 사람. 그 칸은 흑백이 뒤집힌다.</param>
+        public void Set(int n, int now)
         {
-            if (n == _n) return;
+            if (n == _n && now == _now) return;
             _n = n;
+            _now = now;
             MarkDirtyRepaint();
         }
 
@@ -61,7 +114,20 @@ namespace Maengnori.UI
             for (int i = 0; i < Cols * Rows; i++)
             {
                 var p = new Pen(ctx, new Vector2((i % Cols + 0.5f) * w - s * 0.5f, (i / Cols + 0.5f) * h - s * 0.5f), s / 30f);
-                if (i < _n) Keepsakes.Draw(p, i, Palette.Mark);
+                if (i == _now)
+                {
+                    var d = ctx.painter2D;
+                    d.fillColor = Palette.Mark;
+                    d.BeginPath();
+                    d.MoveTo(new Vector2(i % Cols * w + 2, i / Cols * h + 2));
+                    d.LineTo(new Vector2((i % Cols + 1) * w - 2, i / Cols * h + 2));
+                    d.LineTo(new Vector2((i % Cols + 1) * w - 2, (i / Cols + 1) * h - 2));
+                    d.LineTo(new Vector2(i % Cols * w + 2, (i / Cols + 1) * h - 2));
+                    d.ClosePath();
+                    d.Fill();
+                    Keepsakes.Draw(p, i, Palette.Ground);
+                }
+                else if (i < _n) Keepsakes.Draw(p, i, Palette.Mark);
                 else if (i == _n) Keepsakes.Draw(p, i, Palette.MarkFaint);
             }
         }

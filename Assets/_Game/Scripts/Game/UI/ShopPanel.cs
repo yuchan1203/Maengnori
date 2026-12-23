@@ -22,63 +22,10 @@ namespace Maengnori.UI
         {
             public VisualElement Root, Done, Mile;
             public Label Count;
-            public Price Price;
+            public PriceCell Price;
             public Action Refresh;
             public float Bump, Fresh;
             public bool Open;
-        }
-
-        /// <summary>값 한 칸. 살 수 있으면 붉은 동그라미를 찍고, 모자라면 모인 만큼 아래 줄이 차오른다.</summary>
-        sealed class Price : VisualElement
-        {
-            readonly VisualElement _seal, _fill;
-            readonly Label _when, _n, _unit;
-
-            public Price(int seed)
-            {
-                AddToClassList("price");
-                pickingMode = PickingMode.Ignore;
-                Add(Ui.Box("price__top", _seal = new Seal(null, seed), _when = Ui.Text("", "price__when")));
-                Add(_n = Ui.Text("", "price__n"));
-                Add(_unit = Ui.Text("", "price__unit"));
-                Add(_fill = Ui.Box("price__fill"));
-            }
-
-            /// <param name="count">한 번에 사는 수. 하나면 적지 않는다.</param>
-            public void Set(double cost, double have, double rate, int count = 1)
-            {
-                bool can = have >= cost;
-                EnableInClassList("price--can", can);
-                _seal.Show(can);
-                _when.Set(can ? count > 1 ? "+" + count : "" : rate > 0 ? Num.Wait((cost - have) / rate) : "");
-                var (n, unit) = Cut(Num.Format(cost));
-                _n.Set(n);
-                _n.EnableInClassList("price__n--long", n.Length > 5);
-                _unit.Set(unit);
-                _unit.EnableInClassList("price__unit--long", unit.Length > 3);
-                _unit.Show(unit != "");
-                _fill.style.width = Length.Percent(can ? 0 : (float)(100 * have / Math.Max(1, cost)));
-            }
-
-            /// <summary>값 대신 말을 적는다.</summary>
-            public void Say(string word)
-            {
-                RemoveFromClassList("price--can");
-                _seal.Show(false);
-                _when.Set("");
-                _n.Set(word);
-                _n.RemoveFromClassList("price__n--long");
-                _unit.Show(false);
-                _fill.style.width = 0;
-            }
-
-            /// <summary>큰 수를 숫자와 단위로 가른다. 단위는 아랫줄에 적는다.</summary>
-            static (string, string) Cut(string s)
-            {
-                for (int i = 0; i < s.Length; i++)
-                    if (s[i] >= '가' || s[i] == '×' || s[i] == 'e') return (s.Substring(0, i), s.Substring(i));
-                return (s, "");
-            }
         }
 
         readonly GameUi _ui;
@@ -122,7 +69,7 @@ namespace Maengnori.UI
             _ui.Tip.Attach(have, Side.Left, t =>
             {
                 if (_host.Input.BrushOn) t.Name(Words.Echo).Say("가진 울림", Num.Live(G.Run.echo));
-                else t.Name("연꽃").Say("심은 연꽃", G.TotalLotus.ToString()).Say("심을 수 있는 자리", G.LotusCapacity.ToString());
+                else t.Name(Words.Lotus).Say("심은 연꽃", G.TotalLotus.ToString()).Say("심을 수 있는 자리", G.LotusCapacity.ToString());
             });
             string[] names = { "하나", "열", "모두" };
             for (int i = 0; i < 3; i++)
@@ -135,14 +82,14 @@ namespace Maengnori.UI
 
             _tones = new Jeonggan(2, Jeonggan.Even(Cols, Wide), new[] { 108f, 38, 62 });
             for (int t = 0; t < LakeParams.Tones; t++) LotusColumn(t);
-            _autoLotus = Auto(_tones, "저절로 심기", () => G.Perm.autoLotus = !G.Perm.autoLotus, Scene.AutoPlant);
+            _autoLotus = Auto(_tones, Words.AutoPlant, () => G.Perm.autoLotus = !G.Perm.autoLotus, Scene.AutoPlant);
             scroll.Add(_tones);
 
             // 값이 싼 차례가 아니라 배우는 차례로 놓는다
             _skill = new Jeonggan(3, Jeonggan.Even(Cols, Wide), new[] { 116f, 34, 62 });
             _done = Ui.Box("mastered").Rubbed(Rub.Small, 9);
             for (int i = 0; i < Content.Arts.Length; i++) ArtColumn(i);
-            _autoArts = Auto(_skill, "저절로 익히기", () => G.Perm.autoArts = !G.Perm.autoArts, Scene.AutoLearn);
+            _autoArts = Auto(_skill, Words.AutoLearn, () => G.Perm.autoArts = !G.Perm.autoArts, Scene.AutoLearn);
             scroll.Add(_skill);
             scroll.Add(_done);
 
@@ -210,7 +157,7 @@ namespace Maengnori.UI
             late.Add(late2);
             var it = _lotus[t] = new Item();
             var count = Ui.Box("count", it.Count = Ui.Text("", "count__n"), it.Mile = Ui.Box("count__mile"));
-            it.Root = _tones.Put(Ui.Box("tone", flower, name, late), count, it.Price = new Price(t));
+            it.Root = _tones.Put(Ui.Box("tone", flower, name, late), count, it.Price = new PriceCell(t));
             Buyable(it, "plant", () => G.BuyLotus(t, CountFor(t)),
                 () => G.ToneUnlocked(t) && G.TotalLotus < G.LotusCapacity && G.Run.echo >= G.LotusCostTotal(t, CountFor(t)));
             it.Refresh = () =>
@@ -268,7 +215,7 @@ namespace Maengnori.UI
         {
             var it = new Item();
             it.Root = table.Put(Ui.Box("skill", new Down(name.Length > 4 ? "skill__name skill__name--long" : "skill__name", name.Length > 4 ? 24 : 26, name)),
-                Ui.Box("count", it.Count = Ui.Text("", "count__n")), it.Price = new Price(seed));
+                Ui.Box("count", it.Count = Ui.Text("", "count__n")), it.Price = new PriceCell(seed));
             return it;
         }
 
@@ -294,8 +241,8 @@ namespace Maengnori.UI
             {
                 int l = G.Run.arts[i];
                 tip.Name(def.Name, l == 0 ? "" : G.ArtMaxed(i) ? "다 익혔다" : (def.Max < 900 ? l + " / " + def.Max : l.ToString()) + "단").Play(Scenes.Of(def.Id)).Note(Words.Of(def.Id));
-                if (l > 0) tip.Say("지금", def.Effect(l));
-                if (!G.ArtMaxed(i)) tip.Say(l > 0 ? "다음" : "익히면", def.Effect(l + 1));
+                if (l > 0) tip.Say(Words.Now, def.Effect(l));
+                if (!G.ArtMaxed(i)) tip.Say(l > 0 ? Words.Then : "익히면", def.Effect(l + 1));
             }
             _ui.Tip.Attach(it.Root, Side.Left, Fill);
             _ui.Tip.Attach(it.Done, Side.Left, Fill);
@@ -324,8 +271,8 @@ namespace Maengnori.UI
             var def = Content.Instruments[i];
             int l = g.Run.instruments[i];
             tip.Name(def.Name, l > 0 ? l + "단" : "").Play(Scenes.Of(def.Id)).Note(Words.Of(def.Id));
-            if (l > 0) tip.Say("지금 모든 울림", Num.Mult(Math.Pow(g.InstrumentStep, l)));
-            tip.Say(l > 0 ? "다음 단" : "익히면 모든 울림", Num.Mult(Math.Pow(g.InstrumentStep, l + 1)));
+            if (l > 0) tip.Say(Words.Now + " " + Words.AllEcho, Num.Mult(Math.Pow(g.InstrumentStep, l)));
+            tip.Say(l > 0 ? Words.Then + " 단" : "익히면 " + Words.AllEcho, Num.Mult(Math.Pow(g.InstrumentStep, l + 1)));
         }
 
         // ─── 새로 고침 ────────────────────────────────────────────────
@@ -333,7 +280,7 @@ namespace Maengnori.UI
         static void Mark(VisualElement auto, bool on)
         {
             auto[1].EnableInClassList("cell--on", on);
-            ((Label)auto[1][0]).Set(on ? "켬" : "끔");
+            ((Label)auto[1][0]).Set(on ? Words.On : Words.Off);
         }
 
         static int Shown(Item[] items)

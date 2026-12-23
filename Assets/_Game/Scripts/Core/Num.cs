@@ -81,6 +81,13 @@ namespace Maengnori.Core
             return s >= 3600 ? $"{s / 3600}:{s % 3600 / 60:00}:{s % 60:00}" : $"{s / 60}:{s % 60:00}";
         }
 
+        /// <summary>지나온 시간을 말로 적는다. 분보다 잘게 세지 않는다.</summary>
+        public static string Span(double seconds)
+        {
+            long m = double.IsNaN(seconds) || seconds < 60 ? 0 : (long)(Math.Min(seconds, 3.6e9) / 60);
+            return m < 60 ? Math.Max(1, m) + "분" : m % 60 == 0 ? m / 60 + "시간" : m / 60 + "시간 " + m % 60 + "분";
+        }
+
         /// <summary>기다릴 시간. 한 시간을 넘기는 기다림은 재어 봐야 뜻이 없으므로 세지 않는다. 다 되기 전에 0이 뜨지 않게 올려 적는다.</summary>
         public static string Wait(double seconds) => seconds > 3600 ? "" : Time(Math.Ceiling(seconds));
     }
