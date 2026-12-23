@@ -922,9 +922,7 @@ namespace Maengnori.Core
             {
                 double fill = (Sim.OverlapsThisTick + Sim.GhostRingsThisTick * 6.0) / (Math.Max(12, Sim.Count) * 42.0);
                 fill *= 1 + 0.3 * StarLevel(StarId.Sil);
-                double was = Run.pulse;
-                Run.pulse = Math.Min(3, Run.pulse + fill);
-                if (was < 1 && Run.pulse >= 1) Events.Push(GameEventKind.FeverReady);
+                FillPulse(fill);
             }
 
             // 목표물

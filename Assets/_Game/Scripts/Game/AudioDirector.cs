@@ -39,7 +39,7 @@ namespace Maengnori
         readonly Loop _pad = new Loop(), _air = new Loop();
         AudioSource _fever, _rain, _charge, _dawn;
         AudioLowPassFilter _water;
-        float _duck = 1, _noteLevel = 1, _musicFade = 1;
+        float _duck = 1, _noteLevel = 1, _musicFade = 1, _readyAt;
         bool _risePending, _ended;
 
         Game G => _host.Game;
@@ -140,6 +140,13 @@ namespace Maengnori
                     break;
                 case GameEventKind.StoneBroken: Fx(_bank.stoneBreak, 1); _duck = 0.15f; break;
                 case GameEventKind.StoneRises: _risePending = true; break;
+                case GameEventKind.FeverReady:
+                    // 조금 어긋난 두 소리를 겹쳐 진짜 맥놀이가 들리게 한다
+                    if (Time.unscaledTime < _readyAt || _bank.ghost == null || _bank.ghost.Length == 0) break;
+                    _readyAt = Time.unscaledTime + 10;
+                    Fx(_bank.ghost[0], 0.42f, 1);
+                    Fx(_bank.ghost[0], 0.42f, 1.011f);
+                    break;
                 case GameEventKind.FeverStart: Fx(_bank.feverStart, 0.95f); _duck = 0.5f; break;
                 case GameEventKind.WindGust: Fx(_bank.windBell, 0.26f, Random.Range(0.96f, 1.05f), 1.6f, Pan(e.X)); break;
                 case GameEventKind.RainStart: Fx(_bank.cloudGong, e.Index == 1 ? 0.75f : 0.35f, 1, 1); break;

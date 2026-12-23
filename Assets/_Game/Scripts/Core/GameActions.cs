@@ -73,6 +73,13 @@ namespace Maengnori.Core
 
         public bool CanRelease => PulseUnlocked && Run.feverLeft <= 0 && Run.pulse >= 1;
 
+        void FillPulse(double fill)
+        {
+            bool had = Run.pulse >= 1;
+            Run.pulse = Math.Min(3, Run.pulse + fill);
+            if (!had && Run.pulse >= 1) Events.Push(GameEventKind.FeverReady);
+        }
+
         public double FeverMultAt(double pulse)
         {
             double m = 3 + 0.5 * 3 * StarLevel(StarId.Jeong);
@@ -407,6 +414,7 @@ namespace Maengnori.Core
                 Events.Push(GameEventKind.TargetSpawned, x * LakeRadius, y * LakeRadius, index: kind);
                 return true;
             }
+            return false;
         }
 
         static bool Near(float ax, float ay, float bx, float by, float d)
@@ -532,7 +540,7 @@ namespace Maengnori.Core
                     break;
                 case VisitorKind.Pulse:
                     value = 0.6;
-                    Run.pulse = Math.Min(3, Run.pulse + 0.6);
+                    FillPulse(0.6);
                     break;
                 case VisitorKind.Tailwind:
                     value = 20;

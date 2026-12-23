@@ -12,8 +12,8 @@ namespace Maengnori.UI
         readonly GameHost _host;
         Game G => _host.Game;
 
-        Label _echo, _rate, _season, _title, _stoneName, _stonePct, _hint, _pulseText, _bellCost, _bellTitle;
-        VisualElement _dialBox, _stone, _pulse, _core, _instr, _finale, _bell, _bellFill, _tools;
+        Label _echo, _rate, _season, _title, _stoneName, _stonePct, _hint, _pulseText, _pulseKey, _bellCost, _bellTitle;
+        VisualElement _echoBox, _chips, _dialBox, _stone, _pulse, _core, _instr, _finale, _bell, _bellFill, _tools;
         StoneBar _bar;
         BellTicks _ticks;
         PulseBar _wave;
@@ -21,7 +21,7 @@ namespace Maengnori.UI
         readonly Chip _chain = new Chip("연쇄"), _fever = new Chip("맥놀이"), _wind = new Chip("순풍"), _koan = new Chip("화두"), _breath = new Chip("숨");
         readonly VisualElement[] _slots = new VisualElement[4];
         VisualElement _toolBrush, _toolSky, _toolStill, _toolFeat;
-        float _heat, _slow, _stoneFlash;
+        float _heat, _slow, _stoneFlash, _pulseFlash;
         int _streak;
         float _streakAge = 99;
 
@@ -130,7 +130,7 @@ namespace Maengnori.UI
         {
             _wave = new PulseBar();
             _wave.AddToClassList("pulse__bar");
-            _core = Ui.Box("pulse__core", _pulseText = Ui.Text("", "pulse__text"), _wave);
+            _core = Ui.Box("pulse__core", Ui.Box("pulse__line", _pulseKey = Ui.Text("스페이스", "pulse__key"), _pulseText = Ui.Text("", "pulse__text")), _wave);
             _core.Press(() => { if (!G.ReleasePulse()) UiSound.Deny(); });
             _ui.Tip.Attach(_core, Side.Above, t =>
             {
@@ -200,6 +200,7 @@ namespace Maengnori.UI
             switch (e.Kind)
             {
                 case GameEventKind.StoneHit: _stoneFlash = 0.12f; break;
+                case GameEventKind.FeverReady: _pulseFlash = 0.6f; break;
             }
         }
 
@@ -229,7 +230,12 @@ namespace Maengnori.UI
             if (g.PulseUnlocked)
             {
                 _wave.Set((float)g.Run.pulse, fever ? g.Run.feverLeft / g.FeverSeconds : 0, _host.ViewTime);
-                _core.EnableInClassList("pulse__core--ready", fever || g.CanRelease);
+                _core.EnableInClassList("pulse__core--ready", g.CanRelease);
+                _core.EnableInClassList("pulse__core--fever", fever);
+                // 맥놀이가 아직 손에 익지 않았으면 숨 쉬듯 밝아져 누를 때임을 알린다
+                _pulseFlash -= dt;
+                bool call = g.CanRelease && g.Stats.fevers < 3 && Mathf.Repeat(_host.ViewTime, 1.8f) < 0.9f;
+                _core.EnableInClassList("pulse__core--call", _pulseFlash > 0 || call);
             }
             _dialBox.Show(g.Stage >= 2);
             if (g.Stage >= 2) _dial.Set(g, _host.ViewTime, _heat, _streak);
@@ -277,6 +283,8 @@ namespace Maengnori.UI
             }
 
             if (g.PulseUnlocked)
+            {
+                _pulseKey.Show(g.CanRelease);
                 _pulseText.Set(fever ? "맥놀이가 일어났다"
                     : g.CanRelease ? "스페이스 — 맥놀이 " + Num.Mult(g.FeverMultAt(g.Run.pulse))
                     : "맥 " + Num.Percent(g.Run.pulse));
