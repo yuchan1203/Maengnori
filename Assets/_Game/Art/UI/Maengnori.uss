@@ -134,7 +134,7 @@ Label { margin: 0; padding: 0; }
 .seg { flex-direction: row; border-width: 1px; border-color: var(--line); border-radius: 6px; }
 .seg__b { padding: 4px 11px; font-size: 14px; color: var(--paper-soft); transition-property: background-color; transition-duration: 0.12s; -unity-text-align: middle-center; }
 .seg__b:hover { background-color: rgba(241, 232, 214, 0.08); }
-.seg__b--on { background-color: rgba(242, 184, 75, 0.20); color: var(--gold); }
+.seg__b--on { background-color: rgba(242, 184, 75, 0.24); color: rgb(255, 232, 186); }
 .shop__scroll { flex-grow: 1; }
 .shop__scroll > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding: 0 12px 16px 16px; }
 .more { position: absolute; left: 7px; right: 10px; bottom: 0; height: 92px; opacity: 0; transition-property: opacity; transition-duration: 0.25s; }
@@ -248,7 +248,8 @@ Label { margin: 0; padding: 0; }
 .day .epitaph__text { color: rgb(46, 22, 18); text-shadow: 0 0 12px rgba(255, 238, 210, 0.9); }
 .day .logo__a { color: rgb(46, 22, 18); text-shadow: 0 0 40px rgba(255, 226, 180, 0.8); }
 .day .logo__b, .day .title__v { color: rgb(66, 34, 26); text-shadow: 0 0 12px rgba(255, 238, 210, 0.95); }
-.skip { position: absolute; right: 44px; bottom: 34px; transition-property: opacity; transition-duration: 0.6s; }
+.skip > .wash { left: -70px; right: -70px; top: -46px; bottom: -46px; }
+.skip { position: absolute; right: 48px; bottom: 38px; transition-property: opacity; transition-duration: 0.6s; }
 
 /* ─── 이름과 타이틀 ─── */
 .logo__a { -unity-font-definition: var(--f-brush); }

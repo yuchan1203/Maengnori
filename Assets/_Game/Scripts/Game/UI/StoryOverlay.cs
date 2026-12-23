@@ -12,8 +12,9 @@ namespace Maengnori.UI
         readonly Worth _worth;
         readonly Scroll _scroll;
         readonly KeepsakeIcon _keep;
-        readonly InkWash _wash;
-        float _veilNow, _veilTo, _veilSpeed = 1;
+        readonly InkWash _wash, _skipWash;
+        float _veilNow, _veilTo, _veilSpeed = 1, _sway;
+        bool _skippable;
 
         public StoryOverlay()
         {
@@ -23,7 +24,7 @@ namespace Maengnori.UI
             Add(_big = Ui.Box("big", _bigSign = new SignIcon(Sign.Night, 120), _bigA = Ui.Text("", "big__a"), _bigRow = Ui.Box("big__row")));
             Add(_words = Ui.Box("epitaph", _scroll = new Scroll(), Ui.Box("epitaph__say", _wash = new InkWash(NightInk), _keep = new KeepsakeIcon(54),
                 _line = Ui.Text("", "epitaph__text"), _worth = new Worth(Sign.Echo, "epitaph__sub", 24).Of(Palette.Gold))));
-            Add(_skip = Ui.Box("skip", _skipSign = new SignIcon(Sign.Next, 26)));
+            Add(_skip = Ui.Box("skip", _skipWash = new InkWash(NightInk), _skipSign = new SignIcon(Sign.Next, 38)));
             _line.style.opacity = _worth.style.opacity = _big.style.opacity = _wash.style.opacity = _keep.style.opacity = 0;
             _skip.style.opacity = 0;
             _keep.Show(false);
@@ -32,14 +33,13 @@ namespace Maengnori.UI
 
         internal static readonly Color NightInk = Ink.A(Palette.Shade, 0.90f), DayWash = Ink.A(Palette.DayPaper, 0.84f);
 
-
         /// <summary>상점이 열려 있으면 그만큼 비켜 호수 가운데에 글을 놓는다.</summary>
         public void Beside(float panel) => _words.style.right = panel;
 
         /// <summary>해가 뜨면 글씨를 종이 위의 먹빛으로 바꾼다.</summary>
         public void Day(bool on)
         {
-            _wash.Tint = on ? DayWash : NightInk;
+            _wash.Tint = _skipWash.Tint = on ? DayWash : NightInk;
             _skipSign.Tint = on ? Palette.DayInk : Palette.Paper;
             EnableInClassList("day", on);
         }
@@ -109,7 +109,11 @@ namespace Maengnori.UI
             _veilSpeed = Mathf.Abs(to - _veilNow) / Mathf.Max(0.01f, seconds);
         }
 
-        public void Skippable(bool on) => _skip.style.opacity = on ? 0.8f : 0;
+        public void Skippable(bool on)
+        {
+            _skippable = on;
+            _skip.style.opacity = on ? 1 : 0;
+        }
 
         public void Clear_()
         {
@@ -126,6 +130,10 @@ namespace Maengnori.UI
             _veilNow = Mathf.MoveTowards(_veilNow, _veilTo, _veilSpeed * dt);
             _veil.style.opacity = _veilNow;
             _scroll.Tick(dt);
+            if (!_skippable) return;
+            // 넘기는 쪽으로 천천히 오간다
+            _sway += dt;
+            _skipSign.style.translate = new Translate(Mathf.Sin(_sway * 3) * 5, 0);
         }
     }
 
