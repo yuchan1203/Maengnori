@@ -226,7 +226,7 @@ Label { margin: 0; padding: 0; }
 
 /* ─── 이야기 ─── */
 .epitaph { position: absolute; left: 0; right: 0; bottom: 15%; align-items: center; }
-.epitaph--bell { bottom: 21%; }
+.epitaph--bell { bottom: 226px; }
 .epitaph__say { align-items: center; }
 .epitaph__say > .wash { left: -210px; right: -210px; }
 .epitaph--scroll .wash { left: -130px; right: -130px; top: -56px; bottom: -60px; }

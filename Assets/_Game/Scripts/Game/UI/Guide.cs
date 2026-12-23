@@ -188,9 +188,9 @@ namespace Maengnori.UI
             // 맥이 찼다. 맥놀이를 일으킨다
             new Step { Now = true, When = g => g.CanRelease, Done = g => g.Stats.fevers > 0, Aim = (h, ui) => On(h, ui.Hud.PulseCore, false) },
             // 길게 눌러 모았다가 놓는다
-            new Step { When = g => g.HeavyUnlocked, Done = g => g.Stats.heavies > 0, Aim = (h, ui) => Lake(h, ui, Move.Hold, Near(ui, 0, -0.45f)) },
+            new Step { When = g => g.HeavyUnlocked && g.CanTap, Done = g => g.Stats.heavies > 0, Aim = (h, ui) => Lake(h, ui, Move.Hold, Near(ui, 0, -0.45f)) },
             // 지나가는 손님을 물결로 맞이한다
-            new Step { Now = true, When = g => g.Visitor.Active, Done = g => g.Stats.visitors > 0, Aim = (h, ui) => Lake(h, ui, Move.Tap, new Vector2(ui.Host.Game.Visitor.X, ui.Host.Game.Visitor.Y)) },
+            new Step { Now = true, When = g => g.Visitor.Active && g.CanTap, Done = g => g.Stats.visitors > 0, Aim = (h, ui) => Lake(h, ui, Move.Tap, new Vector2(ui.Host.Game.Visitor.X, ui.Host.Game.Visitor.Y)) },
             // 고요에 든다
             new Step { When = g => g.StillUnlocked, Done = g => g.Perm.nights > 0, Aim = (h, ui) => On(h, ui.Hud.ToolStill, false) },
             // 별자리를 켠다

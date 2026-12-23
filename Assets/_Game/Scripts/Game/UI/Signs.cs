@@ -363,7 +363,7 @@ namespace Maengnori.UI
                     p.Dot(c, 15, 15, 3.0f);
                     break;
                 case Sign.Hand:
-                    p.Hand(9.6f, 2.8f, 0.46f, 0.6f);
+                    p.At(0, 0, 1, c.a).Hand(9.6f, 2.8f, 0.46f, 0.6f);
                     break;
 
                 // ─── 단추 ───

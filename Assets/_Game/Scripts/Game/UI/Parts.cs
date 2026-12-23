@@ -129,7 +129,7 @@ namespace Maengnori.UI
             if (_enter)
             {
                 p.Poly(Palette.Gold, 1.8f, 7, -4.5f, 7, 2, -6, 2);
-                p.Tip(Palette.Gold, -8, 2, 3.6f, -90);
+                p.Tip(Palette.Gold, -8, 2, 3.6f, 180);
             }
             else p.Poly(Palette.Gold, 1.8f, -w * 0.28f, -2, -w * 0.28f, 3, w * 0.28f, 3, w * 0.28f, -2);
         }

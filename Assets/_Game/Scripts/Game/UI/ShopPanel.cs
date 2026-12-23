@@ -174,6 +174,10 @@ namespace Maengnori.UI
                 {
                     need.Set(G, def.Stage);
                     it.Ring.Set(-1, Palette.Gold);
+                    // 처음부터 다시 하면 앞 판에서 살 수 있던 빛이 남아 있다
+                    it.Root.EnableInClassList("item--can", false);
+                    it.Root.EnableInClassList("item--full", false);
+                    it.Fill.style.width = 0;
                     return;
                 }
                 int n = CountFor(t), have = G.Run.lotus[t];
