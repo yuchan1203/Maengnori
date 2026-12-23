@@ -29,7 +29,7 @@ namespace Maengnori.UI
         public EndingCard Ending { get; private set; }
 
         PanelSettings _panel;
-        Label _notice;
+        Label _notice, _noticeSub;
         VisualElement _noticeBox;
         SheetScreen _open;
         bool _cinema;
@@ -68,7 +68,8 @@ namespace Maengnori.UI
             Root.Add(Shop = new ShopPanel(this));
             var under = new InkWash(Ink.A(Palette.Shade, 0.80f));
             under.AddToClassList("notice__wash");
-            Root.Add(_noticeBox = Ui.Box("notice", under, _notice = Ui.Text("", "notice__text")));
+            Root.Add(_noticeBox = Ui.Box("notice", under, _notice = Ui.Text("", "notice__text"), _noticeSub = Ui.Text("여운꽃은 밤이 바뀌어도 그 자리에서 함께 울린다. 길 가까이에 두면 상생을 이어 준다.", "notice__sub"),
+                Ui.Button("그만두기 (Esc)", "minibtn notice__btn", () => { UiSound.Click(); Host.Input.CancelStill(); })));
             Root.Add(Story = new StoryOverlay());
             Root.Add(Title = new TitleScreen(this));
             Root.Add(Still = new StillScreen(this));
@@ -320,8 +321,11 @@ namespace Maengnori.UI
 
             _noticeBox.Show(still);
             if (still)
-                _notice.Set(G.AfterglowGain >= 1 ? "여운꽃이 필 자리를 길게 누른다  <color=#B9BECB>Esc로 그만둔다</color>"
-                    : "물을 길게 누르면 여운 없이 새 밤이 열린다  <color=#B9BECB>Esc로 그만둔다</color>");
+            {
+                bool bloom = G.AfterglowGain >= 1;
+                _notice.Set(bloom ? "여운꽃이 필 자리를 길게 누른다" : "물을 길게 누르면 여운 없이 새 밤이 열린다");
+                _noticeSub.Show(bloom);
+            }
 
             BrushBar.Show(brush && !_cinema);
             Toasts.EnableInClassList("toasts--high", brush);

@@ -328,9 +328,11 @@ Label { margin: 0; padding: 0; }
 
 /* ─── 덧붙임 ─── */
 .skip { position: absolute; right: 44px; bottom: 34px; font-size: 15px; color: var(--paper-faint); transition-property: opacity; transition-duration: 0.6s; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
-.notice { position: absolute; left: 0; right: 0; bottom: 84px; align-items: center; }
+.notice { position: absolute; left: 0; right: 0; bottom: 48px; align-items: center; }
 .notice__wash { left: 50%; width: 1000px; margin-left: -500px; right: auto; top: -52px; bottom: -52px; }
 .notice__text { font-size: 24px; -unity-font-definition: var(--f-serif); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95); }
+.notice__sub { font-size: 16px; color: var(--paper-soft); margin-top: 6px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95); }
+.notice__btn { margin: 14px 0 0 0; background-color: rgba(9, 12, 19, 0.88); }
 .auto { font-size: 13px; color: var(--paper-faint); margin-left: 10px; padding: 2px 9px; border-width: 1px; border-color: var(--line); border-radius: 9px; }
 .auto:hover { border-color: var(--paper-soft); }
 .auto--on { color: var(--gold); border-color: rgba(242, 184, 75, 0.5); }
