@@ -20,7 +20,7 @@ namespace Maengnori
 
         GameHost _host;
         Mesh _quad;
-        MaterialPropertyBlock _air;
+        MaterialPropertyBlock _air, _rainAir;
         int _from, _to;
         float _blend = 1;
         float _flash, _fever, _rain, _moonHigh;
@@ -46,6 +46,7 @@ namespace Maengnori
             _host = host;
             _quad = MeshKit.Quad();
             _air = new MaterialPropertyBlock();
+            _rainAir = new MaterialPropertyBlock();
             // 계절마다 색을 바꾸므로, 재질 자산이 더러워지지 않게 사본을 쓴다
             _sky = new Material(host.Art.sky);
             _m0 = new Material(host.Art.mountainNear);
@@ -170,17 +171,16 @@ namespace Maengnori
         {
             var look = Look;
             float amount = _host.Quality == 0 ? 0.45f : 1;
-            DrawAir((int)look.Air, look.AirPower * (1 - Dawn), look.Wind, look.AirSize, Mathf.RoundToInt(look.AirCount * amount), look.AirA, look.AirB);
+            DrawAir(_air, (int)look.Air, look.AirPower * (1 - Dawn), look.Wind, look.AirSize, Mathf.RoundToInt(look.AirCount * amount), look.AirA, look.AirB);
             // 운판이 부른 비는 어느 계절에나 내린다
             if (_rain > 0.01f && look.Air != AirKind.Rain)
-                DrawAir((int)AirKind.Rain, _rain * 0.6f, 0.6f, 0.12f, Mathf.RoundToInt(420 * amount), Palette.Lin(0x9FC0E6), Palette.Lin(0xC8DCF4));
+                DrawAir(_rainAir, (int)AirKind.Rain, _rain * 0.6f, 0.6f, 0.12f, Mathf.RoundToInt(420 * amount), Palette.Lin(0x9FC0E6), Palette.Lin(0xC8DCF4));
         }
 
-        void DrawAir(int kind, float power, float wind, float size, int count, Color a, Color b)
+        void DrawAir(MaterialPropertyBlock block, int kind, float power, float wind, float size, int count, Color a, Color b)
         {
             if (power <= 0.01f || count <= 0) return;
             float w = _host.ShownLakeRadius * 2 + 16;
-            var block = new MaterialPropertyBlock();
             block.SetVector(IdAir, new Vector4(kind, power, wind, size));
             block.SetVector(IdAirBox, new Vector4(w, kind == 0 ? 4.5f : 13f, w, 0));
             block.SetVector(IdAirA, a);
