@@ -277,7 +277,7 @@ namespace Maengnori.UI
                     if (!G.Perm.finished) Pop(0, 0, "여운 +" + Num.Format(e.Value), Palette.Tones[5], 30, 2.4f);
                     break;
                 case GameEventKind.TargetSpawned:
-                    Toasts.Push(e.Index == 0 ? "얼음꽃이 피었다" : "새싹이 돋았다", e.Index == 0 ? "겹물결이 닿으면 녹는다. 다 녹으면 오늘 밤 여운꽃이 된다." : "상생으로 울린 물결을 먹고 자란다. 다 자라면 오늘 밤 여운꽃이 된다.", Palette.Tones[e.Index == 0 ? 2 : 3]);
+                    Toasts.Push(e.Index == 0 ? "얼음꽃이 피었다" : "새싹이 돋았다", e.Index == 0 ? "겹물결과 두드림에 녹아 오늘 밤의 여운꽃이 된다." : "상생과 두드림에 자라 오늘 밤의 여운꽃이 된다.", Palette.Tones[e.Index == 0 ? 2 : 3]);
                     break;
                 case GameEventKind.TargetDone:
                     Pop(e.X, e.Y, e.Index == 0 ? "녹았다" : "피었다", Palette.Tones[5], 28, 1.9f);

@@ -149,6 +149,8 @@ namespace Maengnori
                 case GameEventKind.SilenceWave: Fx(_bank.silence, 0.5f, 1, 2, Pan(e.X)); break;
                 case GameEventKind.StarBought: Fx(_bank.starLit, 0.8f, Random.Range(0.98f, 1.03f), 0.06f); break;
                 case GameEventKind.VisitorCaught: Fx(_bank.visitorCatch, 0.85f, 1, 0, Pan(e.X)); break;
+                // 다 차 갈수록 높아진다
+                case GameEventKind.TargetProgress: Fx(_bank.starLit, 0.28f, 0.9f + 0.6f * Mathf.Clamp01((float)e.Value), 0.05f, Pan(e.X)); break;
                 case GameEventKind.TargetDone: Fx(_bank.targetDone, 0.9f, 1, 0, Pan(e.X)); break;
                 case GameEventKind.Achievement: Fx(_bank.achievement, 0.5f, 1, 1.2f); break;
                 case GameEventKind.ToneUnlocked:

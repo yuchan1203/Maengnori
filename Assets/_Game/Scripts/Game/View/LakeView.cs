@@ -181,6 +181,11 @@ namespace Maengnori
                     Burst(new Vector3(e.X, 0.4f, e.Y), 150, 4.2f, Palette.Lin(0xFFC765) * 2.4f, 0.20f, 1.8f);
                     Flash(new Vector3(e.X, 0.6f, e.Y), 5.5f, Palette.Lin(0xFFD98A) * 2.6f, 0.8f);
                     break;
+                case GameEventKind.TargetProgress:
+                    var touched = Palette.Lin(e.Index == 0 ? Palette.Frost : Palette.Sprout);
+                    AddRing(new Vector2(e.X, e.Y), 0.3f, 1.2f, 0.5f, 0.08f, 0.6f, touched);
+                    Burst(new Vector3(e.X, 0.35f, e.Y), 9, 1.4f, touched * 1.8f, 0.09f, 0.7f);
+                    break;
                 case GameEventKind.TargetDone:
                     Burst(new Vector3(e.X, 0.3f, e.Y), 60, 2.4f, Palette.Lin(0xCFE0FF) * 2f, 0.15f, 1.3f);
                     Flash(new Vector3(e.X, 0.4f, e.Y), 2.6f, Palette.Lin(0xCFE0FF) * 1.8f, 0.6f);

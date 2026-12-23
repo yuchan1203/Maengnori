@@ -430,6 +430,50 @@ namespace Maengnori.Tests
             }
         }
 
+        /// <summary>겨울 호수에 얼음꽃이 하나 필 때까지 돌린다.</summary>
+        static Game WithTarget()
+        {
+            var g = new Game(At(2, 1, 150));
+            for (int i = 0; i < 90 && g.Run.targets.Count == 0; i++) Run(g, 1);
+            Assert.AreEqual(1, g.Run.targets.Count);
+            Drain(g);
+            return g;
+        }
+
+        [Test]
+        public void 얼음꽃은_저절로는_천천히_녹는다()
+        {
+            var g = WithTarget();
+            var first = g.Run.targets[0];
+            Run(g, 40);
+            Assert.IsTrue(g.Run.targets.Contains(first), "연꽃이 많아도 40초 안에는 저절로 끝나지 않는다");
+            Run(g, 80);
+            Assert.IsFalse(g.Run.targets.Contains(first), "가만히 두어도 언젠가는 녹는다");
+        }
+
+        [Test]
+        public void 얼음꽃_곁을_두드리면_빨리_녹아_여운꽃이_된다()
+        {
+            var g = WithTarget();
+            var t = g.Run.targets[0];
+            int had = g.Run.specials.Count;
+            for (int i = 0; i < 24; i++)
+            {
+                Assert.IsTrue(g.Tap(t.x * g.LakeRadius, t.y * g.LakeRadius));
+                Run(g, 0.5);
+            }
+            Assert.IsFalse(g.Run.targets.Contains(t), "1초에 두 번씩 열두 초면 넉넉하다");
+            Assert.AreEqual(had + 1, g.Run.specials.Count);
+        }
+
+        [Test]
+        public void 멀리서_두드리면_얼음꽃에_닿지_않는다()
+        {
+            var g = WithTarget();
+            Assert.IsTrue(g.Tap(-g.Run.targets[0].x * g.LakeRadius, -g.Run.targets[0].y * g.LakeRadius));
+            foreach (var e in Drain(g)) Assert.AreNotEqual(GameEventKind.TargetProgress, e.Kind);
+        }
+
         [Test]
         public void 큰_수는_만_단위로_끊어_적는다()
         {

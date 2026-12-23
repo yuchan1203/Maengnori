@@ -235,12 +235,12 @@ namespace Maengnori.UI
         const int Max = 6;
         const float Stem = 30, R = 10.5f, NameSeconds = 7;
 
-        struct Mark { public Vector2 At; public float Fill, Alpha; public Color C; public int Shape; }
+        struct Mark { public Vector2 At; public float Fill, Alpha, Size; public Color C; public int Shape; }
 
         readonly Mark[] _marks = new Mark[Max];
         readonly Label[] _names = new Label[Max];
         readonly object[] _who = new object[Max];
-        readonly float[] _age = new float[Max];
+        readonly float[] _age = new float[Max], _was = new float[Max], _kick = new float[Max];
         int _n, _drawn;
         float _t;
 
@@ -262,7 +262,7 @@ namespace Maengnori.UI
             {
                 var t = g.Run.targets[i];
                 var c = t.kind == 0 ? Palette.Frost : Palette.Sprout;
-                Put(dt, t, new Vector3(t.x * g.LakeRadius, 0.75f, t.y * g.LakeRadius), t.got / (float)Mathf.Max(1, t.need), 1, c, t.kind, t.kind == 0 ? "얼음꽃" : "새싹", cam, right);
+                Put(dt, t, new Vector3(t.x * g.LakeRadius, 0.75f, t.y * g.LakeRadius), t.got / Mathf.Max(1, t.need), 1, c, t.kind, t.kind == 0 ? "얼음꽃" : "새싹", cam, right);
             }
             if (g.Visitor.Active)
             {
@@ -286,9 +286,12 @@ namespace Maengnori.UI
             var p = RuntimePanelUtils.CameraTransformWorldToPanel(panel, at, cam);
             if (p.x < 0 || p.y < 60 || p.x > right - 24 || p.y > resolvedStyle.height) return;
             int i = _n++;
-            if (!ReferenceEquals(_who[i], who)) { _who[i] = who; _age[i] = 0; }
+            if (!ReferenceEquals(_who[i], who)) { _who[i] = who; _age[i] = 0; _was[i] = fill; _kick[i] = 0; }
             _age[i] += dt;
-            _marks[i] = new Mark { At = p, Fill = Mathf.Clamp01(fill), Alpha = alpha * Mathf.Clamp01(_age[i] * 3), C = c, Shape = shape };
+            // 두드려 크게 찬 순간에는 표식이 한 번 튄다
+            _kick[i] = fill > _was[i] + 0.02f ? 1 : Mathf.Max(0, _kick[i] - dt * 5);
+            _was[i] = fill;
+            _marks[i] = new Mark { At = p, Fill = Mathf.Clamp01(fill), Alpha = alpha * Mathf.Clamp01(_age[i] * 3), Size = 1 + 0.28f * _kick[i], C = c, Shape = shape };
             _names[i].Set(name);
             _names[i].style.left = p.x + R + 7;
             _names[i].style.top = p.y - Stem - R - 10;
@@ -311,19 +314,19 @@ namespace Maengnori.UI
                 p.Stroke();
                 p.fillColor = Ink.A(Palette.Shade, 0.80f * m.Alpha);
                 p.BeginPath();
-                p.Arc(c, R + 2, 0, 360);
+                p.Arc(c, (R + 2) * m.Size, 0, 360);
                 p.Fill();
                 p.lineWidth = 1.2f;
                 p.strokeColor = Ink.A(m.C, 0.35f * m.Alpha);
                 p.BeginPath();
-                p.Arc(c, R, 0, 360);
+                p.Arc(c, R * m.Size, 0, 360);
                 p.Stroke();
                 if (m.Fill > 0.01f)
                 {
                     p.lineWidth = 2.6f;
                     p.strokeColor = Ink.A(m.C, m.Alpha);
                     p.BeginPath();
-                    p.Arc(c, R, -90, -90 + 360 * m.Fill);
+                    p.Arc(c, R * m.Size, -90, -90 + 360 * m.Fill);
                     p.Stroke();
                 }
                 p.lineWidth = 1.5f;

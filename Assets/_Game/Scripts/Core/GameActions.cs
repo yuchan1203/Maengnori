@@ -35,6 +35,7 @@ namespace Maengnori.Core
             }
             else Sim.EmitAt(x, y, TapRadius, TapSpeed, RippleKind.Tap, pay, (float)TapMult);
             HitVisitor(x, y, TapRadius);
+            TouchTargets(x, y, TapRadius, TargetTap);
             Events.Push(GameEventKind.Tap, x, y, near >= 0 ? 1 : 0);
             return true;
         }
@@ -63,6 +64,7 @@ namespace Maengnori.Core
             _moonY = y;
             _moonPull = 14;
             HitVisitor(x, y, radius);
+            TouchTargets(x, y, radius, TargetHeavy * (1 + charge));
             Events.Push(GameEventKind.Heavy, x, y, charge);
             return true;
         }
@@ -398,7 +400,7 @@ namespace Maengnori.Core
                 Run.targets.Add(new SeasonTargetState
                 {
                     x = x, y = y, kind = kind,
-                    need = kind == 0 ? 60 + 60 * Run.targetsSpawned : 80 + 60 * Run.targetsSpawned
+                    need = 100
                 });
                 _layoutDirty = true;
                 Events.Push(GameEventKind.TargetSpawned, x * LakeRadius, y * LakeRadius, index: kind);
@@ -412,17 +414,37 @@ namespace Maengnori.Core
             return dx * dx + dy * dy < d * d;
         }
 
-        void CollectSeasonTargets()
+        // 연꽃이 아무리 많아도 저절로는 이보다 빨리 끝나지 않는다. 나머지는 곁을 두드리는 손의 몫이다
+        const float TargetSeconds = 45, TargetHit = 0.004f, TargetTap = 0.04f, TargetHeavy = 0.16f;
+
+        /// <summary>곁을 두드리면 얼음꽃은 더 빨리 녹고 새싹은 더 빨리 자란다.</summary>
+        void TouchTargets(float x, float y, float radius, float share)
+        {
+            foreach (var s in Run.targets)
+            {
+                float dx = s.x * LakeRadius - x, dy = s.y * LakeRadius - y, r = radius + 0.4f;
+                if (dx * dx + dy * dy > r * r) continue;
+                s.got += s.need * share;
+                Events.Push(GameEventKind.TargetProgress, s.x * LakeRadius, s.y * LakeRadius, s.got / s.need, s.kind);
+            }
+        }
+
+        void CollectSeasonTargets(float dt)
         {
             bool done = false;
             for (int i = Run.targets.Count - 1; i >= 0; i--)
             {
                 ref var t = ref Sim.Targets[i + 1];
-                if (!t.Active || t.Hits == 0) continue;
                 var s = Run.targets[i];
-                s.got += t.GoodHits;
-                t.Hits = t.GoodHits = 0;
-                t.Damage = 0;
+                s.room = Math.Min(s.room + s.need * dt / TargetSeconds, s.need * 0.02f);
+                if (t.Active && t.Hits > 0)
+                {
+                    float add = Math.Min(t.GoodHits * s.need * TargetHit, s.room);
+                    s.room -= add;
+                    s.got += add;
+                    t.Hits = t.GoodHits = 0;
+                    t.Damage = 0;
+                }
                 if (s.got < s.need) continue;
                 Run.targets.RemoveAt(i);
                 Run.specials.Add(new GhostState { x = s.x, y = s.y, act = Perm.act });

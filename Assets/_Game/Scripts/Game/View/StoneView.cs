@@ -266,7 +266,7 @@ namespace Maengnori
                     v.Go.GetComponent<MeshFilter>().sharedMesh = t.kind == 0 ? _ice : _bud;
                 }
                 v.Grow = Mathf.MoveTowards(v.Grow, 1, dt / 1.2f);
-                float p = Mathf.Clamp01(t.got / (float)Mathf.Max(1, t.need));
+                float p = Mathf.Clamp01(t.got / Mathf.Max(1, t.need));
                 float e = 1 - Mathf.Pow(1 - v.Grow, 3);
                 float size = t.kind == 0 ? 0.95f : Mathf.Lerp(0.75f, 1.5f, p);
                 var at = new Vector3(t.x * g.LakeRadius, 0.02f, t.y * g.LakeRadius);

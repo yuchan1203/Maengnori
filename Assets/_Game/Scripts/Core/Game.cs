@@ -912,7 +912,7 @@ namespace Maengnori.Core
                 stone.Hits = stone.GoodHits = 0;
             }
             HealStone(dt);
-            CollectSeasonTargets();
+            CollectSeasonTargets(dt);
 
             Run.breath = Math.Min(MaxBreath, Run.breath + dt / BreathSeconds);
 

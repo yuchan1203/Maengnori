@@ -90,9 +90,10 @@ namespace Maengnori.Core
     public sealed class SeasonTargetState
     {
         public float x, y;
-        public int need;
-        public int got;
+        public float need;
+        public float got;
         public int kind; // 0 얼음꽃, 1 새싹
+        [NonSerialized] public float room; // 저절로 찰 수 있는 남은 몫. 저장하지 않는다
     }
 
     [Serializable]
