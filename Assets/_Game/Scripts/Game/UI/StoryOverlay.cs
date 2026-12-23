@@ -168,6 +168,9 @@ namespace Maengnori.UI
         /// <param name="lake">손이 짚을 물 위의 자리. 화면 좌표다.</param>
         public void Tick(float dt, Vector2 lake, bool show)
         {
+            // 소매까지 보이게 화면 아래에서 띄운다
+            float low = contentRect.height - 130;
+            if (low > 0) lake.y = Mathf.Min(lake.y, low);
             if (show) _hand.Aim(Move.Tap, lake);
             else _hand.Off();
             _hand.Tick(dt);
