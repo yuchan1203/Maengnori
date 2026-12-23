@@ -6,6 +6,7 @@ Shader "Maengnori/Stone"
         _Crack ("금", Range(0, 1)) = 0
         _Hit ("맞은 순간", Range(0, 1)) = 0
         _CrackColor ("새는 빛", Color) = (1, .72, .3, 1)
+        _HitColor ("맞은 순간의 빛", Color) = (1, .72, .3, 1)
         _Quiet ("침묵", Range(0, 1)) = 0
     }
     SubShader
@@ -22,7 +23,7 @@ Shader "Maengnori/Stone"
             #include "Maengnori.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-            float4 _CrackColor;
+            float4 _CrackColor, _HitColor;
             float _Crack, _Hit, _Quiet;
             CBUFFER_END
 
@@ -102,7 +103,7 @@ Shader "Maengnori/Stone"
                 c = lerp(c, 0, seam * .7);
                 c += _CrackColor.rgb * (seam * 2.6 + haze) * beat * (1 + _Hit * 2.2);
                 // 제대로 맞은 순간에는 돌 전체가 안에서부터 달아오른다
-                c += _CrackColor.rgb * _Hit * (pow(1 - saturate(dot(n, V)), 2) * .95 + .15 * (1 - stroke) * (.4 + .6 * exp(-max(i.ws.y, 0) * 1.4)));
+                c += _HitColor.rgb * _Hit * (pow(1 - saturate(dot(n, V)), 2) * .95 + .15 * (1 - stroke) * (.4 + .6 * exp(-max(i.ws.y, 0) * 1.4)));
                 c = lerp(c, c * .25, _Quiet * .7);
                 return half4(ApplyMist(Sink(c, i.ws), i.ws), 1);
             }

@@ -8,7 +8,7 @@ namespace Maengnori
     /// <summary>침묵석, 깨진 조각, 얼음꽃과 새싹.</summary>
     public sealed class StoneView : MonoBehaviour
     {
-        static readonly int IdCrack = Shader.PropertyToID("_Crack"), IdHit = Shader.PropertyToID("_Hit"), IdColor = Shader.PropertyToID("_CrackColor"), IdQuiet = Shader.PropertyToID("_Quiet");
+        static readonly int IdCrack = Shader.PropertyToID("_Crack"), IdHit = Shader.PropertyToID("_Hit"), IdColor = Shader.PropertyToID("_CrackColor"), IdQuiet = Shader.PropertyToID("_Quiet"), IdHitColor = Shader.PropertyToID("_HitColor");
         static readonly int IdEmit = Shader.PropertyToID("_EmitGain"), IdEmitColor = Shader.PropertyToID("_Emit"), IdFade = Shader.PropertyToID("_Fade");
 
         GameHost _host;
@@ -132,7 +132,7 @@ namespace Maengnori
                         // 보는 쪽 물가에서 튀어야 돌에 가리지 않는다
                         float a = Random.Range(-2.7f, -0.4f);
                         var from = new Vector3(e.X + Mathf.Cos(a) * r, r * 0.45f, e.Y + Mathf.Sin(a) * r);
-                        _host.Lake.Burst(from, 7 + (int)(power * 9), 2.6f, CrackColor() * 2.3f, 0.12f, 0.6f);
+                        _host.Lake.Burst(from, 7 + (int)(power * 9), 2.6f, HitColor * 2.2f, 0.12f, 0.6f);
                     }
                     else _host.Lake.AddRing(new Vector2(e.X, e.Y), r * 0.9f, r * 1.8f, 0.45f, 0.05f, 0.2f, Palette.Lin(Palette.Wash) * 0.8f);
                     break;
@@ -170,10 +170,14 @@ namespace Maengnori
                 _props.SetFloat(IdCrack, 0.9f);
                 _props.SetFloat(IdHit, 1);
                 _props.SetColor(IdColor, CrackColor());
+                _props.SetColor(IdHitColor, HitColor);
                 t.GetComponent<MeshRenderer>().SetPropertyBlock(_props);
                 _shards.Add(new Shard { T = t, V = dir * Random.Range(1.6f, 4.6f) + Vector3.up * Random.Range(1.5f, 3.8f), Spin = Random.onUnitSphere * Random.Range(120, 420), Life = 0 });
             }
         }
+
+        // 맞은 빛은 계절이 바뀌어도 금빛이다. 금의 색을 따라가면 여름에는 붉게 번쩍여 잘못된 것처럼 보인다
+        static Color HitColor => Palette.Lin(Palette.Gold) * 1.3f;
 
         Color CrackColor()
         {
@@ -219,6 +223,7 @@ namespace Maengnori
                 _props.SetFloat(IdHit, _hit);
                 _props.SetFloat(IdQuiet, _quiet);
                 _props.SetColor(IdColor, CrackColor());
+                _props.SetColor(IdHitColor, HitColor);
                 _renderer.SetPropertyBlock(_props);
                 var at = new Vector2(s.x, s.y);
                 _host.Lake.Extra.Add(new LakeView.Decal { At = at, Size = r * 2.6f, Kind = 1, Value = 0, Color = Palette.StoneShade, Power = 0.9f * e });
