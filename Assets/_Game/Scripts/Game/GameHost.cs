@@ -193,7 +193,7 @@ namespace Maengnori
             ShownLakeRadius = Game.LakeRadius;
             Lake.Snap();
             Pavilion.Snap();
-            Sky.Dawn = 0;
+            Sky.Dawn = Game.Perm.finished ? 1 : 0;
             Sky.SetSeason(Game.Perm.act, true);
             Creatures.ClearLanterns();
             Story.StopAll();

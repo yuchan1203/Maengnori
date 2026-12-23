@@ -265,8 +265,8 @@ namespace Maengnori.UI
 
         readonly GameUi _ui;
         readonly GhostHand _hand;
-        int _shown = -1;
-        float _hold, _wait = 1.2f, _clock;
+        int _shown;
+        float _hold, _wait, _clock;
         bool _aimed;
 
         // 하지 않은 시범이 자리를 차지하고 있으면 뒤의 것이 영영 나오지 못한다. 한동안 보인 뒤에는 물러났다가 나중에 다시 나온다
@@ -282,7 +282,21 @@ namespace Maengnori.UI
             pickingMode = PickingMode.Ignore;
             AddToClassList("fill");
             Add(_hand = new GhostHand());
-            for (int i = 0; i < _left.Length; i++) _left[i] = First;
+            Forget();
+        }
+
+        /// <summary>저장을 새로 열었다. 앞 판에서 물러나 있던 시범도 처음부터 다시 보인다.</summary>
+        public void Forget()
+        {
+            Shown = _shown = -1;
+            _hold = _clock = 0;
+            _wait = 1.2f;
+            _aimed = false;
+            for (int i = 0; i < _left.Length; i++)
+            {
+                _left[i] = First;
+                _until[i] = 0;
+            }
         }
 
         /// <summary>차례와 상관없이 지금 해야 할 몸짓. 고요의 자리를 고를 때와 첫 획을 그을 때 쓴다.</summary>

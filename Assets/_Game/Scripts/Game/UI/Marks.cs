@@ -31,6 +31,13 @@ namespace Maengnori.UI
             generateVisualContent += Draw;
         }
 
+        public void ClearAll()
+        {
+            _n = 0;
+            for (int i = 0; i < Max; i++) _who[i] = null;
+            MarkDirtyRepaint();
+        }
+
         public void Tick(float dt, Game g, Camera cam, float right)
         {
             _t += dt;

@@ -214,6 +214,15 @@ namespace Maengnori.UI
             Add(_finale = Ui.Box("finale", _bell));
         }
 
+        /// <summary>저장을 새로 열었다. 앞 판에서 울리던 것과 이어 온 수를 지운다.</summary>
+        public void Forget()
+        {
+            _act = -1;
+            _streak = 0;
+            _streakAge = 99;
+            _heat = _slow = _stoneFlash = _pulseFlash = _fresh = _spend = 0;
+        }
+
         public void OnEvent(in GameEvent e)
         {
             switch (e.Kind)

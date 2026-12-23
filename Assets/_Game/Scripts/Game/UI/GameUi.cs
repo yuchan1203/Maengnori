@@ -213,11 +213,17 @@ namespace Maengnori.UI
         public void OnReplaced()
         {
             Toasts.ClearAll();
+            Floats.ClearAll();
+            _marks.ClearAll();
             Tip.Close();
             ApplyScale();
             Title.Refresh(Host);
             Shop.Forget();
+            Hud.Forget();
+            Guide.Forget();
             _seenVisitors = _seenSilence = 0;
+            _tapWait = 0;
+            _tapEcho = 0;
         }
 
         public void OnNote(in NoteEvent n)

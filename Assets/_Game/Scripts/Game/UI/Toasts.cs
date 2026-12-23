@@ -125,6 +125,15 @@ namespace Maengnori.UI
             f.Box.Show(true);
         }
 
+        public void ClearAll()
+        {
+            foreach (var f in _all)
+            {
+                f.Age = f.Life;
+                f.Box.Show(false);
+            }
+        }
+
         public void Tick(float dt, Camera cam)
         {
             foreach (var f in _all)
