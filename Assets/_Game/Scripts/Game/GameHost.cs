@@ -135,7 +135,13 @@ namespace Maengnori
             Started = true;
             if (Game.Perm.finished) { Story.PlayAfter(); return; }
             if (!Game.Perm.introSeen) { Story.PlayIntro(); return; }
-            if (HadSave && AwaySeconds > 60) Game.ApplyOffline(AwaySeconds);
+            // 자리를 비운 몫부터 보여 준다. 창이 열려 있는 동안 밀린 이야기는 차례를 기다린다
+            double gain = AwaySeconds > 60 ? Game.ApplyOffline(AwaySeconds) : 0;
+            if (gain > 0)
+            {
+                Ui.Offline.Fill(gain, AwaySeconds);
+                Ui.Open(Ui.Offline);
+            }
             Cam.Cut(Shot.Play, false, 3.4f);
             bool cleared = false;
             foreach (var e in _missed)

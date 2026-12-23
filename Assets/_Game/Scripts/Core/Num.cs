@@ -70,8 +70,8 @@ namespace Maengnori.Core
             if (seconds < 0 || double.IsNaN(seconds)) seconds = 0;
             if (double.IsInfinity(seconds) || seconds > 360000) return "아주 오래";
             long s = (long)seconds;
-            if (s >= 3600) return $"{s / 3600}시간 {s % 3600 / 60}분";
-            if (s >= 60) return $"{s / 60}분 {s % 60}초";
+            if (s >= 3600) return s % 3600 < 60 ? $"{s / 3600}시간" : $"{s / 3600}시간 {s % 3600 / 60}분";
+            if (s >= 60) return s % 60 == 0 ? $"{s / 60}분" : $"{s / 60}분 {s % 60}초";
             return $"{s}초";
         }
     }

@@ -385,7 +385,7 @@ namespace Maengnori.UI
 
         public void Fill(double gain, double seconds)
         {
-            _line.Set("자리를 비운 " + Num.Time(seconds) + " 동안에도 물결이 돌았다.");
+            _line.Set("자리를 비운 " + Num.Time(seconds) + (seconds <= G.OfflineCap ? " 동안에도 물결이 돌았다." : " 가운데 " + Num.Time(G.OfflineCap) + " 동안 물결이 돌았다."));
             _gain.Set("울림 +" + Num.Format(gain));
         }
     }

@@ -447,6 +447,10 @@ namespace Maengnori.Tests
             Num.Scientific = true;
             Assert.AreEqual("1.00e61", Num.Format(9.999e60));
             Num.Scientific = false;
+            Assert.AreEqual("30분", Num.Time(1800));
+            Assert.AreEqual("1시간 30분", Num.Time(5400));
+            Assert.AreEqual("2시간", Num.Time(7230));
+            Assert.AreEqual("1분 5초", Num.Time(65));
         }
 
         [Test]

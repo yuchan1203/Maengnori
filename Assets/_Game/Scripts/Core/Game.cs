@@ -984,12 +984,14 @@ namespace Maengnori.Core
 
         // ─── 자리를 비운 동안 ─────────────────────────────────────────
 
+        /// <summary>자리를 비운 동안 물결이 도는 가장 긴 시간(초).</summary>
+        public double OfflineCap => (30 + 30 * StarLevel(StarId.Heo)) * 60;
+
         /// <summary>돌아왔을 때 한 번 부른다. 지난 시간의 일부를 울림으로 돌려준다.</summary>
         public double ApplyOffline(double awaySeconds)
         {
             if (!(awaySeconds >= 60) || InFinale || _leftRate <= 0) return 0;
-            double cap = (30 + 30 * StarLevel(StarId.Heo)) * 60;
-            double gain = _leftRate * Math.Min(awaySeconds, cap) * 0.35;
+            double gain = _leftRate * Math.Min(awaySeconds, OfflineCap) * 0.35;
             Gain(gain);
             Events.Push(GameEventKind.Offline, value: gain, index: (int)Math.Min(awaySeconds, int.MaxValue));
             return gain;

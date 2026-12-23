@@ -273,10 +273,6 @@ namespace Maengnori.UI
                 case GameEventKind.SilenceWave:
                     if (_seenSilence++ == 0 && G.Perm.act == 0) Toasts.Push("침묵이 번진다", "침묵에 닿은 연꽃은 잠시 울지 못한다.", Palette.Wash);
                     break;
-                case GameEventKind.Offline:
-                    Offline.Fill(e.Value, e.Index);
-                    Open(Offline);
-                    break;
             }
         }
 
