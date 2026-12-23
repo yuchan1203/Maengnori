@@ -373,7 +373,7 @@ namespace Maengnori
                 d.Scale = grow * (ghost ? 1.32f : 0.92f + 0.16f * Frac(i * 0.7548777f));
                 float high = Mathf.Min(1, d.Streak / cap);
                 bool struck = sim.SourceOf[i] != RippleKind.Lotus && sim.SourceOf[i] != RippleKind.Echo;
-                d.Loud = struck ? 1.25f : Mathf.Lerp(1, Mathf.Lerp(0.42f + 0.40f * high * high, 1, _blaze), crowd);
+                d.Loud = struck ? 1 + 0.25f * crowd : Mathf.Lerp(1, Mathf.Lerp(0.42f + 0.40f * high * high, 1, _blaze), crowd);
             }
             _shown = n;
             if (n > 0) _lotusBuf.SetData(_lotus, 0, 0, n);

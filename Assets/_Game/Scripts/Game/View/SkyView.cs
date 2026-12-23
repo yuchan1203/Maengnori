@@ -160,7 +160,7 @@ namespace Maengnori
             _m2.SetColor(IdInk, look.Ink * 1.4f);
             _isletMat.SetColor(IdInk, look.Ink * 0.35f);
 
-            if (_bloom != null) _bloom.intensity.value = Mathf.Lerp(Mathf.Lerp(0.85f, 0.46f, Mathf.Clamp01(g.Sim.Count / 900f)), 1.15f, _fever) + _flash * 0.4f;
+            if (_bloom != null) _bloom.intensity.value = Mathf.Lerp(Mathf.Lerp(0.72f, 0.42f, Mathf.Clamp01(g.Sim.Count / 900f)), 0.92f, _fever) + _flash * 0.3f;
             if (_white != null) _white.temperature.value = look.Warmth + _fever * 10 + Dawn * 10;
             if (_color != null) _color.postExposure.value = 0.18f + _fever * 0.12f - Dim * 0.2f;
             if (_vignette != null) _vignette.intensity.value = Mathf.Lerp(0.30f, 0.20f, _fever) * (1 - Dawn * 0.5f);
