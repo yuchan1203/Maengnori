@@ -149,7 +149,7 @@ namespace Maengnori.UI
             _core.Press(() => { if (!G.ReleasePulse()) UiSound.Deny(); });
             _ui.Tip.Attach(_core, Side.Above, t =>
             {
-                t.Name("맥놀이").Play(G.Stats.fevers > 0 ? Scene.Fever : Scene.Overlap);
+                t.Name(Boons.Fever).Play(G.Stats.fevers > 0 ? Scene.Fever : Scene.Overlap);
                 for (int i = 1; i <= 3; i++) t.Row(Sign.Third1 + i - 1, Num.Mult(G.FeverMultAt(i)), G.Run.pulse >= i ? Palette.Gold : Palette.Paper);
                 t.Row(Sign.Time, Num.Seconds(G.FeverSeconds));
             });
@@ -188,9 +188,9 @@ namespace Maengnori.UI
         void BuildTools()
         {
             _tools = Ui.Box("tools");
-            _toolBrush = Tool(Sign.Brush, "붓", "B", () => _ui.Input.ToggleBrush(), t => t.Play(Scene.Path));
-            _toolStill = Tool(Sign.Still, "고요", "Q", () => _ui.Toggle(_ui.Still), t => t.Play(Scene.Rest).Row(Sign.Glow, "+" + Num.Format(G.AfterglowGain), Palette.Tones[5]));
-            _toolSky = Tool(Sign.Sky, "천문도", "S", () => _ui.Toggle(_ui.Sky), t => t.Play(Scene.Kindle).Row(Sign.Glow, Num.Format(G.Perm.afterglow), Palette.Tones[5]).Row(Sign.Star, Content.LitStars(G) + " / " + Content.Stars.Length));
+            _toolBrush = Tool(Sign.Brush, Boons.Brush, "B", () => _ui.Input.ToggleBrush(), t => t.Play(Scene.Path));
+            _toolStill = Tool(Sign.Still, Boons.Still, "Q", () => _ui.Toggle(_ui.Still), t => t.Play(Scene.Rest).Row(Sign.Glow, "+" + Num.Format(G.AfterglowGain), Palette.Tones[5]));
+            _toolSky = Tool(Sign.Sky, Boons.Sky, "S", () => _ui.Toggle(_ui.Sky), t => t.Play(Scene.Kindle).Row(Sign.Glow, Num.Format(G.Perm.afterglow), Palette.Tones[5]).Row(Sign.Star, Content.LitStars(G) + " / " + Content.Stars.Length));
             Tool(Sign.Feat, "업적", "A", () => _ui.Toggle(_ui.Feats), t => t.Row(Sign.Echo, Num.Mult(G.AchievementMult), Palette.Gold));
             Tool(Sign.Gear, "설정", "Esc", () => _ui.Toggle(_ui.Settings));
             Add(_tools);

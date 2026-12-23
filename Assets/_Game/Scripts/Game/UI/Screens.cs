@@ -139,10 +139,9 @@ namespace Maengnori.UI
             var d = Content.Koans[koan];
             bool awake = g.Perm.enlightened[koan];
             t.Name(d.Name).Play(Boons.Play(d.Gain));
-            t.Row(Boons.Of(d.Gain), d.GainBy, Palette.Gold);
-            t.Row(Boons.Of(d.Loss), d.LossBy, Palette.Vermilion, d.LossBy == "");
-            if (koan == g.Run.koan && !awake) t.Row(Sign.Awake, Num.Format(g.Run.echoTotal) + " / " + Num.Format(g.EnlightenAt));
-            else t.Row(Sign.Awake, "×1.6", awake ? Palette.Gold : Palette.Paper);
+            t.Row(Boons.Of(d.Gain), Boons.Name(d.Gain) + "  " + d.GainBy, Palette.Gold);
+            t.Row(Boons.Of(d.Loss), Boons.Name(d.Loss) + "  " + d.LossBy, Palette.Vermilion, d.LossBy == "");
+            t.Row(Sign.Awake, Boons.Awake + "  " + (koan == g.Run.koan && !awake ? Num.Format(g.Run.echoTotal) + " / " + Num.Format(g.EnlightenAt) : "×1.6"), awake ? Palette.Gold : Palette.Paper);
         }
 
         VisualElement Card(int i)
@@ -406,6 +405,7 @@ namespace Maengnori.UI
         {
             bool on = G.Perm.achievements[i];
             var scene = Boons.PlayFeat(i);
+            t.Name(Boons.Name(i));
             if (scene.HasValue) t.Play(scene.Value);
             t.Row(Boons.Feat(i), Boons.Way(i, G), on ? Palette.Gold : Palette.Paper);
             t.Row(Sign.Echo, "+5%", on ? Palette.Gold : Ink.A(Palette.Paper, 0.6f));

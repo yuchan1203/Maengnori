@@ -5,14 +5,57 @@ namespace Maengnori.UI
     /// <summary>별과 화두와 업적이 하는 일에 그림을 짝지은 표. 같은 일은 어디서나 같은 그림이다.</summary>
     public static class Boons
     {
+        /// <summary>단추와 쪽지가 함께 쓰는 이름.</summary>
+        public const string Brush = "붓", Still = "고요", Sky = "천문도", Fever = "맥놀이", Awake = "깨달음";
+
+        static string Name(ArtId id) => Content.Arts[(int)id].Name;
+
+        /// <summary>화두가 건드리는 것의 이름. 기예로도 키우는 것은 그 기예의 이름을 쓴다.</summary>
+        public static string Name(Feel f)
+        {
+            switch (f)
+            {
+                case Feel.Reach: return Name(ArtId.Wide);
+                case Feel.Rest: return Name(ArtId.Breath);
+                case Feel.Price: return "연꽃 값";
+                case Feel.Tap: return "두드리기";
+                case Feel.Overlap: return Name(ArtId.Overlap);
+                case Feel.Streak: return Name(ArtId.Harmony);
+                case Feel.Fever: return Fever;
+                case Feel.Band: return "악기";
+                default: return "울림";
+            }
+        }
+
+        /// <summary>업적 하나를 부르는 말.</summary>
+        public static string Name(int feat)
+        {
+            var d = Content.Achievements[feat];
+            switch (d.Kind)
+            {
+                case FeatKind.First: return feat == 2 ? Brush : feat == 6 ? Name(ArtId.Overlap) : string.Concat(System.Array.ConvertAll(Content.Tones, t => t.Name));
+                case FeatKind.Ring: return "울린 횟수";
+                case FeatKind.Chain: return Name(ArtId.Ensemble);
+                case FeatKind.Streak: return Name(ArtId.Harmony);
+                case FeatKind.Lotus: return "연꽃";
+                case FeatKind.Fever: return Fever;
+                case FeatKind.Guest: return "손님";
+                case FeatKind.Alone: return feat == 4 ? "손 놓기" : "함께 울린 연꽃";
+                case FeatKind.Season: return feat == 3 ? "침묵석" : Content.Acts[feat == 39 ? Content.FinaleAct : (int)d.Goal].Season;
+                case FeatKind.Ghost: return feat == 7 ? Still : "여운꽃";
+                case FeatKind.Star: return feat == 28 ? "북두칠성" : Sky;
+                case FeatKind.Koan: return Awake;
+                default: return "모은 울림";
+            }
+        }
+
         public static Sign Of(Feel f)
         {
             switch (f)
             {
                 case Feel.Reach: return Sign.Wide;
                 case Feel.Rest: return Sign.Breath;
-                case Feel.Bloom: return Sign.Flower;
-                case Feel.Price: return Sign.Seed;
+                case Feel.Price: return Sign.Price;
                 case Feel.Tap: return Sign.Hand;
                 case Feel.Overlap: return Sign.Overlap;
                 case Feel.Streak: return Sign.Harmony;
@@ -59,7 +102,7 @@ namespace Maengnori.UI
                 case Boon.Tap: return Sign.Hand;
                 case Boon.Layers: case Boon.Overlap: return Sign.Overlap;
                 case Boon.Away: return Sign.Time;
-                case Boon.Cheap: return Sign.Seed;
+                case Boon.Cheap: return Sign.Price;
                 case Boon.Guest: return Sign.Guest;
                 case Boon.Pulse: case Boon.FeverUp: case Boon.FeverLong: return Sign.Pulse;
                 case Boon.Streak: return Sign.Harmony;

@@ -48,12 +48,14 @@ namespace Maengnori.UI
                 _saveIcons[i] = new PatternIcon();
                 _saves[i] = Ui.Box("pat", _saveIcons[i]);
                 _saves[i].Press(() => { if (Has(k)) LoadSlot(k); else Keep(); }, () => Has(k) || CanKeep);
+                _ui.Tip.Attach(_saves[i], Side.Above, t => { if (Has(k)) t.Name("간직한 길"); else KeepTip(t); });
                 row.Add(_saves[i]);
             }
             row.Add(Ui.Box("brushbar__gap"));
             _undo = Ui.Icon(Sign.Undo, "brushbar__b", () => { UiSound.Click(); _ui.Input.Brush.Undo(); }, () => _ui.Input.Brush.CanUndo, 26);
             _undo.Add(Ui.Text("Z", "tool__key"));
             _keep = Ui.Icon(Sign.Keep, "brushbar__b", Keep, () => CanKeep, 26);
+            _ui.Tip.Attach(_keep, Side.Above, KeepTip);
             var done = Ui.Icon(Sign.Close, "brushbar__b", () => _ui.Input.ToggleBrush(), null, 24);
             done.Add(Ui.Text("B", "tool__key"));
             row.Add(_undo);
@@ -74,6 +76,8 @@ namespace Maengnori.UI
 
         bool Has(int k) => k < G.Perm.saved.Count && G.Perm.saved[k].strokes.Count > 0;
         bool CanKeep => G.Pattern == PatternId.Free && G.Perm.strokes.Count > 0;
+
+        static void KeepTip(Tip t) => t.Name("길 간직하기");
 
         void LoadSlot(int k)
         {

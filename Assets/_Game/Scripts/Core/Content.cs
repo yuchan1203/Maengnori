@@ -63,7 +63,7 @@ namespace Maengnori.Core
     public enum KoanId { None, Wide, Haste, Alone, NonAction, Dissonance, OneBreath }
 
     /// <summary>화두가 키우거나 거두는 것. 화면은 이것으로 그림을 고른다.</summary>
-    public enum Feel { None, Reach, Rest, Bloom, Price, Echo, Tap, Overlap, Streak, Fever, Band }
+    public enum Feel { None, Reach, Rest, Price, Echo, Tap, Overlap, Streak, Fever, Band }
 
     public sealed class KoanDef
     {
@@ -187,7 +187,7 @@ namespace Maengnori.Core
             new KoanDef { Id = KoanId.None, Name = "", Stage = 7 },
             new KoanDef { Id = KoanId.Wide, Name = "넓게", Gain = Feel.Reach, GainBy = "+45%", Loss = Feel.Rest, LossBy = "-26%", Stage = 7 },
             new KoanDef { Id = KoanId.Haste, Name = "서둘러", Gain = Feel.Rest, GainBy = "+67%", Loss = Feel.Reach, LossBy = "-25%", Stage = 7 },
-            new KoanDef { Id = KoanId.Alone, Name = "홀로", Gain = Feel.Bloom, GainBy = "×6", Loss = Feel.Price, LossBy = "×40", Stage = 9 },
+            new KoanDef { Id = KoanId.Alone, Name = "홀로", Gain = Feel.Echo, GainBy = "×6", Loss = Feel.Price, LossBy = "×40", Stage = 9 },
             new KoanDef { Id = KoanId.NonAction, Name = "무위", Gain = Feel.Echo, GainBy = "×2.5", Loss = Feel.Tap, Stage = 11 },
             new KoanDef { Id = KoanId.Dissonance, Name = "파음", Gain = Feel.Overlap, GainBy = "×5", Loss = Feel.Streak, Stage = 13 },
             new KoanDef { Id = KoanId.OneBreath, Name = "한 호흡", Gain = Feel.Fever, GainBy = "×3", Loss = Feel.Band, Stage = 15 }

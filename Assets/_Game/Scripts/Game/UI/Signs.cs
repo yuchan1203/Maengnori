@@ -16,7 +16,7 @@ namespace Maengnori.UI
         // 계절. 순서는 막과 같다
         LateSummer, Autumn, Winter, Spring, Summer, NewYear,
         // 셈에 쓰는 것
-        Echo, Glow, Time, Gauge, Stone, Flower, Seed, Star,
+        Echo, Glow, Time, Gauge, Stone, Flower, Price, Star,
         // 일어나는 일
         Auto, Hold, Pulse, Wind, Guest, Night, Sunrise, Awake, Hand,
         // 단추
@@ -308,11 +308,11 @@ namespace Maengnori.UI
                         else p.Poly(soft, 1.4f, x + .7f, 9.7f, x + 7.3f, 9.7f, x + 7.3f, 20.3f, x + .7f, 20.3f, x + .7f, 9.7f);
                     }
                     break;
-                case Sign.Seed: // 심기를 기다리는 봉오리
-                    p.Line(c, 1.8f, 15, 27.6f, 15, 20);
-                    p.Area(c, 15, 3.4f, 18.6f, 9.4f, 19.4f, 14.6f, 15, 21.6f, 10.6f, 14.6f, 11.4f, 9.4f);
-                    p.Curve(soft, 1.8f, 13.4f, 22.4f, 7.6f, 18.4f, 7.2f, 11.6f);
-                    p.Curve(soft, 1.8f, 16.6f, 22.4f, 22.4f, 18.4f, 22.8f, 11.6f);
+                case Sign.Price: // 연꽃 한 송이에 드는 울림 알
+                    p.At(0, 0, 1, c.a).Lotus(0, 12.4f, 20.4f, 25, 1);
+                    p.Dot(Ink.A(Palette.Shade, c.a), 22, 21.6f, 8.2f);
+                    p.Oval(c, 1.4f, 22, 21.6f, 6.8f, 6.8f);
+                    p.Dot(c, 22, 21.6f, 3.8f);
                     break;
                 case Sign.Star:
                     p.Glow(Ink.A(c, c.a * 0.7f), 15, 15, 14, 14);
