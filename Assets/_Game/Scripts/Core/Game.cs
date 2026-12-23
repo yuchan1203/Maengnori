@@ -732,6 +732,9 @@ namespace Maengnori.Core
 
         // ─── 시간 ─────────────────────────────────────────────────────
 
+        /// <summary>마지막 계산 뒤로 화면이 앞서 나간 정도(0~1틱). 물결을 매끄럽게 그리는 데 쓴다.</summary>
+        public float Alpha => (float)(_accumulator / LakeSim.Dt);
+
         public void Tick(double dt)
         {
             if (Paused || Perm.finished) return;

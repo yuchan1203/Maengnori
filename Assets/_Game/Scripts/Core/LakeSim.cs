@@ -65,6 +65,9 @@ namespace Maengnori.Core
         public byte Streak;
         public RippleKind Source;
         public bool Overlap;
+        /// <summary>낳는 음에서 이어져 단수가 오른 울림. Px, Py는 낳은 연꽃의 자리다.</summary>
+        public bool Linked;
+        public float Px, Py;
     }
 
     public struct Target
@@ -268,7 +271,7 @@ namespace Maengnori.Core
 
         void InitLotus(int i, bool instant)
         {
-            ReadyTick[i] = Tick;
+            ReadyTick[i] = instant ? Tick - 2 * TickRate : Tick;
             LastResTick[i] = Tick - 100000;
             MutedUntil[i] = Tick;
             BornTick[i] = instant ? Tick - 100000 : Tick;
@@ -802,9 +805,12 @@ namespace Maengnori.Core
                     Ripples[own].Pay = _lastPay[j];
                 }
                 NoteStreak(streak, j);
+                Earned += pay;
+                PushNote(j, r, true, true);
+                return;
             }
             Earned += pay;
-            PushNote(j, r.Kind, true);
+            PushNote(j, r, true, false);
         }
 
         int NextStreak(byte parentTone, byte parentStreak, byte childTone)
@@ -853,7 +859,7 @@ namespace Maengnori.Core
             if (r.KeepsRest)
             {
                 // 북과 종은 울리기만 하고 돌고 있는 물결을 건드리지 않는다
-                PushNote(j, r.Kind, false);
+                PushNote(j, r, false, false);
                 if (LastResTick[j] < Tick - TickRate / 4) LastResTick[j] = Tick - TickRate / 6;
                 return;
             }
@@ -865,7 +871,7 @@ namespace Maengnori.Core
             float rest = Math.Max(MinRecharge, P.Recharge[tone] / P.RechargeRate);
             ReadyTick[j] = Tick + (int)(rest * TickRate);
             if (streak > 0) NoteStreak(streak, j);
-            PushNote(j, r.Kind, false);
+            PushNote(j, r, false, streak > r.Streak && r.Origin >= 0);
 
             _lastRipple[j] = EmitFromLotus(j, (byte)streak, RippleKind.Lotus, pay);
 
@@ -873,13 +879,14 @@ namespace Maengnori.Core
                 Schedule(Tick + Math.Max(1, (int)(P.EchoDelay * TickRate)), EchoSpawn, j);
         }
 
-        void PushNote(int j, RippleKind source, bool overlap)
+        void PushNote(int j, in Ripple r, bool overlap, bool linked)
         {
             if (NoteCount >= Notes.Length) return;
+            linked &= r.Origin >= 0 && r.Origin < Count;
             Notes[NoteCount++] = new NoteEvent
             {
                 X = X[j], Y = Y[j], Row = RowOf[j], Tone = ToneOf[j], Streak = StreakOf[j],
-                Source = source, Overlap = overlap
+                Source = r.Kind, Overlap = overlap, Linked = linked, Px = r.X, Py = r.Y
             };
         }
 
