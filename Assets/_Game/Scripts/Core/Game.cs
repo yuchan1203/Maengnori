@@ -47,7 +47,11 @@ namespace Maengnori.Core
             Sim = new LakeSim(P);
             _rng = new Rng(Run.seed * 31 + 7);
             if (Perm.stoneHp < 0 && Perm.act < Content.SeasonActs) Perm.stoneHp = StoneMaxHp;
-            StartNight(fresh: Run.echoTotal <= 0 && Run.seconds <= 0);
+            // 막을 마친 연출 도중에 꺼졌다면 그 자리부터 다시 잇는다
+            ActClearPending = Perm.act < Content.SeasonActs && Perm.stones >= Content.StonesPerAct;
+            bool fresh = Run.echoTotal <= 0 && Run.seconds <= 0;
+            StartNight(fresh);
+            if (!fresh) Rouse();
         }
 
         static void Repair(SaveData d)
@@ -126,6 +130,13 @@ namespace Maengnori.Core
             TailwindLeft = 0;
             _handsOff = 0;
             _moonPull = 0;
+            _secondPulseIn = 0;
+            // 지난 밤의 울림이 새 밤의 초당 울림에 섞이지 않게 한다
+            _rateWindow = 0;
+            _rateTicks = 0;
+            StonePowerRate = 0;
+            _stoneDamageWindow = 0;
+            _stoneWindowTimer = 0;
             P.ZoneX = LakeRadius * 0.4f;
             P.ZoneY = LakeRadius * 0.3f;
 
@@ -145,6 +156,24 @@ namespace Maengnori.Core
             Recalculate();
             RefreshPattern();
             RebuildLayout();
+        }
+
+        /// <summary>물결은 저장하지 않는다. 불러온 호수를 길마다 한 번씩 깨워 다시 돌게 한다.</summary>
+        void Rouse()
+        {
+            if (Sim.Count == 0) return;
+            for (int s = 0; s < Layout.StrokeCount; s++)
+            {
+                int first = -1;
+                for (int j = 0; j < Sim.Count; j++)
+                    if (Sim.StrokeOf[j] == s && (first < 0 || Sim.AlongOf[j] < Sim.AlongOf[first])) first = j;
+                if (first >= 0) Sim.EmitAlongPath(first, Sim.X[first], Sim.Y[first], TapRadius, TapSpeed, RippleKind.Wind, 0, 1f);
+            }
+            for (int k = 0; k < (Layout.StrokeCount > 0 ? 1 : 3); k++)
+            {
+                int j = _rng.Range(Sim.Count);
+                Sim.EmitAt(Sim.X[j], Sim.Y[j], TapRadius, TapSpeed, RippleKind.Wind);
+            }
         }
 
         const double GainScale = 0.20, GainPower = 3.3;
@@ -737,7 +766,7 @@ namespace Maengnori.Core
 
         public void Tick(double dt)
         {
-            if (Paused || Perm.finished) return;
+            if (Paused) return;
             _accumulator += Math.Min(dt, 0.25);
             while (_accumulator >= LakeSim.Dt)
             {
@@ -763,6 +792,7 @@ namespace Maengnori.Core
         public void Step()
         {
             const float dt = LakeSim.Dt;
+            if (Perm.finished) { Afterglow(dt); return; }
             Run.seconds += dt;
             Stats.playSeconds += dt;
             if (_paramsDirty) Recalculate();
@@ -854,6 +884,27 @@ namespace Maengnori.Core
                 AutoBuy();
                 CheckAchievements();
             }
+        }
+
+        /// <summary>밤이 끝난 뒤. 셈은 멈추고 물결과 바람만 흐른다.</summary>
+        void Afterglow(float dt)
+        {
+            if (_paramsDirty) Recalculate();
+            if (_layoutDirty) RebuildLayout();
+            Run.feverLeft = 0;
+            Run.feverMult = 1;
+            P.LiveMult = 1;
+            P.FeverActive = false;
+            P.RechargeRate = 1;
+            _windTimer -= dt;
+            if (_windTimer <= 0 && Sim.Count > 0)
+            {
+                _windTimer = 1.4f;
+                Gust(1);
+            }
+            Sim.Step();
+            Sim.Earned = 0;
+            for (int i = 0; i < LakeSim.MaxTargets; i++) Sim.Targets[i].Hits = Sim.Targets[i].GoodHits = 0;
         }
 
         double _growthSeen;
