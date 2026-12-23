@@ -59,6 +59,7 @@ Shader "Maengnori/LotusPad"
                 float3 leaf = lerp(float3(.016, .036, .036), float3(.044, .086, .070), ink);
                 leaf = lerp(leaf, leaf * 1.9, vein);
                 leaf *= lerp(.75, 1.15, r);
+                leaf *= 1 + _Dawn * 1.7;
                 float rim = smoothstep(.86, 1, r);
                 float3 c = leaf * (_MoonColor.rgb * 1.3 + _AmbientTop.rgb * 1.6) + rim * _MoonColor.rgb * .055;
                 c += i.tint.rgb * i.tint.w * exp(-r * 2.6) * .42;

@@ -46,6 +46,9 @@ Shader "Maengnori/Lotus"
                 float shut = exp(-d.age * 7);
                 float open = lerp(.16, 1, max(awake, shut)) + shut * .22;
                 open *= 1 - d.mute * .85;
+                // 해가 들면 먼 꽃부터 차례로 활짝 핀다. 이제는 아무도 오므라들지 않는다
+                float sun = smoothstep(0, .35, _Dawn * 1.6 - (.5 - d.pos.y / (2 * _LakeInfo.x)) - d.seed * .15);
+                open = lerp(open, 1.03, sun);
                 float flash = exp(-d.age * lerp(5.5, 7.5, _Crowd));
                 float t = SCREEN_TIME + d.seed * 40;
                 open += sin(t * .9) * .02;
@@ -123,10 +126,11 @@ Shader "Maengnori/Lotus"
                 float open = i.state.x, flash = i.tint.w, mute = i.state.y;
                 float3 tone = i.tint.rgb;
                 // 밭이 차면 가만한 꽃은 색을 거두고 먹빛으로 가라앉는다. 울린 꽃만 제 색으로 터져 물결이 보인다
-                float calm = _Crowd * (1 - saturate(flash * 1.6));
+                float crowd = _Crowd * (1 - _Dawn);
+                float calm = crowd * (1 - saturate(flash * 1.6));
                 tone = lerp(tone, dot(tone, float3(.30, .50, .20)).xxx * float3(.80, .92, 1.10), calm * .42);
                 float awake = smoothstep(.2, .8, open);
-                float glow = lerp(.05, lerp(.92, .26, _Crowd), awake) * (1 - mute) + flash * lerp(1.7, 2.0, _Crowd);
+                float glow = lerp(.05, lerp(lerp(.92, .26, crowd), .48, _Dawn), awake) * (1 - mute) + flash * lerp(1.7, 2.0, crowd);
 
                 if (i.uv.w > .5)
                 {
@@ -145,7 +149,7 @@ Shader "Maengnori/Lotus"
                 float3 albedo = lerp(tone * .55, pale, saturate(v * .85 + edge * .5));
                 albedo *= 1 - vein * .5;
                 // 쉬는 꽃은 푸른 꽃받침에 싸인 봉오리로 돌아가 연잎에 묻힌다
-                float3 bud = lerp(float3(.020, .052, .044), tone * lerp(.30, .09, _Crowd), smoothstep(.55, 1, v) * .7);
+                float3 bud = lerp(float3(.020, .052, .044), tone * lerp(.30, .09, crowd), smoothstep(.55, 1, v) * .7);
                 albedo = lerp(bud, albedo, awake);
                 albedo = lerp(albedo, dot(albedo, .33).xxx * .4, mute);
 
