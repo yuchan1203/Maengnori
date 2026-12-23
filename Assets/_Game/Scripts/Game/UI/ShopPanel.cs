@@ -204,6 +204,11 @@ namespace Maengnori.UI
                 it.Count.Set(l > 0 ? l + "단" : "");
                 it.Sub.Set(max ? def.Effect(l) : l == 0 ? def.Effect(1) : def.Effect(l) + " → " + Tail(def.Effect(l), def.Effect(l + 1)));
                 Price(it, G.ArtCost(i), false, max);
+                // 다 익힌 기예는 한 줄로 접어, 아직 살 수 있는 것과 악기에 자리를 내준다
+                it.Root.EnableInClassList("item--done", max);
+                if (!max) return;
+                it.Count.Set(l + "단 · 다 익힘");
+                it.Cost.Set(def.Effect(l));
             };
             _ui.Tip.Attach(it.Root, Side.Left, tip =>
             {

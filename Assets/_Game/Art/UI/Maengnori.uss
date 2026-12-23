@@ -137,6 +137,14 @@ Label { margin: 0; padding: 0; }
 .item--can .item__seal { border-color: rgba(242, 184, 75, 0.55); }
 .item--locked { opacity: 0.42; }
 .item--max { opacity: 0.6; }
+.item--done { min-height: 32px; padding-top: 2px; padding-bottom: 2px; margin-bottom: 3px; }
+.item--done .item__icon { height: 26px; }
+.item--done .item__seal { width: 24px; height: 24px; border-radius: 4px; }
+.item--done .item__name { font-size: 15px; }
+.item--done .item__count { font-size: 13px; }
+.item--done .item__sub { display: none; }
+.item--done .item__times { display: none; }
+.item--done .item__cost { font-size: 14px; color: var(--paper-soft); }
 .item--bump { scale: 1.02; }
 .item__icon { width: 42px; height: 42px; margin-right: 11px; align-items: center; justify-content: center; }
 .item__mid { flex-grow: 1; flex-shrink: 1; }
