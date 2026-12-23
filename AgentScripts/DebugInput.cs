@@ -1,5 +1,7 @@
 using System.Text;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
 using Maengnori;
 using Maengnori.Core;
@@ -64,5 +66,69 @@ public static class DebugInput
     {
         var g = GameHost.I.Game;
         return $"echo {g.Run.echo:F1} total {g.Run.echoTotal:F1} rate {g.Run.rate:F2} taps {g.Stats.taps} heavies {g.Stats.heavies} lotus {string.Join(",", g.Run.lotus)} arts {string.Join(",", g.Run.arts)} act {g.Perm.act} stones {g.Perm.stones} guide {g.Perm.guide} pattern {g.Perm.pattern} strokes {g.Perm.strokes.Count} nights {g.Perm.nights} afterglow {g.Perm.afterglow:F1} fever {g.Run.feverLeft:F1} pulse {g.Run.pulse:F2} intro {g.Perm.introSeen} play {g.Stats.playSeconds:F1}";
+    }
+
+    // ─── 누른 채 끌기 ─────────────────────────────────────────────
+    // CLI의 simulate_pointer move는 버튼을 뗀 상태로 보내므로, 끌기는 상태 이벤트를 직접 넣는다
+
+    static Vector2[] _path;
+    static int _at;
+
+    static void Send(Vector2 at, bool down)
+    {
+        var state = new MouseState { position = at };
+        if (down) state = state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left);
+        InputSystem.QueueStateEvent(Mouse.current, state);
+    }
+
+    static void Drag(Vector2[] path)
+    {
+        _path = path;
+        _at = -2;
+        UnityEditor.EditorApplication.update += DragTick;
+    }
+
+    static void DragTick()
+    {
+        if (_at < 0) Send(_path[0], _at == -1);
+        else if (_at < _path.Length) Send(_path[_at], true);
+        else
+        {
+            Send(_path[_path.Length - 1], false);
+            UnityEditor.EditorApplication.update -= DragTick;
+        }
+        _at++;
+    }
+
+    static Vector2 Lake2Screen(float x, float y)
+    {
+        var h = GameHost.I;
+        return h.Cam.LakeToScreen(new Vector3(x * h.Game.LakeRadius, 0, y * h.Game.LakeRadius));
+    }
+
+    /// <summary>호수를 한 바퀴 도는 고리를 손으로 긋는다.</summary>
+    public static string DrawRing()
+    {
+        var p = new Vector2[80];
+        for (int i = 0; i < p.Length; i++)
+        {
+            float a = i * Mathf.PI * 2 / (p.Length - 1), r = 0.7f + 0.12f * Mathf.Sin(a * 4);
+            p[i] = Lake2Screen(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+        }
+        Drag(p);
+        return "ok";
+    }
+
+    /// <summary>호수를 가로지르는 열린 획을 긋는다.</summary>
+    public static string DrawLine()
+    {
+        var p = new Vector2[40];
+        for (int i = 0; i < p.Length; i++)
+        {
+            float t = i / (p.Length - 1f);
+            p[i] = Lake2Screen(Mathf.Lerp(-0.85f, 0.85f, t), 0.42f + 0.15f * Mathf.Sin(t * 7));
+        }
+        Drag(p);
+        return "ok";
     }
 }
