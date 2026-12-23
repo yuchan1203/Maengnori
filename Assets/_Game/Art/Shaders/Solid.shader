@@ -65,6 +65,11 @@ Shader "Maengnori/Solid"
                 float wet = exp(-max(i.ws.y, 0) * 1.3) * _Wet;
                 albedo *= 1 - wet * .45;
                 float3 c = NightLight(albedo, n, i.ws, .3);
+                // 둘레의 연꽃이 벽과 기단, 처마 밑을 물들인다. 누각 아래에는 꽃이 없으니 바라보는 쪽의 빛을 가져온다
+                float2 away = n.xz / max(length(n.xz), .2);
+                float3 field = GlowAt(i.ws.xz + away * 1.6) + GlowAt(i.ws.xz + away * 3.2) * .8 + GlowAt(i.ws.xz + away * 5.2) * .5;
+                float side = saturate(1.05 - n.y) * lerp(1, .55, saturate(-n.y));
+                c += (albedo * 2.6 + .012) * field * side * exp(-max(i.ws.y, 0) * .30);
                 float3 H = normalize(V + _MoonDir.xyz);
                 float gloss = saturate(_Gloss + wet * .5);
                 c += _MoonColor.rgb * pow(saturate(dot(n, H)), lerp(12, 90, gloss)) * gloss * .8;
