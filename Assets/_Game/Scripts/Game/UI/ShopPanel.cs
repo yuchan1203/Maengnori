@@ -98,12 +98,12 @@ namespace Maengnori.UI
 
         // ─── 칸 ───────────────────────────────────────────────────────
 
-        void Buyable(Item it, Action buy, Func<bool> can)
+        void Buyable(Item it, string sound, Action buy, Func<bool> can)
         {
             it.Root.Press(() =>
             {
                 buy();
-                UiSound.Play?.Invoke("buy");
+                UiSound.Play?.Invoke(sound);
                 it.Bump = 0.12f;
                 it.Fresh = 0;
                 it.Root.AddToClassList("item--bump");
@@ -160,7 +160,7 @@ namespace Maengnori.UI
                 Ui.Text(def.Name, "plate__name"), need,
                 Ui.Box("plate__mid", Ui.Box("row", it.Count = Ui.Text("", "plate__count"), it.Plus = Ui.Text("", "plate__plus")), it.Each = new Worth(Sign.Echo, "plate__each", 13).Of(Ink.A(Palette.Paper, 0.6f))),
                 Ui.Box("plate__right", it.Cost = new Worth(Sign.Echo, "item__cost", 16), it.Times = Ui.Text("", "item__times")));
-            Buyable(it, () => G.BuyLotus(t, CountFor(t)),
+            Buyable(it, "plant", () => G.BuyLotus(t, CountFor(t)),
                 () => G.ToneUnlocked(t) && G.TotalLotus < G.LotusCapacity && G.Run.echo >= G.LotusCostTotal(t, CountFor(t)));
             it.Refresh = () =>
             {
@@ -220,7 +220,7 @@ namespace Maengnori.UI
         {
             var def = Content.Arts[i];
             var it = _arts[i] = Tile(Signs.Of(def.Id));
-            Buyable(it, () => G.BuyArt(i), () => G.ArtUnlocked(i) && !G.ArtMaxed(i) && G.Run.echo >= G.ArtCost(i));
+            Buyable(it, "buy", () => G.BuyArt(i), () => G.ArtUnlocked(i) && !G.ArtMaxed(i) && G.Run.echo >= G.ArtCost(i));
             _done.Add(it.Done = Ui.Box("medal", new SignIcon(Signs.Of(def.Id), 24)));
             it.Done.pickingMode = PickingMode.Position;
             it.Refresh = () =>
@@ -251,7 +251,7 @@ namespace Maengnori.UI
         {
             var def = Content.Instruments[i];
             var it = Tile(Signs.Of(def.Id));
-            Buyable(it, () => G.BuyInstrument(i), () => G.InstrumentUnlocked(i) && G.Run.echo >= G.InstrumentCost(i));
+            Buyable(it, "buy", () => G.BuyInstrument(i), () => G.InstrumentUnlocked(i) && G.Run.echo >= G.InstrumentCost(i));
             it.Refresh = () =>
             {
                 bool open = G.InstrumentUnlocked(i);

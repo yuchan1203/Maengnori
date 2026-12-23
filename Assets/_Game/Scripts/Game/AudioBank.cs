@@ -2,23 +2,36 @@ using UnityEngine;
 
 namespace Maengnori
 {
-    /// <summary>미리 구워 둔 소리. Tools/AudioForge/forge.py가 만들고 SceneBuilder가 이름으로 채운다.</summary>
+    /// <summary>
+    /// 미리 구워 둔 소리. Tools/AudioForge의 forge.py가 셈으로 빚고 eleven.py가 받아 온 원본을 다듬는다.
+    /// SceneBuilder가 이름으로 채운다.
+    /// </summary>
     public sealed class AudioBank : ScriptableObject
     {
         [Header("다섯 음과 여운꽃. 음마다 낮은 것부터")]
         public AudioClip[] gung;
         public AudioClip[] sang, u, gak, chi, ghost;
-        [Header("두드림과 사건")]
-        public AudioClip tap;
-        public AudioClip heavy, charge, stoneHit, stoneBreak, stoneRise, feverStart, bigBell, windBell, cloudGong, woodenFish, drum;
-        public AudioClip thunder, silence, still, starLit, visitorCatch, targetDone;
+        [Header("두드림과 사건. 여럿이면 번갈아 난다")]
+        public AudioClip[] stoneDull;
+        public AudioClip[] thunder;
+        public AudioClip tap, stoneHit, heavy, charge, stoneBreak, stoneRise, feverStart, bigBell, windBell, cloudGong, woodenFish, koi, drum;
+        public AudioClip silence, still, starLit, visitorCatch, targetDone, enlightened;
+        [Header("찾아오는 것(두루미 나방 제비)과 돋는 것(얼음꽃 새싹)")]
+        public AudioClip[] visitors;
+        public AudioClip[] targets, frostTouch, sproutTouch;
+        [Header("붓과 두루마리")]
+        public AudioClip[] brush;
+        public AudioClip brushUp, brushDown, loopClose, scrollOpen, scrollClose;
+        [Header("바뀌는 계절(가을부터 제야까지)과 종각")]
+        public AudioClip[] seasons;
+        public AudioClip pavilionRise, bellReady;
         [Header("화면")]
-        public AudioClip uiHover;
-        public AudioClip uiClick, uiBuy, uiDeny, uiOpen, uiClose, brush, achievement, unlock;
+        public AudioClip[] plant;
+        public AudioClip uiHover, uiClick, uiBuy, uiDeny, uiOpen, uiClose, achievement, unlock;
         [Header("바탕. 계절 차례")]
         public AudioClip[] ambience;
         public AudioClip[] pads;
-        public AudioClip title, feverLoop, rainLoop, dawn;
+        public AudioClip title, feverLoop, rainLoop, dawn, morning;
 
         public AudioClip[] Tone(int t)
         {

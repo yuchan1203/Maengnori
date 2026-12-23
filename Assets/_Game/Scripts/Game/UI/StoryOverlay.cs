@@ -49,9 +49,14 @@ namespace Maengnori.UI
         {
             _words.AddToClassList("epitaph--scroll");
             _scroll.Open(act, layer);
+            UiSound.Play?.Invoke("scroll");
         }
 
-        public void RollUp() => _scroll.Close();
+        public void RollUp()
+        {
+            if (_scroll.Shown) UiSound.Play?.Invoke("roll");
+            _scroll.Close();
+        }
 
         public void Line(string text, string worth = "", int keepsake = -1)
         {

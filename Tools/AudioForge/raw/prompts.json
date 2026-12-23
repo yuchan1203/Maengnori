@@ -1,0 +1,136 @@
+{
+ "model": "eleven_text_to_sound_v3",
+ "prompt_influence": 0.5,
+ "sounds": {
+  "birds_1.mp3": {
+   "prompt": "Two songbirds singing at dawn, clear chirps, close recording",
+   "seconds": 12,
+   "loop": false
+  },
+  "birds_2.mp3": {
+   "prompt": "Two songbirds singing at dawn, clear chirps, close recording",
+   "seconds": 12,
+   "loop": false
+  },
+  "bowl_3.mp3": {
+   "prompt": "Bronze singing bowl struck once with a padded mallet, warm low hum, long slow decay, close recording",
+   "seconds": 6,
+   "loop": false
+  },
+  "brush_down_1.mp3": {
+   "prompt": "Bamboo brush laid down on a wooden rest, one light wooden tap, close recording",
+   "seconds": 0.68,
+   "loop": false
+  },
+  "brush_down_2.mp3": {
+   "prompt": "Bamboo brush laid down on a wooden rest, one light wooden tap, close recording",
+   "seconds": 0.68,
+   "loop": false
+  },
+  "crane_2.mp3": {
+   "prompt": "Crane bird calling twice far across a lake, field recording",
+   "seconds": 4,
+   "loop": false
+  },
+  "drizzle_1.mp3": {
+   "prompt": "Light rain falling on a pond, separate drops, field recording",
+   "seconds": 12,
+   "loop": true
+  },
+  "drop_4.mp3": {
+   "prompt": "One water drop falling into a cave pool, close recording",
+   "seconds": 1.48,
+   "loop": false
+  },
+  "ember_2.mp3": {
+   "prompt": "Charcoal embers burning low in a brazier, small soft crackles, close recording",
+   "seconds": 12,
+   "loop": true
+  },
+  "fish_1.mp3": {
+   "prompt": "Small fish nibbling at the surface of a pond, several tiny water plops, close recording",
+   "seconds": 3,
+   "loop": false
+  },
+  "fish_3.mp3": {
+   "prompt": "Small fish nibbling at the surface of a pond, several tiny water plops, close recording",
+   "seconds": 3,
+   "loop": false
+  },
+  "frost_spawn_b_3.mp3": {
+   "prompt": "Ice cubes crackling in a glass of cold water, small pops and clinks, close recording",
+   "seconds": 1.36,
+   "loop": false
+  },
+  "frost_touch_b_1.mp3": {
+   "prompt": "One small ice cube clinking against a glass once, close recording",
+   "seconds": 0.6,
+   "loop": false
+  },
+  "frost_touch_b_2.mp3": {
+   "prompt": "One small ice cube clinking against a glass once, close recording",
+   "seconds": 0.6,
+   "loop": false
+  },
+  "lapping_1.mp3": {
+   "prompt": "Small waves lapping against a lake shore, close recording",
+   "seconds": 22,
+   "loop": true
+  },
+  "plop_3.mp3": {
+   "prompt": "Fingertip lightly tapping still water once, small round soft plop, close-mic, gentle, short",
+   "seconds": 0.8,
+   "loop": false
+  },
+  "scroll_close_1.mp3": {
+   "prompt": "Paper scroll rolled up quickly, thick paper rustling, ending with one wooden tap, close recording",
+   "seconds": 1.2,
+   "loop": false
+  },
+  "scroll_open_b_2.mp3": {
+   "prompt": "Long paper scroll unrolled quickly across a wooden table, thick paper rustling and a wooden rod rolling, close recording",
+   "seconds": 1.6,
+   "loop": false
+  },
+  "season_autumn_b_1.mp3": {
+   "prompt": "Dry fallen leaves tumbling across a stone courtyard, close recording",
+   "seconds": 4,
+   "loop": false
+  },
+  "season_spring_2.mp3": {
+   "prompt": "Ice melting in spring, meltwater trickling and dripping into a stream, breeze in young leaves, close recording",
+   "seconds": 5,
+   "loop": false
+  },
+  "season_winter_b_2.mp3": {
+   "prompt": "Thick lake ice cracking far away, low booming echo across the frozen lake, field recording",
+   "seconds": 4,
+   "loop": false
+  },
+  "shore_2.mp3": {
+   "prompt": "Field crickets chirping slowly in the grass at night, clear single chirps, water lapping, field recording",
+   "seconds": 30,
+   "loop": true
+  },
+  "stone_dull_1.mp3": {
+   "prompt": "Soft ripple bumping against a big mossy boulder, dull muffled wet thud, short, quiet",
+   "seconds": 0.68,
+   "loop": false
+  },
+  "stone_dull_2.mp3": {
+   "prompt": "Soft ripple bumping against a big mossy boulder, dull muffled wet thud, short, quiet",
+   "seconds": 0.68,
+   "loop": false
+  },
+  "stone_dull_3.mp3": {
+   "prompt": "Soft ripple bumping against a big mossy boulder, dull muffled wet thud, short, quiet",
+   "seconds": 0.68,
+   "loop": false
+  },
+  "swallow_3.mp3": {
+   "prompt": "Barn swallow twittering once as it flies past, short, field recording",
+   "seconds": 2,
+   "loop": false
+  }
+ }
+}

@@ -539,14 +539,16 @@ namespace Maengnori.Core
             }
         }
 
-        /// <summary>직접 그은 고리 가운데 물결이 제 꼬리를 물고 꺼질 만큼 짧은 것이 있는가.</summary>
+        /// <summary>물결이 돌고 돌 만큼 긴 고리인가. 짧으면 제 꼬리를 물고 꺼진다.</summary>
+        public bool Circles(Stroke s) => s.closed && s.Length(LakeRadius) >= P.WaveSpeed * P.Recharge[0];
+
+        /// <summary>직접 그은 고리 가운데 물결이 돌지 못할 만큼 짧은 것이 있는가.</summary>
         public bool LoopTooShort
         {
             get
             {
                 if (Pattern != PatternId.Free) return false;
-                float need = P.WaveSpeed * P.Recharge[0];
-                foreach (var s in Perm.strokes) if (s.closed && s.Length(LakeRadius) < need) return true;
+                foreach (var s in Perm.strokes) if (s.closed && !Circles(s)) return true;
                 return false;
             }
         }

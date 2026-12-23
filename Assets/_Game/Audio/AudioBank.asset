@@ -35,10 +35,16 @@ MonoBehaviour:
   ghost:
   - {fileID: 8300000, guid: a9010ad2ccdb87243bb40d9df5253278, type: 3}
   - {fileID: 8300000, guid: d5da565ad71602744a49870c35520d8c, type: 3}
+  stoneDull:
+  - {fileID: 8300000, guid: 154b509054d0e5946aa8981a47f468ae, type: 3}
+  - {fileID: 8300000, guid: d8ffc5d478027ce40bbb965234405eb5, type: 3}
+  - {fileID: 8300000, guid: 5da1693eb77094a48b1f5b4734acbf49, type: 3}
+  thunder:
+  - {fileID: 8300000, guid: b076c9dc339f37349b448bd0662756e0, type: 3}
   tap: {fileID: 8300000, guid: 8ebe0574b3dbc464b8d39002487352fb, type: 3}
+  stoneHit: {fileID: 8300000, guid: af1551cbfaf2cae46838e174466e84db, type: 3}
   heavy: {fileID: 8300000, guid: d244fa108db09a1489f4ddaa8beb2225, type: 3}
   charge: {fileID: 8300000, guid: 9579ff5c05ddd7e4dac77dbe7ecbe6a8, type: 3}
-  stoneHit: {fileID: 8300000, guid: af1551cbfaf2cae46838e174466e84db, type: 3}
   stoneBreak: {fileID: 8300000, guid: 8c1aa365c683805468616ef027d3840a, type: 3}
   stoneRise: {fileID: 8300000, guid: 472c8991db4a0f043a58a52555149f26, type: 3}
   feverStart: {fileID: 8300000, guid: 8d710536293fc6647900550dd4acab11, type: 3}
@@ -46,20 +52,52 @@ MonoBehaviour:
   windBell: {fileID: 8300000, guid: 867ed4738b269c4488e123f7a9185450, type: 3}
   cloudGong: {fileID: 8300000, guid: 40b34390aaac33b45ac728c5871b410c, type: 3}
   woodenFish: {fileID: 8300000, guid: 6cb7958a566e0574dafcd4e0f212a536, type: 3}
+  koi: {fileID: 8300000, guid: 0808bbab48ecc324c8b665b5fdf6178e, type: 3}
   drum: {fileID: 8300000, guid: f736c3f743611ee4ab6590d7c5f7d0b3, type: 3}
-  thunder: {fileID: 8300000, guid: b076c9dc339f37349b448bd0662756e0, type: 3}
   silence: {fileID: 8300000, guid: e14915ecf50569c4d8ad9cb064c5ce39, type: 3}
   still: {fileID: 8300000, guid: 4cd4b9c87bd4d2c47834700f6d4b5b90, type: 3}
   starLit: {fileID: 8300000, guid: 85ae8c04663926b47a626e39447d9523, type: 3}
   visitorCatch: {fileID: 8300000, guid: 1aaddd63104f2fd47a86ddb0371663c1, type: 3}
   targetDone: {fileID: 8300000, guid: 596f6fb84ac8fbd4ab1bcfbada788c22, type: 3}
+  enlightened: {fileID: 8300000, guid: 0bbb784d2c4f19b4697c8bb9873c686a, type: 3}
+  visitors:
+  - {fileID: 8300000, guid: 71cff153a1f976d47b68b710a675639a, type: 3}
+  - {fileID: 8300000, guid: 6606a24f59cb1f941910177097e5d7ce, type: 3}
+  - {fileID: 8300000, guid: 1b6e81aa3bd885f4cbda280c9bda531e, type: 3}
+  targets:
+  - {fileID: 8300000, guid: 425a5a563d76f3042853c3a62cb45cef, type: 3}
+  - {fileID: 8300000, guid: 752ed6849f357b140bc93aed1771d079, type: 3}
+  frostTouch:
+  - {fileID: 8300000, guid: ebf1518c022e3a14a9121de923234b1a, type: 3}
+  - {fileID: 8300000, guid: 3a5d18eeaab2e9441ac6836f41f6e3ff, type: 3}
+  sproutTouch:
+  - {fileID: 8300000, guid: f3b259b0690443745b1b9c84bd6f022c, type: 3}
+  - {fileID: 8300000, guid: ca0581eda58dc8f49ab4c24c6d0b4a49, type: 3}
+  brush:
+  - {fileID: 8300000, guid: e2feb3d9248dc004496963e861c4285b, type: 3}
+  brushUp: {fileID: 8300000, guid: 353057a8670ed2e4ab11e9a1f8970fcb, type: 3}
+  brushDown: {fileID: 8300000, guid: 7019f79b0c66b304c9cd1c22361a6935, type: 3}
+  loopClose: {fileID: 8300000, guid: 682b810c85cf2d94390c693a620db888, type: 3}
+  scrollOpen: {fileID: 8300000, guid: c2244b338f0bb1d49b39cf724efd3b01, type: 3}
+  scrollClose: {fileID: 8300000, guid: 81ebe742583ad984ba08df482a5e5dfe, type: 3}
+  seasons:
+  - {fileID: 8300000, guid: 3ef82d320f4f3c54eac9a9fab60e042b, type: 3}
+  - {fileID: 8300000, guid: 6802b03b2b2d06f478aab1d2683eecf4, type: 3}
+  - {fileID: 8300000, guid: 747ba7d92a798a94fbd585731aefbf72, type: 3}
+  - {fileID: 8300000, guid: 904aa98158b41504cacf1e4a9659a33d, type: 3}
+  - {fileID: 8300000, guid: 089d65f85503b364a9582dc10ef52448, type: 3}
+  pavilionRise: {fileID: 8300000, guid: e11a9d20e8f5d184eaa1563f8be53974, type: 3}
+  bellReady: {fileID: 8300000, guid: 3f3991810ae26444c8504f5ac9a6c81b, type: 3}
+  plant:
+  - {fileID: 8300000, guid: 4377a1a4c0230b248ab4dc98fbecf62b, type: 3}
+  - {fileID: 8300000, guid: eb81b38c1f8666e479d96e0f608850c8, type: 3}
+  - {fileID: 8300000, guid: c3c7573663bd3c64580052ac7fb5f308, type: 3}
   uiHover: {fileID: 8300000, guid: 6e2b445f4ca2cc94c9d29987ccdd342d, type: 3}
   uiClick: {fileID: 8300000, guid: 3e2cb2e643e437e42b7e0742a359a273, type: 3}
   uiBuy: {fileID: 8300000, guid: dae8583c47f1350438bfd267c208f5d2, type: 3}
   uiDeny: {fileID: 8300000, guid: f425c89b4aeef8543889b1c63fd8a145, type: 3}
   uiOpen: {fileID: 8300000, guid: 44453103f3004db4cbf5f959a509ce02, type: 3}
   uiClose: {fileID: 8300000, guid: 283c2adaa26efe042ad0125c79eec82b, type: 3}
-  brush: {fileID: 8300000, guid: e2feb3d9248dc004496963e861c4285b, type: 3}
   achievement: {fileID: 8300000, guid: e22cf2b42806af249add73449c047496, type: 3}
   unlock: {fileID: 8300000, guid: f52a3d33b5d96e142bd0e562c4a2243a, type: 3}
   ambience:
@@ -80,3 +118,4 @@ MonoBehaviour:
   feverLoop: {fileID: 8300000, guid: 754dbeb15686cb74c8a2ada42186a0aa, type: 3}
   rainLoop: {fileID: 8300000, guid: 164342cdbe3f98c4c97c01150dbe661d, type: 3}
   dawn: {fileID: 8300000, guid: 2849ef6389e40ac44953cf4d83a8f291, type: 3}
+  morning: {fileID: 8300000, guid: 484ccda6afe457243bfd2ec5ca1d727d, type: 3}

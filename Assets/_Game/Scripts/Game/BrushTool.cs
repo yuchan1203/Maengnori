@@ -20,6 +20,8 @@ namespace Maengnori
         Game G => _host.Game;
         public bool Drawing => _drawing;
         public bool CanUndo => _work.Count > 0;
+        /// <summary>마지막 획이 물결이 돌 수 있는 고리로 닫혔다.</summary>
+        public bool Looped { get; private set; }
 
         /// <summary>붓을 들 때. 직접 그은 길이 있으면 거기에 이어서 긋는다.</summary>
         public void Begin()
@@ -95,6 +97,7 @@ namespace Maengnori
             if (s == null) return false;
             if (_work.Count >= LotusLayout.MaxStrokes) _work.RemoveAt(0);
             _work.Add(s);
+            Looped = G.Circles(s);
             Apply();
             return true;
         }

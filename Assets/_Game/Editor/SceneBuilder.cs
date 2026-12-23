@@ -158,7 +158,7 @@ namespace Maengnori.EditorTools
                 }
                 return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             }
-            Debug.LogError("소리가 없습니다: " + name + ". Tools/AudioForge/forge.py를 먼저 돌리세요.");
+            Debug.LogError("소리가 없습니다: " + name + ". Tools/AudioForge의 forge.py와 eleven.py를 먼저 돌리세요.");
             return null;
         }
 
@@ -183,6 +183,7 @@ namespace Maengnori.EditorTools
             b.heavy = Clip("heavy");
             b.charge = Clip("charge");
             b.stoneHit = Clip("stone_hit");
+            b.stoneDull = Clips("stone_dull_", "1", "2", "3");
             b.stoneBreak = Clip("stone_break");
             b.stoneRise = Clip("stone_rise");
             b.feverStart = Clip("fever_start");
@@ -190,20 +191,35 @@ namespace Maengnori.EditorTools
             b.windBell = Clip("wind_bell");
             b.cloudGong = Clip("cloud_gong");
             b.woodenFish = Clip("wooden_fish");
+            b.koi = Clip("koi");
             b.drum = Clip("drum");
-            b.thunder = Clip("thunder");
+            b.thunder = Clips("", "thunder");
             b.silence = Clip("silence");
             b.still = Clip("still");
             b.starLit = Clip("star_lit");
             b.visitorCatch = Clip("visitor_catch");
             b.targetDone = Clip("target_done");
+            b.enlightened = Clip("enlightened");
+            b.visitors = Clips("visitor_", "crane", "moth", "swallow");
+            b.targets = Clips("", "frost_spawn", "sprout_spawn");
+            b.frostTouch = Clips("frost_touch_", "1", "2");
+            b.sproutTouch = Clips("sprout_touch_", "1", "2");
+            b.brush = Clips("", "brush");
+            b.brushUp = Clip("brush_up");
+            b.brushDown = Clip("brush_down");
+            b.loopClose = Clip("loop_close");
+            b.scrollOpen = Clip("scroll_open");
+            b.scrollClose = Clip("scroll_close");
+            b.seasons = Clips("season_", "autumn", "winter", "spring", "summer", "last_night");
+            b.pavilionRise = Clip("pavilion_rise");
+            b.bellReady = Clip("bell_ready");
+            b.plant = Clips("plant_", "1", "2", "3");
             b.uiHover = Clip("ui_hover");
             b.uiClick = Clip("ui_click");
             b.uiBuy = Clip("ui_buy");
             b.uiDeny = Clip("ui_deny");
             b.uiOpen = Clip("ui_open");
             b.uiClose = Clip("ui_close");
-            b.brush = Clip("brush");
             b.achievement = Clip("achievement");
             b.unlock = Clip("unlock");
             string[] seasons = { "late_summer", "autumn", "winter", "spring", "summer", "last_night" };
@@ -213,6 +229,7 @@ namespace Maengnori.EditorTools
             b.feverLoop = Clip("fever_loop");
             b.rainLoop = Clip("rain_loop");
             b.dawn = Clip("dawn");
+            b.morning = Clip("amb_dawn");
             EditorUtility.SetDirty(b);
             return b;
         }

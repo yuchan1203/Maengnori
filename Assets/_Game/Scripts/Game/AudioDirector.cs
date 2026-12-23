@@ -23,11 +23,13 @@ namespace Maengnori
         readonly AudioSource[] _notes = new AudioSource[NoteVoices];
         readonly double[] _until = new double[NoteVoices];
         readonly AudioSource[] _fx = new AudioSource[FxVoices];
-        int _fxNext;
         readonly List<Cue> _cues = new List<Cue>();
         double _nextBeat;
         int _direct;
-        readonly Dictionary<AudioClip, float> _last = new Dictionary<AudioClip, float>();
+        // 마지막으로 난 때와, 묶음에서 마지막으로 고른 것. 열쇠는 소리 하나이거나 묶음이다
+        readonly Dictionary<object, float> _last = new Dictionary<object, float>();
+        readonly Dictionary<AudioClip[], int> _turn = new Dictionary<AudioClip[], int>();
+        readonly float[] _starts = new float[FxVoices];
 
         sealed class Loop
         {
@@ -37,10 +39,10 @@ namespace Maengnori
         }
 
         readonly Loop _pad = new Loop(), _air = new Loop();
-        AudioSource _fever, _rain, _charge, _dawn;
+        AudioSource _fever, _rain, _charge, _dawn, _morning;
         AudioLowPassFilter _water;
         float _duck = 1, _noteLevel = 1, _musicFade = 1, _readyAt;
-        bool _risePending, _ended;
+        bool _risePending, _ended, _rising, _bellReady;
 
         Game G => _host.Game;
         SettingState S => G.Data.settings;
@@ -60,6 +62,7 @@ namespace Maengnori
             _rain = Source("Rain", true, _bank.rainLoop);
             _charge = Source("Charge", false, _bank.charge);
             _dawn = Source("Dawn", false, _bank.dawn);
+            _morning = Source("Morning", true, _bank.morning);
             _water = host.MainCamera.gameObject.AddComponent<AudioLowPassFilter>();
             _water.cutoffFrequency = 22000;
             UiSound.Play = Named;
@@ -88,16 +91,16 @@ namespace Maengnori
 
         void Fx(AudioClip clip, float volume = 1, float pitch = 1, float gap = 0, float pan = 0, float delay = 0)
         {
-            if (clip == null) return;
-            if (gap > 0)
+            if (clip == null || !Rested(clip, gap)) return;
+            // 아직 울리는 소리를 끊지 않게 빈자리를 찾는다. 다 찼으면 가장 먼저 난 것이 자리를 내준다
+            int at = 0;
+            for (int k = 0; k < FxVoices; k++)
             {
-                if (_last.TryGetValue(clip, out float at) && Time.unscaledTime - at < gap) return;
-                _last[clip] = Time.unscaledTime;
+                if (!_fx[k].isPlaying) { at = k; break; }
+                if (_starts[k] < _starts[at]) at = k;
             }
-            var s = _fx[_fxNext];
-            // 아직 울리는 큰 소리를 끊지 않게 비어 있는 자리를 먼저 찾는다
-            for (int k = 0; k < FxVoices && s.isPlaying; k++) s = _fx[(_fxNext + k) % FxVoices];
-            _fxNext = (_fxNext + 1) % FxVoices;
+            var s = _fx[at];
+            _starts[at] = Time.unscaledTime + delay;
             s.clip = clip;
             s.pitch = pitch;
             s.panStereo = pan;
@@ -105,6 +108,26 @@ namespace Maengnori
             if (delay > 0) s.PlayDelayed(delay);
             else s.Play();
         }
+
+        /// <summary>같은 일이 거듭돼도 똑같이 들리지 않게, 방금 난 것을 빼고 하나를 고른다.</summary>
+        void Fx(AudioClip[] set, float volume = 1, float pitch = 1, float gap = 0, float pan = 0, float delay = 0)
+        {
+            if (set == null || set.Length == 0 || !Rested(set, gap)) return;
+            int k = Random.Range(0, set.Length);
+            if (set.Length > 1 && _turn.TryGetValue(set, out int before) && k == before) k = (k + Random.Range(1, set.Length)) % set.Length;
+            _turn[set] = k;
+            Fx(set[k], volume, pitch, 0, pan, delay);
+        }
+
+        bool Rested(object key, float gap)
+        {
+            if (gap <= 0) return true;
+            if (_last.TryGetValue(key, out float at) && Time.unscaledTime - at < gap) return false;
+            _last[key] = Time.unscaledTime;
+            return true;
+        }
+
+        static AudioClip At(AudioClip[] set, int i) => set != null && i >= 0 && i < set.Length ? set[i] : null;
 
         void Named(string name)
         {
@@ -116,7 +139,16 @@ namespace Maengnori
                 case "open": Fx(_bank.uiOpen, 0.9f, 1, 0.05f); break;
                 case "close": Fx(_bank.uiClose, 0.8f, 1, 0.05f); break;
                 case "buy": Fx(_bank.uiBuy, 0.7f, 1 + Random.Range(-0.03f, 0.05f), 0.055f); break;
-                case "brush": Fx(_bank.brush, 0.9f, Random.Range(0.9f, 1.1f), 0.1f); break;
+                case "plant": Fx(_bank.plant, 0.7f, Random.Range(0.94f, 1.08f), 0.055f); break;
+                case "brush": Fx(_bank.brush, 0.9f, Random.Range(0.94f, 1.06f), 0.1f); break;
+                case "brushUp": Fx(_bank.brushUp, 0.8f); break;
+                case "brushDown": Fx(_bank.brushDown, 0.8f); break;
+                case "loop": Fx(_bank.loopClose, 0.8f); break;
+                case "scroll": Fx(_bank.scrollOpen, 0.8f); break;
+                case "roll": Fx(_bank.scrollClose, 0.7f); break;
+                case "enter": Fx(_bank.tap, 0.62f); break;
+                // 손으로 흔든 풍경은 저절로 부는 바람보다 또렷하다. 뒤따르는 바람 소리는 간격에 걸려 겹치지 않는다
+                case "chime": Fx(_bank.windBell, 0.55f, 1, 0.05f); break;
                 case "still": Fx(_bank.still, 1); break;
                 case "dawn":
                     _ended = true;
@@ -136,6 +168,8 @@ namespace Maengnori
                 case GameEventKind.Tap: Fx(_bank.tap, 0.62f, Random.Range(0.94f, 1.07f), 0.04f, Pan(e.X)); break;
                 case GameEventKind.Heavy: Fx(_bank.heavy, 0.55f + 0.4f * (float)e.Value, 1.06f - 0.1f * (float)e.Value, 0, Pan(e.X)); break;
                 case GameEventKind.StoneHit:
+                    // 조건을 못 맞춘 물결은 돌에 둔하게 부딪히고 만다. 저절로 이는 물결마다 나므로 드문드문 낸다
+                    if (e.Index <= 0) { Fx(_bank.stoneDull, 0.24f, Random.Range(0.92f, 1.08f), 1.1f, Pan(e.X)); break; }
                     Fx(_bank.stoneHit, 0.20f + 0.5f * Mathf.Clamp01((float)(e.Value * 40)), Random.Range(0.86f, 1.14f), 0.13f, Pan(e.X));
                     break;
                 case GameEventKind.StoneBroken: Fx(_bank.stoneBreak, 1); _duck = 0.15f; break;
@@ -150,20 +184,29 @@ namespace Maengnori
                 case GameEventKind.FeverStart: Fx(_bank.feverStart, 0.95f); _duck = 0.5f; break;
                 case GameEventKind.WindGust: Fx(_bank.windBell, 0.26f, Random.Range(0.96f, 1.05f), 1.6f, Pan(e.X)); break;
                 case GameEventKind.RainStart: Fx(_bank.cloudGong, e.Index == 1 ? 0.75f : 0.35f, 1, 1); break;
-                case GameEventKind.KoiCalled: Fx(_bank.woodenFish, 0.85f); break;
+                case GameEventKind.KoiCalled: Fx(_bank.woodenFish, 0.85f); Fx(_bank.koi, 0.5f, 1, 0, 0, 1.1f); break;
                 case GameEventKind.DrumBeat: Fx(_bank.drum, Mathf.Clamp(0.45f + 0.15f * (float)e.Value, 0, 1)); break;
                 case GameEventKind.Lightning: Fx(_bank.thunder, 0.42f, Random.Range(0.88f, 1.1f), 1, Pan(e.X)); break;
                 case GameEventKind.SilenceWave: Fx(_bank.silence, 0.5f, 1, 2, Pan(e.X)); break;
                 case GameEventKind.StarBought: Fx(_bank.starLit, 0.8f, Random.Range(0.98f, 1.03f), 0.06f); break;
-                case GameEventKind.VisitorCaught: Fx(_bank.visitorCatch, 0.85f, 1, 0, Pan(e.X)); break;
+                case GameEventKind.VisitorSpawned: Fx(At(_bank.visitors, e.Index), 0.6f, 1, 0, Pan(e.X)); break;
+                case GameEventKind.VisitorCaught:
+                    Fx(_bank.visitorCatch, 0.75f, 1, 0, Pan(e.X));
+                    Fx(At(_bank.visitors, e.Index), 0.5f, 1.12f, 0, Pan(e.X), 0.12f);
+                    break;
+                case GameEventKind.TargetSpawned: Fx(At(_bank.targets, e.Index), 0.55f, 1, 0, Pan(e.X)); break;
                 // 다 차 갈수록 높아진다
-                case GameEventKind.TargetProgress: Fx(_bank.starLit, 0.28f, 0.9f + 0.6f * Mathf.Clamp01((float)e.Value), 0.05f, Pan(e.X)); break;
+                case GameEventKind.TargetProgress:
+                    Fx(e.Index == 0 ? _bank.frostTouch : _bank.sproutTouch, 0.42f, 0.9f + 0.45f * Mathf.Clamp01((float)e.Value), 0.07f, Pan(e.X));
+                    break;
                 case GameEventKind.TargetDone: Fx(_bank.targetDone, 0.9f, 1, 0, Pan(e.X)); break;
                 case GameEventKind.Achievement: Fx(_bank.achievement, 0.5f, 1, 1.2f); break;
                 case GameEventKind.ToneUnlocked:
                 case GameEventKind.InstrumentUnlocked:
-                case GameEventKind.KoanUnlocked:
-                case GameEventKind.Enlightened: Fx(_bank.unlock, 0.75f, 1, 3f, 0, 0.4f); break;
+                case GameEventKind.PatternUnlocked:
+                case GameEventKind.KoanUnlocked: Fx(_bank.unlock, 0.75f, 1, 3f, 0, 0.4f); break;
+                case GameEventKind.Enlightened: Fx(_bank.enlightened, 0.8f, 1, 3f, 0, 0.4f); break;
+                case GameEventKind.ActStarted: Fx(At(_bank.seasons, e.Index - 1), 0.8f); break;
                 case GameEventKind.BellRung: Fx(_bank.bigBell, 1); _duck = 0.35f; break;
                 case GameEventKind.LotusBought: if (e.Value > 0) Fx(_bank.achievement, 0.4f, 1.12f, 1.2f); break;
             }
@@ -267,9 +310,12 @@ namespace Maengnori
         public void Replaced()
         {
             if (_bank == null) return;
-            _ended = _risePending = false;
+            _ended = _risePending = _bellReady = false;
+            _rising = _host.Pavilion.Rising;
             _dawn.Stop();
             _cues.Clear();
+            // 조금 뒤에 나기로 한 소리는 지난 호수의 것이다
+            for (int i = 0; i < FxVoices; i++) if (_starts[i] > Time.unscaledTime) _fx[i].Stop();
         }
 
         public void Tick(float dt)
@@ -281,14 +327,18 @@ namespace Maengnori
             _noteLevel = Mathf.MoveTowards(_noteLevel, _ended ? 0.22f : busy ? 0.45f : 1, dt * 1.2f);
             _musicFade = Mathf.MoveTowards(_musicFade, _ended || G.Perm.finished ? 0 : 1, dt * 0.3f);
             if (_risePending && !_host.Story.Due) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
+            Edges();
 
             int season = Mathf.Clamp(G.Perm.act, 0, 5);
             float music = S.music * S.master * _duck * _musicFade, air = S.ambient * S.master;
             bool fever = G.Run.feverLeft > 0;
             Turn(_pad, _host.Started || _host.HadSave ? _bank.pads[season] : _bank.title, music * (fever ? 0.30f : 0.55f), dt, 5f);
-            Turn(_air, _bank.ambience[season], air * (_ended ? 0.25f : 0.55f), dt, 5f);
+            float day = Mathf.Clamp01(_host.Sky.Dawn);
+            Turn(_air, _bank.ambience[season], air * (_ended ? 0.25f : 0.55f) * (1 - day), dt, 5f);
             Bed(_fever, fever ? 0.42f * S.music * S.master : 0, dt, fever ? 0.9f : 0.35f);
             Bed(_rain, G.Raining ? 0.36f * air : 0, dt, 0.4f);
+            // 해가 뜨면 밤의 소리가 새소리에 자리를 내준다. 끝 노래가 흐르는 동안에는 그 아래에 둔다
+            Bed(_morning, day * air * (_dawn.isPlaying ? 0.28f : 0.55f), dt, 0.25f);
             if (_dawn.isPlaying) _dawn.volume = S.music * S.master;
 
             float charge = _host.Input.Charge;
@@ -300,6 +350,17 @@ namespace Maengnori
             float dim = Mathf.Max(_host.Sky.Dim, _host.Input.StillHold);
             _water.cutoffFrequency = Mathf.Lerp(_water.cutoffFrequency, dim < 0.02f ? 22000 : 22000 * Mathf.Pow(0.028f, dim), 1 - Mathf.Exp(-dt * 8));
             Schedule();
+        }
+
+        /// <summary>사건으로 오지 않고 상태가 바뀌는 순간에 나는 소리.</summary>
+        void Edges()
+        {
+            bool rising = _host.Pavilion.Rising, ready = _host.Started && G.InFinale && G.CanRingBell;
+            if (rising && !_rising && _host.Story.Busy) Fx(_bank.pavilionRise, 0.7f);
+            // 저절로 사들이느라 종 값 언저리를 오르내려도 거듭 울리지 않게 뜸을 둔다
+            if (ready && !_bellReady) Fx(_bank.bellReady, 0.6f, 1, 10f);
+            _rising = rising;
+            _bellReady = ready;
         }
     }
 }

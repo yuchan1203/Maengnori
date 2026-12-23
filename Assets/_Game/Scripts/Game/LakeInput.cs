@@ -55,7 +55,7 @@ namespace Maengnori
             Brush.Begin();
             _host.Lake.BrushMode = true;
             _host.Cam.Plan = true;
-            UiSound.Open();
+            UiSound.Play?.Invoke("brushUp");
             _ui.BrushBar.Refresh();
         }
 
@@ -66,7 +66,7 @@ namespace Maengnori
             Brush.Cancel();
             _host.Lake.BrushMode = false;
             _host.Cam.Plan = false;
-            UiSound.Close();
+            UiSound.Play?.Invoke("brushDown");
         }
 
         /// <summary>여운꽃이 필 자리를 고르기 시작한다.</summary>
@@ -222,7 +222,10 @@ namespace Maengnori
                 Brush.Down(_lake);
                 UiSound.Play?.Invoke("brush");
             }
-            else if (!held) { if (Brush.Drawing) Brush.Up(); }
+            else if (!held)
+            {
+                if (Brush.Drawing && Brush.Up() && Brush.Looped) UiSound.Play?.Invoke("loop");
+            }
             else if (hit) Brush.Move(_lake); // 수평선 위를 가리키는 동안에는 붓이 멈춘다
         }
 

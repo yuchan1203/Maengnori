@@ -152,6 +152,7 @@ namespace Maengnori
         {
             if (Started) return;
             Started = true;
+            UiSound.Play?.Invoke("enter");
             if (Game.Perm.finished) { Story.PlayAfter(); return; }
             if (!Game.Perm.introSeen) { Story.PlayIntro(); return; }
             // 자리를 비운 몫부터 보여 준다. 창이 열려 있는 동안 밀린 이야기는 차례를 기다린다

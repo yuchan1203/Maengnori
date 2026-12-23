@@ -174,6 +174,7 @@ namespace Maengnori.UI
         {
             if (!G.InstrumentUnlocked(i)) return;
             if (!G.PlayInstrument(i)) UiSound.Deny();
+            else if (i == 0) UiSound.Play?.Invoke("chime");
         }
 
         VisualElement Tool(Sign sign, string name, string key, Action act, Action<Tip> more = null)
