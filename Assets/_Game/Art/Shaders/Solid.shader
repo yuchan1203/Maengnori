@@ -61,6 +61,9 @@ Shader "Maengnori/Solid"
                 n = dot(n, V) < 0 ? -n : n;
                 float grain = ValueNoise3(i.os * float3(9, 26, 9)) * .6 + ValueNoise3(i.os * 31) * .4;
                 float3 albedo = i.color.rgb * lerp(1, .62 + grain * .76, _Grain);
+                // 먹과 단청은 한 번에 고르게 칠해지지 않는다. 넓은 붓이 지나간 자리마다 짙고 옅다
+                float wash = ValueNoise3(i.os * float3(1.5, 2.3, 1.5) + 3) * .62 + ValueNoise3(i.os * float3(4.3, 6.1, 4.3)) * .38;
+                albedo *= .66 + .68 * wash;
                 // 막 물에서 올라온 자리는 젖어 어둡고 반들거린다
                 float wet = exp(-max(i.ws.y, 0) * 1.3) * _Wet;
                 albedo *= 1 - wet * .45;
@@ -72,8 +75,11 @@ Shader "Maengnori/Solid"
                 c += (albedo * 2.6 + .012) * field * side * exp(-max(i.ws.y, 0) * .30);
                 float3 H = normalize(V + _MoonDir.xyz);
                 float gloss = saturate(_Gloss + wet * .5);
-                c += _MoonColor.rgb * pow(saturate(dot(n, H)), lerp(12, 90, gloss)) * gloss * .8;
-                float rim = pow(1 - saturate(dot(n, V)), 3.2);
+                c += _MoonColor.rgb * pow(saturate(dot(n, H)), lerp(12, 90, gloss)) * gloss * .45;
+                // 옆으로 비껴 선 면에는 먹선이 선다
+                float facing = saturate(dot(n, V));
+                c *= 1 - .55 * smoothstep(.36, .10, facing) * (.6 + .4 * wash);
+                float rim = pow(1 - facing, 3.2);
                 c += _MoonColor.rgb * rim * .16 * saturate(n.y * .5 + .6);
                 c += _Emit.rgb * i.color.a * _EmitGain;
                 c = lerp(c, c * float3(1.35, 1.05, .85) + albedo * float3(.62, .34, .18), _Dawn);
