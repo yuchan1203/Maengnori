@@ -2,23 +2,23 @@ using UnityEngine;
 
 namespace Maengnori
 {
-    /// <summary>미리 구워 둔 소리. Tools/AudioForge가 만든다.</summary>
+    /// <summary>미리 구워 둔 소리. Tools/AudioForge/forge.py가 만들고 SceneBuilder가 이름으로 채운다.</summary>
     public sealed class AudioBank : ScriptableObject
     {
-        [Header("다섯 음. 음마다 낮은 것부터")]
+        [Header("다섯 음과 여운꽃. 음마다 낮은 것부터")]
         public AudioClip[] gung;
         public AudioClip[] sang, u, gak, chi, ghost;
         [Header("두드림과 사건")]
         public AudioClip tap;
         public AudioClip heavy, charge, stoneHit, stoneBreak, stoneRise, feverStart, bigBell, windBell, cloudGong, woodenFish, drum;
-        public AudioClip thunder, silence, still, starLit, visitorCatch, targetDone, firework;
+        public AudioClip thunder, silence, still, starLit, visitorCatch, targetDone;
         [Header("화면")]
         public AudioClip uiHover;
         public AudioClip uiClick, uiBuy, uiDeny, uiOpen, uiClose, brush, achievement, unlock;
-        [Header("바탕")]
+        [Header("바탕. 계절 차례")]
         public AudioClip[] ambience;
         public AudioClip[] pads;
-        public AudioClip feverLoop, rainLoop, dawn;
+        public AudioClip title, feverLoop, rainLoop, dawn;
 
         public AudioClip[] Tone(int t)
         {
