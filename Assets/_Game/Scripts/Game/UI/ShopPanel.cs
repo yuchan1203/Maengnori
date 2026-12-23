@@ -164,7 +164,9 @@ namespace Maengnori.UI
                 it.Name.Set(def.Name);
                 it.Count.Set(have + "송이" + (n > 1 ? "  <color=#F2B84B>+" + n + "</color>" : ""));
                 int mile = Game.NextMilestone(have);
-                it.Sub.Set("한 송이 " + Num.Format(G.P.Value[t]) + (mile > 0 ? " · " + mile + "송이에 " + Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang)) : ""));
+                // 항하사부터는 단위가 길어 값과 부딪히므로 말을 줄인다
+                string each = Num.Format(G.P.Value[t]);
+                it.Sub.Set("한 송이 " + each + (mile > 0 ? " · " + mile + (each.Length > 7 ? "에 " : "송이에 ") + Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang)) : ""));
                 Price(it, G.LotusCostTotal(t, n), false, full);
                 if (full) it.Cost.Set("가득 참");
             };

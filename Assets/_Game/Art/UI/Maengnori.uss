@@ -148,14 +148,14 @@ Label { margin: 0; padding: 0; }
 .item--done .item__times { display: none; }
 .item--done .item__cost { font-size: 14px; color: var(--paper-soft); }
 .item--bump { scale: 1.02; }
-.item__icon { width: 42px; height: 42px; margin-right: 11px; align-items: center; justify-content: center; }
-.item__mid { flex-grow: 1; flex-shrink: 1; }
+.item__icon { width: 42px; height: 42px; margin-right: 11px; flex-shrink: 0; align-items: center; justify-content: center; }
+.item__mid { flex-grow: 1; flex-shrink: 1; overflow: hidden; }
 .item__line { flex-direction: row; align-items: center; }
 .item__name { font-size: 17px; -unity-font-definition: var(--f-serif); }
 .item__hanja { font-size: 14px; -unity-font-definition: var(--f-hanja); color: var(--paper-faint); margin-left: 5px; }
 .item__count { font-size: 14px; color: var(--paper-soft); margin-left: 8px; }
-.item__sub { font-size: 12px; color: var(--paper-soft); margin-top: 1px; }
-.item__right { align-items: flex-end; margin-left: 8px; min-width: 92px; }
+.item__sub { font-size: 12px; color: var(--paper-soft); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item__right { align-items: flex-end; margin-left: 8px; min-width: 92px; flex-shrink: 0; }
 .item__cost { font-size: 16px; color: var(--paper-faint); }
 .item--can .item__cost { color: var(--gold); }
 .item__times { font-size: 12px; color: var(--paper-faint); }
