@@ -107,6 +107,7 @@ namespace Maengnori
             lake.CursorOn = false;
             lake.CursorCharge = 0;
             if (!Application.isFocused && !Application.isEditor) { Away(dt); return; }
+            Wake();
             Keys(Mode);
             var mode = Mode; // 방금 누른 키가 창이나 붓을 바꿨을 수 있다
             if (mode != InputMode.Still) _host.Sky.Dim = Mathf.MoveTowards(_host.Sky.Dim, _host.Story.Dim, dt * 1.6f);
@@ -241,6 +242,17 @@ namespace Maengnori
             StillOn = false;
             _still = 0;
             _host.Story.PlayStill(_lake.x, _lake.y, _koan);
+        }
+
+        /// <summary>
+        /// 창이 뒤로 가면 입력 장치는 잠시 꺼졌다가 앞으로 올 때 켜진다. 그 사이 초점 설정이 바뀌면
+        /// 자판만 꺼진 채 남아 모든 키가 먹지 않으므로, 앞에 있는데 꺼져 있으면 다시 켠다.
+        /// </summary>
+        static void Wake()
+        {
+            if (Application.isEditor) return;
+            var kb = Keyboard.current;
+            if (kb != null && !kb.enabled) InputSystem.EnableDevice(kb);
         }
 
         void Keys(InputMode mode)
