@@ -16,6 +16,8 @@ public static class AutoPlay
     public static string Begin(int stepsPerFrame, int profile, bool fresh)
     {
         if (!EditorApplication.isPlaying) return "플레이 중이 아니다";
+        // Captures는 저장소에 없어 새로 받은 곳에는 폴더부터 만든다
+        Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
         File.WriteAllText(LogPath, "");
         var h = GameHost.I;
         if (fresh)
