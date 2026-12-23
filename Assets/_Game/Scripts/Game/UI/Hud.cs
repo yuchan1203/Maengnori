@@ -138,7 +138,9 @@ namespace Maengnori.UI
                     t.Row("늘 하는 일", def.Passive);
                 });
             }
-            _pulse = Ui.Box("pulse", Ui.Box("pulse__inner", _core, _instr));
+            var under = new InkWash(new Color(0.012f, 0.016f, 0.030f, 0.80f));
+            under.AddToClassList("pulse__wash");
+            _pulse = Ui.Box("pulse", Ui.Box("pulse__inner", under, _core, _instr));
             Add(_pulse);
         }
 

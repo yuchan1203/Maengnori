@@ -86,6 +86,7 @@ Label { margin: 0; padding: 0; }
 
 .pulse { position: absolute; left: 400px; right: 440px; bottom: 26px; align-items: center; }
 .pulse__inner { flex-direction: row; align-items: flex-end; }
+.pulse__wash { left: -90px; right: -60px; top: -46px; bottom: -50px; }
 .pulse__core { width: 330px; align-items: center; }
 .pulse__text { font-size: 14px; color: var(--paper-soft); height: 20px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
 .pulse__bar { width: 330px; height: 34px; margin-top: 2px; }
@@ -160,7 +161,7 @@ Label { margin: 0; padding: 0; }
 .toasts { position: absolute; left: 34px; bottom: 130px; width: 370px; transition-property: bottom; transition-duration: 0.35s; }
 .toasts--high { bottom: 270px; }
 .toast {
-    flex-direction: row; align-items: center; padding: 9px 14px 9px 11px; margin-top: 7px; background-color: rgba(9, 12, 19, 0.84); border-left-width: 3px; border-color: var(--gold); border-radius: 3px;
+    flex-direction: row; align-items: center; padding: 9px 14px 9px 11px; margin-top: 7px; background-color: rgba(9, 12, 19, 0.94); border-left-width: 3px; border-color: var(--gold); border-radius: 3px;
     opacity: 0; translate: -26px 0; transition-property: opacity, translate; transition-duration: 0.35s; transition-timing-function: ease-out-cubic;
 }
 .toast--in { opacity: 1; translate: 0 0; }
@@ -268,9 +269,9 @@ Label { margin: 0; padding: 0; }
 .minibtn { height: 36px; padding: 0 14px; margin-left: 8px; font-size: 14px; }
 
 .finale { position: absolute; left: 0; right: 408px; bottom: 116px; align-items: center; }
-.bellbtn { width: 380px; height: 66px; border-radius: 8px; border-width: 1px; border-color: rgba(242, 184, 75, 0.4); background-color: rgba(9, 12, 19, 0.82); align-items: center; justify-content: center; overflow: hidden; transition-property: background-color, border-color; transition-duration: 0.15s; }
-.bellbtn--can { border-color: var(--gold); background-color: rgba(120, 78, 20, 0.62); }
-.bellbtn--can:hover { background-color: rgba(160, 104, 28, 0.75); }
+.bellbtn { width: 380px; height: 66px; border-radius: 8px; border-width: 1px; border-color: rgba(242, 184, 75, 0.4); background-color: rgba(9, 12, 19, 0.93); align-items: center; justify-content: center; overflow: hidden; transition-property: background-color, border-color; transition-duration: 0.15s; }
+.bellbtn--can { border-color: var(--gold); background-color: rgba(92, 60, 18, 0.95); }
+.bellbtn--can:hover { background-color: rgba(134, 88, 26, 0.96); }
 .bellbtn__a { font-size: 21px; -unity-font-definition: var(--f-serif); }
 .bellbtn__b { font-size: 14px; color: var(--paper-soft); }
 
