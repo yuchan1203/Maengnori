@@ -22,6 +22,9 @@ namespace Maengnori.UI
         readonly float[] _flash = new float[35];
         // 별마다 하는 일을 그림 하나로 단다
         readonly SignIcon[] _signs = new SignIcon[35];
+        // 지금 켤 수 있는 별에는 값을 함께 적는다
+        readonly Label[] _costs = new Label[35];
+        float _costT;
         readonly Label[] _quarters = new Label[5];
         readonly SignIcon[] _seasons = new SignIcon[5];
         Vector2 _c;
@@ -37,6 +40,7 @@ namespace Maengnori.UI
                 var def = Content.Stars[i];
                 Add(_signs[i] = new SignIcon(Boons.Of(def), i < 7 ? 22 : 24));
                 _signs[i].AddToClassList("sky__sign");
+                Add(_costs[i] = Ui.Text("", "sky__cost"));
             }
             for (int i = 1; i < 5; i++)
             {
@@ -86,6 +90,16 @@ namespace Maengnori.UI
             return _c + new Vector2(x, -y) * _r;
         }
 
+        /// <summary>별이 하는 일을 그린 그림이 놓이는 자리.</summary>
+        Vector2 Spot(int i) => Center(i) + new Vector2(0, _r * (i < 7 ? 0.053f : 0.112f));
+
+        /// <summary>사방의 이름이 놓이는 자리.</summary>
+        Vector2 Side(int q)
+        {
+            float a = (q == 1 ? 0 : q == 2 ? 270 : q == 3 ? 180 : 90) * Mathf.Deg2Rad;
+            return _c + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * (_r * 0.385f);
+        }
+
         int Pick(Vector2 at)
         {
             int best = -1;
@@ -108,21 +122,30 @@ namespace Maengnori.UI
             var g = _host.Game;
             // 글자를 키우면 천문도가 작아진다. 그림도 함께 줄여 이웃한 별에 닿지 않게 한다
             float fit = Mathf.Clamp(_r / 513, 0.74f, 1.2f);
+            bool write = (_costT -= dt) <= 0;
+            if (write) _costT = 0.2f;
             for (int i = 0; i < 35; i++)
             {
-                var at = Center(i) + new Vector2(0, _r * (i < 7 ? 0.053f : 0.112f));
-                _signs[i].style.left = at.x;
-                _signs[i].style.top = at.y;
-                _signs[i].style.width = _signs[i].style.height = (i < 7 ? 22 : 24) * fit;
                 bool open = g.StarUnlocked(i), can = open && !g.StarMaxed(i) && g.StarCost(i) <= g.Perm.afterglow, lit = g.Perm.stars[i] > 0;
+                if (write)
+                {
+                    _costs[i].Show(can);
+                    if (can) _costs[i].Set(Num.Format(g.StarCost(i)));
+                }
+                float size = (i < 7 ? 22 : 24) * fit, wide = _costs[i].Shown() ? _costs[i].resolvedStyle.width : 0;
+                if (!(wide > 0)) wide = 0;
+                var at = Spot(i);
+                _signs[i].style.left = at.x - wide * 0.5f;
+                _signs[i].style.top = _costs[i].style.top = at.y;
+                _signs[i].style.width = _signs[i].style.height = size;
+                _costs[i].style.left = at.x - wide * 0.5f + size * 0.5f + 1;
                 var def = Content.Stars[i];
                 Color c = can ? Palette.Gold : def.Boon == Boon.ToneUp ? Palette.Tones[def.Tone] : Palette.Paper;
                 _signs[i].Tint = Ink.A(c, i == Hover ? 1 : can ? 0.95f : lit ? 0.85f : open ? 0.6f : 0.30f);
             }
             for (int q = 1; q < 5; q++)
             {
-                float a = (q == 1 ? 0 : q == 2 ? 270 : q == 3 ? 180 : 90) * Mathf.Deg2Rad;
-                var at = _c + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * (_r * 0.385f);
+                var at = Side(q);
                 bool open = g.QuarterUnlocked((Quarter)q);
                 _quarters[q].style.left = _seasons[q].style.left = at.x;
                 _quarters[q].style.top = _seasons[q].style.top = at.y;
@@ -206,6 +229,9 @@ namespace Maengnori.UI
                 bool lit = g.Perm.stars[0] > 0 && g.Perm.stars[3] > 0;
                 Link(p, Center(3), Center(0), lit ? Ink.A(QuarterColor[0], 0.75f) : Ink.A(Palette.Paper, 0.18f), lit ? 1.8f : 1);
             }
+            // 그림과 이름 밑을 지나는 줄은 밤하늘빛으로 지운다
+            for (int i = 0; i < 35; i++) Glow(ctx, Spot(i), i < 7 ? 25 : 32, Night, 0.97f, 20);
+            for (int q = 1; q < 5; q++) Glow(ctx, Side(q), 58, Night, 0.98f, 24);
 
             for (int i = 0; i < 35; i++)
             {
@@ -298,6 +324,8 @@ namespace Maengnori.UI
                 i = need;
             }
         }
+
+        static readonly Color Night = new Color32(5, 8, 16, 255);
 
         // 투명도는 255단계뿐이라 밝은 색을 옅게 깔면 층이 진다. 어두운 색을 짙게 깔아 고르게 번지게 한다
         static Color Deep(Color c) => new Color(c.r * 0.62f, c.g * 0.62f, c.b * 0.62f);
