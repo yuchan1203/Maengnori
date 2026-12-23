@@ -244,13 +244,16 @@ namespace Maengnori.UI
         {
             float w = contentRect.width, h = contentRect.height;
             if (w < 2 || h < 2) return;
+            // 선형 색 공간에서 옅은 먹은 눈에 거의 보이지 않아 가운데만 네모나게 뭉친다. 눈에 고르게 번지도록 되짚는다
+            float k = 1 - Mathf.Pow(1 - _c.a, 1 / 2.2f);
             var m = ctx.Allocate((Nx + 1) * (Ny + 1), Nx * Ny * 6);
             for (int y = 0; y <= Ny; y++)
             for (int x = 0; x <= Nx; x++)
             {
                 float u = x * 2f / Nx - 1, v = y * 2f / Ny - 1;
                 float a = Mathf.SmoothStep(0, 1, (1 - Mathf.Abs(u)) / 0.6f) * Mathf.SmoothStep(0, 1, (1 - Mathf.Abs(v)) / 0.8f);
-                m.SetNextVertex(new Vertex { position = new Vector3((u * 0.5f + 0.5f) * w, (v * 0.5f + 0.5f) * h, Vertex.nearZ), tint = new Color(_c.r, _c.g, _c.b, _c.a * a) });
+                a = 1 - Mathf.Pow(1 - k * a, 2.2f);
+                m.SetNextVertex(new Vertex { position = new Vector3((u * 0.5f + 0.5f) * w, (v * 0.5f + 0.5f) * h, Vertex.nearZ), tint = new Color(_c.r, _c.g, _c.b, a) });
             }
             for (int y = 0; y < Ny; y++)
             for (int x = 0; x < Nx; x++)
