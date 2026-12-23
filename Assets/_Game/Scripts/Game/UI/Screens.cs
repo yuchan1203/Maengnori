@@ -307,7 +307,9 @@ namespace Maengnori.UI
             var (scene, tone) = Boons.Play(d);
             t.Name(d.Name, d.Max > 1 ? l + " / " + d.Max : "").Play(scene, tone);
             string now = l > 0 ? d.Effect(l) : "", next = max ? "" : d.Effect(l + 1);
-            if (now != "" || next != "") t.Change(Boons.Of(d), now, next);
+            bool chain = d.Boon == Boon.Ensemble;
+            if (now != "" || next != "") t.Change(chain ? Sign.Echo : Boons.Of(d), now, next);
+            if (chain) t.Row(Sign.Ensemble, Content.ChainShown.ToString());
             if (!max) t.Row(Sign.Glow, Num.Format(G.StarCost(i)), CanBuy(i) ? Palette.Gold : Ink.A(Palette.Paper, 0.6f));
             if (!G.QuarterUnlocked(d.Quarter)) t.Need(Content.QuarterAct[(int)d.Quarter]);
             else if (!open) t.Row(Boons.Of(Content.Stars[d.Requires]), Content.Stars[d.Requires].Name, Palette.Vermilion);

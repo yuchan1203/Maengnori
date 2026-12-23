@@ -100,7 +100,7 @@ namespace Maengnori.Core
                 Chain(16, true), -1),
             Star(StarId.Ru, Quarter.Tiger, "루", 2, 30, 8, Boon.Hold, l => "+" + l, new[] { -.7f, .45f, -.05f, .1f, .55f, -.5f }, Chain(3), (int)StarId.Gyu),
             Star(StarId.WiStomach, Quarter.Tiger, "위", 4, 40, 5, Boon.Reach, l => "+" + l * 5 + "%", new[] { -.45f, -.35f, .5f, -.4f, .05f, .5f }, Chain(3, true), (int)StarId.Ru),
-            Star(StarId.Myo, Quarter.Tiger, "묘", 5, 80, 4, Boon.Ensemble, l => Num.Mult(Math.Pow(101, l * 0.015)),
+            Star(StarId.Myo, Quarter.Tiger, "묘", 5, 80, 4, Boon.Ensemble, l => Num.Mult(Math.Pow(1 + ChainShown, l * 0.015)),
                 new[] { -.75f, .1f, -.35f, .42f, -.3f, -.08f, .02f, .2f, .12f, -.32f, .45f, .05f, .8f, -.2f },
                 new[] { 0, 1, 0, 2, 1, 3, 2, 3, 2, 4, 3, 5, 4, 5, 5, 6 }, (int)StarId.WiStomach),
             Star(StarId.Pil, Quarter.Tiger, "필", 5, 150, 4, Boon.ToneUp, l => Pow(3, l),

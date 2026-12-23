@@ -154,6 +154,9 @@ namespace Maengnori.Core
             new ToneDef { Name = "치", Cost = 1e26, Value = 1.2e8, RadiusMult = 1f, RechargeMult = 1f, Stage = 14 }
         };
 
+        /// <summary>합주의 배율은 연쇄에 따라 달라진다. 값을 적을 때는 연쇄가 이만큼일 때를 보인다.</summary>
+        public const int ChainShown = 100;
+
         public static readonly ArtDef[] Arts =
         {
             new ArtDef { Id = ArtId.Clear, Name = "맑은 소리",
@@ -167,7 +170,7 @@ namespace Maengnori.Core
             new ArtDef { Id = ArtId.Overlap, Name = "겹물결",
                 Max = 60, Cost = 4000, Ratio = 40, Stage = 1, Effect = l => "+" + (20 + l * 15) + "%" },
             new ArtDef { Id = ArtId.Ensemble, Name = "합주",
-                Max = 20, Cost = 5e4, Ratio = 150, Stage = 2, Effect = l => Num.Mult(Math.Pow(101, 0.10 + 0.015 * l)) },
+                Max = 20, Cost = 5e4, Ratio = 150, Stage = 2, Effect = l => Num.Mult(Math.Pow(1 + ChainShown, 0.10 + 0.015 * l)) },
             new ArtDef { Id = ArtId.Harmony, Name = "상생",
                 Max = 20, Cost = 1e5, Ratio = 150, Stage = 2, Effect = l => Num.Mult(1.40 + 0.03 * l) },
             new ArtDef { Id = ArtId.Loop, Name = "고리",

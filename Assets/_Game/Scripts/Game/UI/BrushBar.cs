@@ -66,7 +66,8 @@ namespace Maengnori.UI
             var also = new SignIcon(Sign.Next, 16).Of(Ink.A(Palette.Paper, 0.6f));
             _loop.Icon.Barred = true;
             _loop.Add(also);
-            _loop.Add(new SignIcon(Sign.Wide, 28).Of(Palette.Gold));
+            // 더 큰 고리를 긋거나 빠른 숨결을 익히면 된다
+            _loop.Add(new SignIcon(Sign.Loop, 40).Of(Palette.Gold));
             _loop.Add(new SignIcon(Sign.Breath, 28).Of(Palette.Gold));
             var box = Ui.Box("brushbar__in", _hint, row);
             box.pickingMode = PickingMode.Position;

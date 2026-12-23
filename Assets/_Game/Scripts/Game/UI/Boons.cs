@@ -216,7 +216,8 @@ namespace Maengnori.UI
         {
             var d = Content.Achievements[i];
             double now = System.Math.Min(d.Goal, d.Now(g));
-            return i == 4 ? Num.Time(now) + " / " + Num.Time(d.Goal) : i == 11 ? Num.Percent(now) + " / " + Num.Percent(d.Goal) : Num.Format(now) + " / " + Num.Format(d.Goal);
+            string Say(double v) => i == 4 ? Num.Time(v) : i == 11 ? Num.Percent(v) : i == 17 ? Num.Mult(v) : Num.Format(v);
+            return Say(now) + " / " + Say(d.Goal);
         }
 
         /// <summary>업적의 목표를 적는 말. 그림만으로 되는 것은 비운다.</summary>
@@ -228,6 +229,7 @@ namespace Maengnori.UI
                 case 2: case 3: case 12: case 18: case 23: case 31: case 37: return "";
                 case 4: return Num.Time(d.Goal);
                 case 11: return Num.Percent(d.Goal);
+                case 17: return Num.Mult(d.Goal);
                 default: return Num.Format(d.Goal);
             }
         }

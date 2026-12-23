@@ -234,7 +234,9 @@ namespace Maengnori.UI
             {
                 int l = G.Run.arts[i];
                 tip.Name(def.Name, l == 0 ? "" : def.Max < 900 ? l + " / " + def.Max : l.ToString()).Play(Scenes.Of(def.Id));
-                tip.Change(Signs.Of(def.Id), l == 0 ? "" : def.Effect(l), G.ArtMaxed(i) ? "" : def.Effect(l + 1));
+                bool chain = def.Id == ArtId.Ensemble;
+                tip.Change(chain ? Sign.Echo : Signs.Of(def.Id), l == 0 ? "" : def.Effect(l), G.ArtMaxed(i) ? "" : def.Effect(l + 1));
+                if (chain) tip.Row(Sign.Ensemble, Content.ChainShown.ToString());
             }
             _ui.Tip.Attach(it.Root, Side.Left, Fill);
             _ui.Tip.Attach(it.Done, Side.Left, Fill);
