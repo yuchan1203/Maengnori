@@ -50,11 +50,12 @@ Shader "Maengnori/Mote"
                     float t = pos.x * .5 + .5;
                     float3 p = lerp(d.a, d.b, t);
                     float len = length(d.b - d.a);
-                    p.y += sin(t * 3.14159) * len * .16;
+                    // 물 위로 낮은 무지개를 그리며 건너간다
+                    p.y += sin(t * 3.14159) * len * .24;
                     float3 toCam = normalize(_WorldSpaceCameraPos - p);
                     float3 side = normalize(cross(d.b - d.a, toCam));
-                    ws = p + side * pos.y * d.size;
-                    o.color = float4(d.color * fade * fade, d.age);
+                    ws = p + side * pos.y * d.size * (.35 + .65 * sin(t * 3.14159));
+                    o.color = float4(d.color * fade * fade * .8, d.age);
                 }
                 else
                 {
@@ -79,7 +80,7 @@ Shader "Maengnori/Mote"
                 {
                     float t = i.uv.x * .5 + .5;
                     float run = exp(-pow((t - i.color.a * 1.7) / .22, 2));
-                    m = exp(-i.uv.y * i.uv.y * 9) * (.35 + run * 1.6) * smoothstep(0, .08, t) * smoothstep(1, .92, t);
+                    m = exp(-i.uv.y * i.uv.y * 9) * (.16 + run * 1.7) * smoothstep(0, .16, t) * smoothstep(1, .84, t);
                 }
                 else
                 {

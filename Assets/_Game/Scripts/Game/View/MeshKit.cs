@@ -293,6 +293,28 @@ namespace Maengnori
             return m;
         }
 
+        /// <summary>가로로 잘게 나눈 띠. 빛줄이 휘어 보이려면 마디가 있어야 한다.</summary>
+        public static Mesh Strip(int parts)
+        {
+            var p = new List<Vector3>();
+            var t = new List<int>();
+            for (int i = 0; i <= parts; i++)
+            {
+                float x = i / (float)parts * 2 - 1;
+                p.Add(new Vector3(x, -1, 0));
+                p.Add(new Vector3(x, 1, 0));
+                if (i == parts) break;
+                int k = i * 2;
+                t.Add(k); t.Add(k + 1); t.Add(k + 2);
+                t.Add(k + 2); t.Add(k + 1); t.Add(k + 3);
+            }
+            var m = new Mesh { name = "Strip" };
+            m.SetVertices(p);
+            m.SetTriangles(t, 0);
+            m.bounds = Huge;
+            return m;
+        }
+
         public static Mesh Quad()
         {
             var m = new Mesh { name = "Quad" };

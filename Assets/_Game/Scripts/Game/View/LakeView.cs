@@ -49,7 +49,7 @@ namespace Maengnori
 
         GameHost _host;
         ArtLibrary _art;
-        Mesh _lotusHigh, _lotusLow, _pad, _ringMesh, _quad;
+        Mesh _lotusHigh, _lotusLow, _pad, _ringMesh, _quad, _strip;
         GraphicsBuffer _lotusBuf, _ringBuf, _decalBuf, _moteBuf;
         readonly LotusData[] _lotus = new LotusData[LakeSim.MaxLotus];
         readonly RingData[] _rings = new RingData[MaxRings];
@@ -97,6 +97,7 @@ namespace Maengnori
             _pad = MeshKit.Pad();
             _ringMesh = MeshKit.Ring();
             _quad = MeshKit.Quad();
+            _strip = MeshKit.Strip(10);
             _lotusBuf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, LakeSim.MaxLotus, Stride);
             _ringBuf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxRings, Stride);
             _decalBuf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxDecals, Stride);
@@ -522,7 +523,7 @@ namespace Maengnori
             if (_moteHigh > 0)
             {
                 var mp = new RenderParams(_art.mote) { worldBounds = bounds, matProps = _moteProps, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
-                Graphics.RenderMeshPrimitives(mp, _quad, 0, _moteHigh);
+                Graphics.RenderMeshPrimitives(mp, _strip, 0, _moteHigh);
             }
         }
     }
