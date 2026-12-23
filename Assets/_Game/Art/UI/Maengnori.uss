@@ -68,7 +68,9 @@ Label { margin: 0; padding: 0; }
 .stone__hint { font-size: 13px; color: var(--paper-soft); margin-top: 7px; white-space: normal; }
 .stone--flash { border-color: var(--gold); }
 
-.wuxing { width: 170px; height: 170px; margin-top: 14px; margin-left: 2px; }
+.wuxing { width: 170px; height: 170px; }
+.wuxing__box { width: 170px; height: 170px; margin-top: 14px; margin-left: 2px; }
+.wuxing__wash { left: -90px; right: -70px; top: -60px; bottom: -60px; }
 
 /* ─── 아래: 도구와 맥 ─── */
 .tools { position: absolute; left: 30px; bottom: 28px; flex-direction: row; align-items: flex-end; }

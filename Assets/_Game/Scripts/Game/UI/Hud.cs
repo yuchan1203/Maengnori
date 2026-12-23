@@ -13,7 +13,7 @@ namespace Maengnori.UI
         Game G => _host.Game;
 
         Label _echo, _rate, _season, _title, _stoneName, _stonePct, _hint, _pulseText, _bellCost, _bellTitle;
-        VisualElement _stone, _pulse, _core, _instr, _finale, _bell, _bellFill, _tools;
+        VisualElement _dialBox, _stone, _pulse, _core, _instr, _finale, _bell, _bellFill, _tools;
         StoneBar _bar;
         BellTicks _ticks;
         PulseBar _wave;
@@ -83,7 +83,10 @@ namespace Maengnori.UI
             // 달빛이 비친 물 위에서도 글씨가 읽히게 옅은 먹을 깐다
             var wash = new InkWash(Ink.A(Palette.Shade, 0.78f));
             wash.AddToClassList("season__wash");
-            Add(Ui.Box("season", wash, _season = Ui.Text("", "season__name"), _title = Ui.Text("", "season__title"), _stone, _dial));
+            var under = new InkWash(Ink.A(Palette.Shade, 0.80f));
+            under.AddToClassList("wuxing__wash");
+            _dialBox = Ui.Box("wuxing__box", under, _dial);
+            Add(Ui.Box("season", wash, _season = Ui.Text("", "season__name"), _title = Ui.Text("", "season__title"), _stone, _dialBox));
         }
 
         void KoanTip(Tip t)
@@ -228,7 +231,7 @@ namespace Maengnori.UI
                 _wave.Set((float)g.Run.pulse, fever ? g.Run.feverLeft / g.FeverSeconds : 0, _host.ViewTime);
                 _core.EnableInClassList("pulse__core--ready", fever || g.CanRelease);
             }
-            _dial.Show(g.Stage >= 2);
+            _dialBox.Show(g.Stage >= 2);
             if (g.Stage >= 2) _dial.Set(g, _host.ViewTime, _heat, _streak);
             if (g.StoneActive) _bar.Set(g.Perm.stones, (float)g.StoneProgress);
 
