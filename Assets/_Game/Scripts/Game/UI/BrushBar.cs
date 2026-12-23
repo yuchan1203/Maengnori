@@ -54,7 +54,7 @@ namespace Maengnori.UI
             _undo = Ui.Icon(Sign.Undo, "brushbar__b", () => { UiSound.Click(); _ui.Input.Brush.Undo(); }, () => _ui.Input.Brush.CanUndo, 26);
             _undo.Add(Ui.Text("Z", "tool__key"));
             _keep = Ui.Icon(Sign.Keep, "brushbar__b", Keep, () => CanKeep, 26);
-            var done = Ui.Icon(Sign.Close, "btn--gold brushbar__b", () => _ui.Input.ToggleBrush(), null, 24);
+            var done = Ui.Icon(Sign.Close, "brushbar__b", () => _ui.Input.ToggleBrush(), null, 24);
             done.Add(Ui.Text("B", "tool__key"));
             row.Add(_undo);
             row.Add(_keep);
