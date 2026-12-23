@@ -289,10 +289,11 @@ Label { margin: 0; padding: 0; }
 .minibtn { height: 36px; padding: 0 14px; margin-left: 8px; font-size: 14px; }
 
 .finale { position: absolute; left: 0; right: 408px; bottom: 116px; align-items: center; }
-.bellbtn { width: 380px; height: 66px; border-radius: 8px; border-width: 1px; border-color: rgba(242, 184, 75, 0.4); background-color: rgba(9, 12, 19, 0.93); align-items: center; justify-content: center; overflow: hidden; transition-property: background-color, border-color; transition-duration: 0.15s; }
+.bellbtn { width: 380px; height: 66px; border-radius: 8px; border-width: 1px; border-color: rgba(241, 232, 214, 0.18); background-color: rgba(9, 12, 19, 0.93); align-items: center; justify-content: center; overflow: hidden; transition-property: background-color, border-color; transition-duration: 0.15s; }
 .bellbtn--can { border-color: var(--gold); background-color: rgba(92, 60, 18, 0.95); }
 .bellbtn--can:hover { background-color: rgba(134, 88, 26, 0.96); }
-.bellbtn__a { font-size: 21px; -unity-font-definition: var(--f-serif); }
+.bellbtn__a { font-size: 21px; -unity-font-definition: var(--f-serif); color: var(--paper-soft); }
+.bellbtn--can .bellbtn__a { color: var(--paper); }
 .bellbtn__b { font-size: 14px; color: var(--paper-soft); }
 
 /* 밤이 끝나면 먹 바탕에 한지 글씨가 한지 바탕에 먹 글씨로 뒤집힌다 */
