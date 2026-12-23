@@ -241,7 +241,7 @@ Label { margin: 0; padding: 0; }
 .link:hover { color: var(--gold); }
 
 /* ─── 창 ─── */
-.screen { background-color: rgba(6, 8, 13, 0.72); align-items: center; justify-content: center; opacity: 0; transition-property: opacity; transition-duration: 0.25s; }
+.screen { background-color: rgba(6, 8, 13, 0.86); align-items: center; justify-content: center; opacity: 0; transition-property: opacity; transition-duration: 0.25s; }
 .screen--in { opacity: 1; }
 .sheet { background-color: rgb(12, 16, 26); padding: 32px 38px; }
 .sheet__head { flex-direction: row; align-items: center; margin-bottom: 14px; }
