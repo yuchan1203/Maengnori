@@ -1,0 +1,256 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Maengnori.Core;
+
+namespace Maengnori.UI
+{
+    /// <summary>천상열차분야지도를 본뜬 영구 강화 화면. 별자리의 별 수와 모양은 실제와 같다.</summary>
+    public sealed class StarMap : VisualElement
+    {
+        static readonly Color[] QuarterColor =
+        {
+            Palette.Hex(0xF2C978), Palette.Hex(0xE6EEF5), Palette.Hex(0x7FA6FF), Palette.Hex(0x6FD9B2), Palette.Hex(0xFF8468)
+        };
+
+        GameHost _host;
+        public int Hover = -1;
+        public Action<int> Hovered, Clicked;
+        float _t;
+        readonly float[] _flash = new float[35];
+        readonly Label[] _names = new Label[35];
+        readonly Label[] _quarters = new Label[5];
+        Vector2 _c;
+        float _r;
+
+        public StarMap(GameHost host)
+        {
+            _host = host;
+            AddToClassList("sky__map");
+            generateVisualContent += Draw;
+            for (int i = 0; i < 35; i++)
+            {
+                _names[i] = Ui.Text(Content.Stars[i].Name, "soft");
+                _names[i].style.position = Position.Absolute;
+                _names[i].style.width = 70;
+                _names[i].style.fontSize = 13;
+                _names[i].style.unityTextAlign = TextAnchor.MiddleCenter;
+                Add(_names[i]);
+            }
+            for (int i = 1; i < 5; i++)
+            {
+                _quarters[i] = Ui.Text(Content.QuarterNames[i], "serif");
+                _quarters[i].style.position = Position.Absolute;
+                _quarters[i].style.width = 120;
+                _quarters[i].style.fontSize = 17;
+                _quarters[i].style.unityTextAlign = TextAnchor.MiddleCenter;
+                Add(_quarters[i]);
+            }
+            RegisterCallback<PointerMoveEvent>(e => SetHover(Pick(e.localPosition)));
+            RegisterCallback<PointerLeaveEvent>(e => SetHover(-1));
+            RegisterCallback<PointerDownEvent>(e =>
+            {
+                int i = Pick(e.localPosition);
+                SetHover(i);
+                if (i >= 0 && e.button == 0) Clicked?.Invoke(i);
+                e.StopPropagation();
+            });
+        }
+
+        void SetHover(int i)
+        {
+            if (i == Hover) return;
+            Hover = i;
+            if (i >= 0) UiSound.Hover();
+            Hovered?.Invoke(i);
+        }
+
+        public void Flash(int i) => _flash[i] = 1;
+
+        Vector2 Center(int i)
+        {
+            var (x, y) = Content.StarCenter((StarId)i);
+            return _c + new Vector2(x, -y) * _r;
+        }
+
+        int Pick(Vector2 at)
+        {
+            int best = -1;
+            float d = _r * 0.105f;
+            for (int i = 0; i < 35; i++)
+            {
+                float k = Vector2.Distance(Center(i), at) * (i < 7 ? 1.55f : 1);
+                if (k < d) { d = k; best = i; }
+            }
+            return best;
+        }
+
+        public void Tick(float dt)
+        {
+            _t += dt;
+            for (int i = 0; i < 35; i++) _flash[i] = Mathf.Max(0, _flash[i] - dt * 0.9f);
+            _r = Mathf.Min(contentRect.width, contentRect.height) * 0.475f;
+            _c = contentRect.size * 0.5f;
+            var g = _host.Game;
+            for (int i = 0; i < 35; i++)
+            {
+                var at = Center(i) + new Vector2(-35, i < 7 ? 19 : _r * 0.082f);
+                _names[i].style.left = at.x;
+                _names[i].style.top = at.y;
+                bool open = g.StarUnlocked(i), can = open && !g.StarMaxed(i) && g.StarCost(i) <= g.Perm.afterglow;
+                _names[i].style.color = i == Hover ? Palette.Paper : can ? Palette.Gold : Ink.A(Palette.Paper, open ? 0.62f : 0.2f);
+            }
+            for (int q = 1; q < 5; q++)
+            {
+                float a = (q == 1 ? 0 : q == 2 ? 270 : q == 3 ? 180 : 90) * Mathf.Deg2Rad;
+                var at = _c + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * (_r * 0.385f);
+                _quarters[q].style.left = at.x - 60;
+                _quarters[q].style.top = at.y - 12;
+                bool open = g.QuarterUnlocked((Quarter)q);
+                _quarters[q].text = open ? Content.QuarterNames[q] : Content.Acts[Content.QuarterAct[q]].Season + "에 열린다";
+                _quarters[q].style.color = Ink.A(QuarterColor[q], open ? 0.75f : 0.3f);
+            }
+            MarkDirtyRepaint();
+        }
+
+        void Ring(Painter2D p, float r, float w, Color c)
+        {
+            p.lineWidth = w;
+            p.strokeColor = c;
+            p.BeginPath();
+            p.Arc(_c, r, 0, 360);
+            p.Stroke();
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            if (_r < 20) return;
+            var p = ctx.painter2D;
+            var g = _host.Game;
+            var line = Ink.A(Palette.Paper, 0.16f);
+            Ring(p, _r, 1.6f, Ink.A(Palette.Paper, 0.35f));
+            Ring(p, _r * 0.955f, 0.8f, line);
+            Ring(p, _r * 0.70f, 0.8f, line);
+            Ring(p, _r * 0.29f, 1.0f, Ink.A(Palette.Paper, 0.24f));
+            // 황도는 중심이 어긋난 원이다
+            p.lineWidth = 0.8f;
+            p.strokeColor = Ink.A(Palette.Gold, 0.22f);
+            p.BeginPath();
+            p.Arc(_c + new Vector2(_r * 0.10f, -_r * 0.06f), _r * 0.70f, 0, 360);
+            p.Stroke();
+            // 28수의 경계선과 가장자리 눈금
+            for (int i = 0; i < 28; i++)
+            {
+                float a = (-45 + i * 90f / 7f) * Mathf.Deg2Rad;
+                var d = new Vector2(Mathf.Cos(a), -Mathf.Sin(a));
+                p.lineWidth = i % 7 == 0 ? 1.2f : 0.6f;
+                p.strokeColor = i % 7 == 0 ? Ink.A(Palette.Paper, 0.26f) : Ink.A(Palette.Paper, 0.09f);
+                p.BeginPath();
+                p.MoveTo(_c + d * _r * 0.29f);
+                p.LineTo(_c + d * _r * 0.955f);
+                p.Stroke();
+            }
+            p.lineWidth = 0.8f;
+            p.strokeColor = Ink.A(Palette.Paper, 0.25f);
+            p.BeginPath();
+            for (int i = 0; i < 120; i++)
+            {
+                float a = i * 3 * Mathf.Deg2Rad;
+                var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                p.MoveTo(_c + d * _r * (i % 10 == 0 ? 0.966f : 0.980f));
+                p.LineTo(_c + d * _r);
+            }
+            p.Stroke();
+            // 이름 없는 잔별
+            var rng = new Rng(41);
+            for (int i = 0; i < 170; i++)
+            {
+                float a = rng.NextFloat() * Mathf.PI * 2, r = Mathf.Sqrt(rng.NextFloat()) * _r * 0.94f, s = rng.Range(0.5f, 1.3f);
+                float tw = 0.13f + 0.10f * Mathf.Sin(_t * (0.6f + s) + i);
+                p.fillColor = Ink.A(Palette.Paper, tw);
+                p.BeginPath();
+                p.Arc(_c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, s, 0, 360);
+                p.Fill();
+            }
+
+            // 북두칠성을 잇는 줄
+            for (int i = 0; i < 7; i++)
+            {
+                int j = i == 6 ? 3 : i + 1;
+                if (i == 6) continue;
+                bool lit = g.Perm.stars[i] > 0 && g.Perm.stars[j] > 0;
+                Link(p, Center(i), Center(j), lit ? Ink.A(QuarterColor[0], 0.75f) : Ink.A(Palette.Paper, 0.18f), lit ? 1.8f : 1);
+            }
+            {
+                bool lit = g.Perm.stars[0] > 0 && g.Perm.stars[3] > 0;
+                Link(p, Center(3), Center(0), lit ? Ink.A(QuarterColor[0], 0.75f) : Ink.A(Palette.Paper, 0.18f), lit ? 1.8f : 1);
+            }
+
+            for (int i = 0; i < 35; i++)
+            {
+                var def = Content.Stars[i];
+                int level = g.Perm.stars[i];
+                bool open = g.StarUnlocked(i), max = g.StarMaxed(i);
+                bool can = open && !max && g.StarCost(i) <= g.Perm.afterglow;
+                Color q = QuarterColor[(int)def.Quarter];
+                var c = Center(i);
+                float size = i < 7 ? 0 : _r * 0.068f;
+                float hover = i == Hover ? 1.16f : 1;
+                int stars = def.Px.Length;
+                int litStars = level <= 0 ? 0 : Mathf.CeilToInt(stars * Mathf.Min(1f, level / (float)Mathf.Min(def.Max, 20)));
+                Vector2 P(int k) => c + new Vector2(def.Px[k], -def.Py[k]) * size * hover;
+
+                if (can || i == Hover)
+                {
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(_t * 3 + i);
+                    p.fillColor = Ink.A(can ? Palette.Gold : Palette.Paper, i == Hover ? 0.13f : 0.045f + 0.045f * pulse);
+                    p.BeginPath();
+                    p.Arc(c, i < 7 ? _r * 0.042f : size * 1.28f, 0, 360);
+                    p.Fill();
+                }
+                for (int k = 0; k < def.Lines.Length / 2; k++)
+                {
+                    int a = def.Lines[k * 2], b = def.Lines[k * 2 + 1];
+                    bool on = a < litStars && b < litStars;
+                    Link(p, P(a), P(b), on ? Ink.A(q, 0.7f) : Ink.A(Palette.Paper, open ? 0.24f : 0.08f), on ? 1.5f : 0.9f);
+                }
+                for (int k = 0; k < stars; k++)
+                {
+                    bool on = k < litStars;
+                    float r = (i < 7 ? 5.2f : 2.7f) * hover * (on ? 1 : 0.75f);
+                    if (on)
+                    {
+                        float tw = 0.75f + 0.25f * Mathf.Sin(_t * 2.1f + i * 3 + k);
+                        p.fillColor = Ink.A(q, 0.20f * tw);
+                        p.BeginPath();
+                        p.Arc(P(k), r * 2.6f, 0, 360);
+                        p.Fill();
+                    }
+                    p.fillColor = on ? Color.Lerp(q, Color.white, 0.45f) : Ink.A(Palette.Paper, open ? 0.42f : 0.13f);
+                    p.BeginPath();
+                    p.Arc(P(k), r, 0, 360);
+                    p.Fill();
+                }
+                if (_flash[i] > 0)
+                {
+                    float f = _flash[i];
+                    p.strokeColor = Ink.A(q, f);
+                    p.lineWidth = 2;
+                    p.BeginPath();
+                    p.Arc(c, (1.2f - f) * _r * 0.15f, 0, 360);
+                    p.Stroke();
+                }
+            }
+        }
+
+        static void Link(Painter2D p, Vector2 a, Vector2 b, Color c, float w)
+        {
+            p.strokeColor = c;
+            p.lineWidth = w;
+            p.BeginPath();
+            p.MoveTo(a);
+            p.LineTo(b);
+            p.Stroke();
+        }
+    }
+}
