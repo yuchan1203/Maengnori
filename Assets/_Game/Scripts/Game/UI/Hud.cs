@@ -61,7 +61,15 @@ namespace Maengnori.UI
         void BuildEcho()
         {
             _chips = Ui.Box("chips", _chain, _fever, _wind, _breath, _koan);
-            _koan.pickingMode = PickingMode.Position;
+            _koan.pickingMode = _chain.pickingMode = _breath.pickingMode = PickingMode.Position;
+            _ui.Tip.Attach(_chain, Side.Right, t =>
+            {
+                t.Title("연쇄").Body("최근 3초 동안 운 연꽃의 수. 많이 이어질수록 모든 울림이 커진다.");
+                t.Row("지금", G.Sim.Chain + "송이 · " + Num.Mult(G.Sim.ChainMult));
+                t.Row("가장 길었던 연쇄", G.Stats.bestChain + "송이");
+            });
+            _ui.Tip.Attach(_breath, Side.Right, t =>
+                t.Title("숨").Body("숨이 차면 길게 눌러 모아 칠 수 있다. 모아 친 물결은 멀리까지 울리고 침묵석에 깊이 박힌다."));
             _ui.Tip.Attach(_koan, Side.Right, KoanTip);
             Add(_echoBox = Ui.Box("echo", Ui.Text("울림", "echo__label"), _echo = Ui.Text("0", "echo__value"), _rate = Ui.Text("", "echo__rate"), _chips));
         }
@@ -97,7 +105,7 @@ namespace Maengnori.UI
             t.Row("내놓는 것", k.Price);
             if (G.Perm.enlightened[G.Run.koan]) t.Row("깨달음", "이미 얻었다");
             else if (G.WillEnlighten) t.Row("깨달음", "이 밤을 보내면 남는다");
-            else t.Row("깨달음까지", Num.Format(G.EnlightenAt) + " 울림");
+            else t.Row("깨달음까지 남은 울림", Num.Format(G.EnlightenAt - G.Run.echoTotal));
         }
 
         void StoneTip(Tip t)
@@ -135,7 +143,7 @@ namespace Maengnori.UI
             _ui.Tip.Attach(_core, Side.Above, t =>
             {
                 t.Title("맥").Body("겹물결이 맥을 채운다. 한 칸이 차면 언제든 터뜨릴 수 있고, 세 칸까지 모을수록 더 크게 운다.");
-                t.Row("지금 터뜨리면", Num.Mult(G.FeverMultAt(Math.Max(1, G.Run.pulse))));
+                t.Row(G.CanRelease ? "지금 터뜨리면" : "한 칸에 터뜨리면", Num.Mult(G.FeverMultAt(Math.Max(1, G.Run.pulse))));
                 t.Row("세 칸을 모으면", Num.Mult(G.FeverMultAt(3)));
                 t.Row("이어지는 시간", G.FeverSeconds.ToString("0") + "초");
             });

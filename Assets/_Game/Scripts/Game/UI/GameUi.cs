@@ -254,7 +254,7 @@ namespace Maengnori.UI
                     break;
                 case GameEventKind.LotusBought:
                     if (e.Value > 0)
-                        Toasts.Push(Content.Tones[e.Index].Name + " " + (int)e.Value + "송이", Content.Tones[e.Index].Name + "의 울림이 " + Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang)) + " 커졌다.", Palette.Tones[e.Index], new LotusIcon(e.Index));
+                        Toasts.Push(Content.Tones[e.Index].Name + " " + (int)e.Value + "송이", Content.Tones[e.Index].Name + "의 울림 " + Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang)), Palette.Tones[e.Index], new LotusIcon(e.Index));
                     break;
                 case GameEventKind.StreakRecord:
                     if (e.Value >= 2) Pop(e.X, e.Y, "상생 " + (int)e.Value + "단", Palette.Gold, 24, 1.6f);

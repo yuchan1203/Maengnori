@@ -82,7 +82,7 @@ namespace Maengnori.UI
             }
             var head = Ui.Box("sheet__head", _title = Ui.Text("고요", "sheet__title"), Ui.Text("靜", "sheet__hanja"));
             head.Add(_close = Ui.Text("닫기", "link").Press(() => UI.Close()));
-            _koanBox = Ui.Box("", Ui.Text("다음 밤의 화두", "still__h"), Ui.Text("화두를 지킨 밤에 지난 여운의 7할만큼 울리면 깨달음이 남아, 모든 울림이 영구히 ×1.6이 된다.", "still__p"), _koans);
+            _koanBox = Ui.Box("", Ui.Text("다음 밤의 화두", "still__h"), Ui.Text("화두를 지키며 그동안 모은 여운의 7할이 남을 만큼 울리면 깨달음을 얻는다. 하나마다 모든 울림이 영구히 ×1.6이 된다.", "still__p"), _koans);
             _goBtn = Ui.Box("btn btn--gold", _go = Ui.Text("")).Press(Go);
             Add(_sheet = Sheet("still", head,
                 Ui.Box("still__gain", _gain = Ui.Text("", "still__n"), _unit = Ui.Text("", "still__u")),

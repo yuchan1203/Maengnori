@@ -100,7 +100,7 @@ namespace Maengnori.Core
             Star(StarId.WiStomach, Quarter.Tiger, "위수", "胃宿", 4, 40, 5, "물결이 더 멀리 퍼진다.",
                 l => "반경 +" + l * 5 + "%", new[] { -.45f, -.35f, .5f, -.4f, .05f, .5f }, Chain(3, true), (int)StarId.Ru),
             Star(StarId.Myo, Quarter.Tiger, "묘수", "昴宿", 5, 80, 4, "함께 우는 연꽃이 많을수록 더 커진다.",
-                l => "연쇄 지수 +" + (l * 0.015).ToString("0.000"),
+                l => "연쇄 100송이에 " + Num.Mult(Math.Pow(101, l * 0.015)),
                 new[] { -.75f, .1f, -.35f, .42f, -.3f, -.08f, .02f, .2f, .12f, -.32f, .45f, .05f, .8f, -.2f },
                 new[] { 0, 1, 0, 2, 1, 3, 2, 3, 2, 4, 3, 5, 4, 5, 5, 6 }, (int)StarId.WiStomach),
             Star(StarId.Pil, Quarter.Tiger, "필수", "畢宿", 5, 150, 4, "상 연꽃이 더 크게 운다.",

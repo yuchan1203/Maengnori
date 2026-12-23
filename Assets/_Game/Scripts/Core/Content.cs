@@ -210,7 +210,7 @@ namespace Maengnori.Core
             new ArtDef { Id = ArtId.Overlap, Name = "겹물결", Desc = "겹쳐 닿은 물결이 더 크게 운다. 맥이 차기 시작한다.",
                 Max = 60, Cost = 4000, Ratio = 40, Stage = 1, Effect = l => "겹물결 +" + (20 + l * 15) + "%" },
             new ArtDef { Id = ArtId.Ensemble, Name = "합주", Desc = "함께 우는 연꽃이 많을수록 더 커진다.",
-                Max = 20, Cost = 5e4, Ratio = 150, Stage = 2, Effect = l => "연쇄 지수 " + (0.10 + 0.015 * l).ToString("0.000") },
+                Max = 20, Cost = 5e4, Ratio = 150, Stage = 2, Effect = l => "연쇄 100송이에 " + Num.Mult(Math.Pow(101, 0.10 + 0.015 * l)) },
             new ArtDef { Id = ArtId.Harmony, Name = "상생", Desc = "낳는 음을 이어 울릴 때의 배율이 오른다.",
                 Max = 20, Cost = 1e5, Ratio = 150, Stage = 2, Effect = l => "단마다 ×" + (1.40 + 0.03 * l).ToString("0.00") },
             new ArtDef { Id = ArtId.Loop, Name = "고리", Desc = "상생이 쌓이는 한도가 한 단 늘어난다.",
