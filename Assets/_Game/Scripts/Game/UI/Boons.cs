@@ -23,7 +23,7 @@ namespace Maengnori.UI
         }
 
         /// <summary>별 하나의 그림. 한 음만 키우는 별에는 그 음의 꽃을 쓴다.</summary>
-        public static Sign Of(StarDef d) => d.Boon == Boon.ToneUp ? Signs.Lotus(d.Tone) : Of(d.Boon);
+        public static Sign Of(StarDef d) => d.Boon == Boon.ToneUp ? Signs.Lotus(d.Tone) : d.Boon == Boon.Grow ? Signs.Lotus((int)Tone.Gak) : Of(d.Boon);
 
         static Sign Of(Boon b)
         {
@@ -40,14 +40,12 @@ namespace Maengnori.UI
                 case Boon.Ensemble: return Sign.Ensemble;
                 case Boon.ToneUp: case Boon.Milestone: return Sign.Flower;
                 case Boon.Twin: return Sign.Brush;
-                case Boon.Tap: return Sign.Strike;
+                case Boon.Tap: return Sign.Hand;
                 case Boon.Layers: case Boon.Overlap: return Sign.Overlap;
                 case Boon.Away: return Sign.Time;
-                case Boon.Pulse: return Sign.Gauge;
-                case Boon.Grow: return Sign.Spring;
                 case Boon.Cheap: return Sign.Seed;
                 case Boon.Guest: return Sign.Guest;
-                case Boon.FeverUp: case Boon.FeverLong: return Sign.Pulse;
+                case Boon.Pulse: case Boon.FeverUp: case Boon.FeverLong: return Sign.Pulse;
                 case Boon.Streak: return Sign.Harmony;
                 case Boon.StreakCap: return Sign.Loop;
                 case Boon.Band: return Sign.Drum;

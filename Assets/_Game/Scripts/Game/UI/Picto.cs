@@ -155,19 +155,16 @@ namespace Maengnori.UI
         /// <summary>붓길이 지나는 높이.</summary>
         static float Way(float x) => 44 + Mathf.Sin(x * .052f) * 9;
 
-        // 길을 따라 흐르는 물결 한 줄. 꽃 위로 지나가야 몇 줄인지 보인다
+        // 길을 따라 흐르는 물결 한 줄. 꼬리를 달면 붓질로 보이므로 앞면만 그린다
         static void Flow(in Pen p, Color c, float k)
         {
-            float head = Mathf.Lerp(20, 134, k);
-            if (k <= 0 || head > 126) return;
-            float y = Way(head) + 1;
-            p.Glow(Ink.A(Gold, .8f), head, y, 12, 8);
-            for (int j = 0; j < 9; j++)
-            {
-                float x = head - j * 2.4f;
-                if (x > 14) p.Dot(Ink.A(c, 1 - j / 9f), x, Way(x) + 1, 3.0f - j * .26f);
-            }
-            p.Arc(c, 2.2f, head - 7, y, 11, 13, -48, 48);
+            float x = Mathf.Lerp(16, 134, k);
+            if (k <= 0 || x > 127) return;
+            float y = Way(x) + 1, turn = Mathf.Atan(Mathf.Cos(x * .052f) * .47f) * Mathf.Rad2Deg;
+            var q = p.At(x, y, 1, 1, turn);
+            q.Glow(Ink.A(Gold, .75f), 0, 0, 13, 13);
+            q.Arc(c, 2.8f, -9, 0, 13, 15, -56, 56);
+            q.Arc(Ink.A(c, .45f), 1.6f, -15, 0, 12, 13, -50, 50);
         }
 
         internal static void Drop(in Pen p, Color c, float x, float y, float s) =>
@@ -323,6 +320,13 @@ namespace Maengnori.UI
                     float push = Span(u, .45f, .60f, .04f);
                     if (push > 0) for (int i = 0; i < 2; i++) p.Tip(Ink.A(Gold, push), 40 + i * 52, roof + 7, 3.6f, -90);
                     if (more) p.Spark(Gold, 118, 14.4f, 10, K(v, .74f, .90f));
+                    else if (v > .72f)
+                    {
+                        // 다섯째 단은 천장에 막힌다
+                        float stuck = Span(v, .72f, .95f, .05f);
+                        p.Dot(Ink.A(Red, .35f * stuck), 118, 9.8f, 4);
+                        p.Cross(Ink.A(Red, stuck), 118, 9.8f, 2.8f, 2);
+                    }
                     break;
                 }
 
@@ -355,25 +359,26 @@ namespace Maengnori.UI
                     break;
                 }
 
-                // 운판이 울면 비가 내려 곳곳을 적신다
+                // 운판이 부른 빗방울이 연꽃을 하나하나 두드린다
                 case Scene.Rain:
                 {
-                    float beat = R(t, 2.6f);
-                    p.Ring(Gold, 66, 12, K(beat, .02f, .34f), 26, 1.6f);
+                    u = R(t, 4.2f);
+                    int[] turn = { 2, 0, 3, 1, 4 };
                     p.Line(Ink.A(Paper, .6f), 1.3f, 58, 0, 58, 6);
                     p.Line(Ink.A(Paper, .6f), 1.3f, 74, 0, 74, 6);
-                    Cloud(p.At(66 - 26, -7, 1.74f), Color.Lerp(Paper, Gold, .8f * Hit(beat, .02f, .12f)));
-                    float[] x = { 16, 38, 62, 88, 114 }, y = { 51, 57, 51, 57, 51 };
+                    Cloud(p.At(66 - 26, -7, 1.74f), Paper);
                     for (int i = 0; i < 5; i++)
                     {
-                        u = R(t + i * .53f, 1.5f);
-                        float k = K(u, 0, .40f), from = 66 + (i - 2) * 9;
-                        if (k > 0 && k < 1) Drop(p, Palette.Frost, Mathf.Lerp(from, x[i], k), Mathf.Lerp(25, y[i] - 7, k * k), 1.5f);
-                        p.Ring(Palette.Frost, x[i], y[i], K(u, .40f, .95f), 17, 1.8f);
-                        p.Flower(i % 3, x[i], y[i], 17, Hit(u, .40f, .24f));
-                        // 연꽃 없는 물에도 내린다
-                        float k2 = R(t + i * .53f + .9f, 1.5f) / .40f, x2 = x[i] + (i < 2 ? 12 : -13);
-                        if (k2 < 1) Drop(p, Ink.A(Palette.Frost, .6f), Mathf.Lerp(from, x2, k2), Mathf.Lerp(25, 52, k2 * k2), 1.1f);
+                        float at = .02f + turn[i] * .17f, hit = at + .13f, x = 16 + i * 25, y = i % 2 == 0 ? 51 : 57, k = K(u, at, hit), from = 66 + (i - 2) * 8;
+                        if (k > 0 && k < 1)
+                        {
+                            float px = Mathf.Lerp(from, x, k), py = Mathf.Lerp(28, y - 8, k);
+                            p.Line(Ink.A(Palette.Frost, .5f), 1.8f, Mathf.Lerp(px, from, .22f), Mathf.Lerp(py, 28, .22f) - 3, px, py - 3);
+                            Drop(p, Palette.Frost, px, py, 2.1f);
+                        }
+                        p.Ring(Palette.Frost, x, y, K(u, hit, hit + .20f), 20, 2);
+                        p.Flower(i % 3, x, y, 18, Hit(u, hit, .13f));
+                        p.Motes(x, y - 16, 1, K(u, hit + .01f, hit + .20f), Gold);
                     }
                     break;
                 }
@@ -491,20 +496,31 @@ namespace Maengnori.UI
                 }
 
                 // ─── 음의 결 ───
-                // 궁 한 송이마다 다른 모든 음이 조금씩 커진다
+                // 궁이 한 송이 필 때마다 다른 모든 음의 값이 조금씩 오른다
                 case Scene.Root:
                 {
-                    u = R(t, 3.6f);
-                    float up = E(K(u, .16f, .34f)) * (1 - K(u, .92f, 1));
+                    u = R(t, 5f);
+                    float off = 1 - K(u, .94f, 1), up = 0, flash = 0;
+                    float[] gx = { 66, 53, 79 }, gy = { 50, 58, 58 };
+                    for (int n = 0; n < 3; n++)
+                    {
+                        float at = .05f + n * .27f;
+                        up += E(K(u, at + .10f, at + .18f)) * off;
+                        flash = Max(flash, Span(u, at + .05f, at + .19f, .04f));
+                    }
                     for (int i = 1; i < 5; i++)
                     {
-                        float x = i == 1 ? 16 : i == 2 ? 40 : i == 3 ? 92 : 116, y = i == 1 || i == 4 ? 44 : 53;
-                        p.Curve(Ink.A(Gold, .7f * Span(u, .08f, .60f, .08f)), 1.5f, 66, 44, (66 + x) * .5f, Mathf.Min(44, y) - 12, x, y - 9);
-                        p.Flower(i, x, y, 15 + 7 * up, .30f + .6f * up);
-                        if (up > .05f) p.Tip(Ink.A(Gold, up), x, y - 21, 3, -90);
+                        float x = i == 1 ? 13 : i == 2 ? 33 : i == 3 ? 99 : 119, y = i == 1 || i == 4 ? 47 : 58;
+                        if (flash > 0) p.Curve(Ink.A(Gold, .75f * flash), 1.5f, 66, 40, (66 + x) * .5f, 24, x, y - 27);
+                        p.Flower(i, x, y, 16, .30f + .20f * up);
+                        SignAt(p, Sign.Echo, x, y - 21, 6.5f + 3.4f * up, Gold);
+                        if (flash > 0) p.Tip(Ink.A(Gold, flash), x + 9 + up, y - 21, 3, -90);
                     }
-                    p.Ring(Gold, 66, 50, K(u, .06f, .40f), 34, 2);
-                    p.Flower(0, 66, 50, 27, Max(.25f, Hit(u, .06f, .3f)));
+                    for (int n = 0; n < 3; n++)
+                    {
+                        float at = .05f + n * .27f, k = Pop(K(u, at, at + .12f)) * off;
+                        if (k > .02f) p.Flower(0, gx[n], gy[n], 20 * k, .25f + .75f * Hit(u, at, .16f));
+                    }
                     break;
                 }
 
@@ -528,17 +544,22 @@ namespace Maengnori.UI
                     }
                     break;
 
-                // 우는 잠시 뒤 물결을 한 번 더 낸다
+                // 우는 한 번 울린 뒤 저 혼자 한 번 더 울린다
                 case Scene.Twice:
-                    u = R(t, 3.6f);
-                    p.Ring(Palette.Tones[2], 38, 49, K(u, .06f, .40f), 58, 2.1f);
-                    p.Ring(Palette.Tones[2], 38, 49, K(u, .36f, .70f), 58, 2.1f);
-                    p.Dashes(Ink.A(Palette.Tones[2], .7f * Span(u, .16f, .38f, .05f)), 1.4f, 38, 38, 17, 17, 12);
-                    p.Flower(2, 38, 49, 25, Max(Hit(u, .06f), Hit(u, .36f)));
-                    p.Flower(0, 92, 49, 22, Max(Hit(u, .24f), Hit(u, .54f)));
-                    p.Motes(92, 31, 1, K(u, .25f, .52f), Gold);
-                    p.Motes(92, 31, 1, K(u, .55f, .82f), Gold);
+                {
+                    u = R(t, 4.4f);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float at = .04f + i * .38f, k = Pop(K(u, at, at + .10f)) * (1 - K(u, .93f, 1));
+                        p.Ring(Palette.Tones[2], 36, 50, K(u, at, at + .30f), 62, 2.4f);
+                        p.Motes(96, 32, 1, K(u, at + .17f, at + .40f), Gold);
+                        p.Oval(Ink.A(Palette.Tones[2], .55f), 1.4f, 29 + i * 14, 14, 3.6f, 3.6f);
+                        if (k > .02f) p.Dot(Palette.Tones[2], 29 + i * 14, 14, 3.8f * k);
+                    }
+                    p.Flower(2, 36, 50, 26, Max(Hit(u, .04f, .13f), Hit(u, .42f, .13f)));
+                    p.Flower(0, 96, 50, 22, Max(Hit(u, .20f), Hit(u, .58f)));
                     break;
+                }
 
                 // 각은 울릴 때마다 자란다
                 case Scene.Grow:
@@ -574,18 +595,20 @@ namespace Maengnori.UI
                 }
 
                 // ─── 별 ───
-                // 밤이 열리면 이미 연꽃이 피어 있다
+                // 고요가 지나간 빈 호수에 달이 뜨면 이미 연꽃이 피어 있다
                 case Scene.Dawn:
                 {
-                    u = R(t, 4.2f);
-                    p.Crescent(new Color(1, .94f, .78f), 66, Mathf.Lerp(30, 11, E(K(u, 0, .22f))), 8);
-                    p.Line(Ink.A(Paper, .35f), 1.2f, 18, 32, 114, 32);
-                    for (int i = 0; i < 5; i++)
+                    u = R(t, 4.6f);
+                    var q = p.At(0, 0, 1, Span(u, 0, 1, .07f));
+                    q.Crescent(new Color(1, .94f, .78f), 66, Mathf.Lerp(26, 11, E(K(u, .02f, .26f))), 8);
+                    q.Line(Ink.A(Paper, .30f), 1.2f, 14, 33, 118, 33);
+                    q.Flower(5, 66, 53, 20, .55f);
+                    for (int i = 0; i < 6; i++)
                     {
-                        float k = Pop(K(u, .24f + i * .05f, .44f + i * .05f)) * (1 - K(u, .95f, 1));
-                        int tn = tone < 0 ? i : tone;
-                        if (k > .02f) p.Flower(tn, 18 + i * 24, i % 2 == 0 ? 50 : 57, 20 * k, .75f);
-                        p.Spark(Palette.Tones[tn], 18 + i * 24, (i % 2 == 0 ? 50 : 57) - 7, 13, K(u, .27f + i * .05f, .44f + i * .05f), 6);
+                        float x = i < 3 ? 12 + i * 17 : 86 + (i - 3) * 17, y = i % 2 == 0 ? 51 : 59, k = Pop(K(u, .30f + i * .025f, .46f + i * .025f));
+                        int tn = tone < 0 ? i % 5 : tone;
+                        if (k > .02f) q.Flower(tn, x, y, 18 * k, .25f + .75f * Hit(u, .32f + i * .025f, .30f));
+                        q.Spark(Palette.Tones[tn], x, y - 7, 13, K(u, .32f + i * .025f, .48f + i * .025f), 6);
                     }
                     break;
                 }
@@ -691,7 +714,9 @@ namespace Maengnori.UI
                 {
                     u = R(t, 6f);
                     bool two = u >= .44f;
-                    p.Curve(Ink.A(Gold, .30f), 2.4f, 8, Way(8), 34, Way(34), 60, Way(60), 86, Way(86), 124, Way(124));
+                    p.Curve(Ink.A(Gold, .42f), 3, 8, Way(8), 34, Way(34), 60, Way(60), 86, Way(86), 124, Way(124));
+                    p.Ring(Paper, 16, Way(16), K(u, .08f, .22f), 20, 2);
+                    p.Ring(Gold, 16, Way(16), K(u, .51f, .65f), 20, 2);
                     for (int i = 0; i < 6; i++)
                     {
                         float x = 16 + i * 21, d = .27f * (i * 21 - 4) / 126f;
@@ -700,7 +725,7 @@ namespace Maengnori.UI
                     Flow(p, Paper, K(u, .09f, .36f));
                     Flow(p, Gold, K(u, .52f, .79f));
                     Flow(p, Gold, K(u, .63f, .90f));
-                    for (int i = 0; i < (two ? 2 : 1); i++) SignAt(p, Sign.Wide, 104 + i * 17, 11, 15, two ? Gold : Ink.A(Paper, .7f));
+                    for (int i = 0; i < (two ? 2 : 1); i++) p.Arc(two ? Gold : Paper, 2.8f, 104 + i * 11, 13, 7, 8.5f, -56, 56);
                     Tap(p, 18, Way(16) - 2, u, .08f, .44f);
                     Tap(p, 18, Way(16) - 2, u, .51f, .44f);
                     break;
@@ -816,21 +841,22 @@ namespace Maengnori.UI
                     break;
                 }
 
-                // 같은 꽃으로 고리를 채울 때마다 그 음이 크게 오른다
+                // 같은 꽃을 심을 때마다 고리가 한 눈씩 차고, 다 차면 그 음이 크게 오른다
                 case Scene.Milestone:
                 {
-                    u = R(t, 4.8f);
-                    float n = 10 * K(u, .03f, .56f), off = 1 - K(u, .94f, 1), up = Pop(K(u, .58f, .76f)) * off;
-                    p.Oval(Ink.A(Paper, .20f), 1.8f, 66, 34, 52, 23);
-                    if (n >= 1) p.Arc(Ink.A(Gold, off), 2.4f, 66, 34, 52, 23, -90, -90 + 36 * Mathf.Min(9.99f, Mathf.Floor(n)));
+                    u = R(t, 5f);
+                    float n = 10 * K(u, .03f, .58f), off = 1 - K(u, .94f, 1), up = Pop(K(u, .60f, .76f)) * off;
+                    p.Oval(Ink.A(Paper, .22f), 2.6f, 66, 24, 19, 19);
+                    if (n >= 1) p.Arc(Ink.A(Gold, off), 3, 66, 24, 19, 19, -90, -90 + 36 * Mathf.Min(9.99f, Mathf.Floor(n)));
                     for (int i = 0; i < 10; i++)
                     {
                         float a = (i * 36 - 90) * Mathf.Deg2Rad, k = Pop(Mathf.Clamp01(n - i)) * off;
-                        if (k > .02f) p.Flower(0, 66 + Mathf.Cos(a) * 52, 38 + Mathf.Sin(a) * 23, 12.5f * k, .2f + .8f * Hit(u, .57f, .25f));
+                        p.Line(Ink.A(Palette.Shade, .9f), 1.4f, 66 + Mathf.Cos(a) * 17, 24 + Mathf.Sin(a) * 17, 66 + Mathf.Cos(a) * 21, 24 + Mathf.Sin(a) * 21);
+                        if (k > .02f) p.Flower(0, 12 + i * 12, i % 2 == 0 ? 58 : 63, 11.5f * k, .15f + .85f * Max(Hit(n, i, .5f), Hit(u, .60f, .25f)));
                     }
-                    p.Flower(0, 66, 46, 17 + 12 * up, .15f + .85f * up);
-                    p.Motes(66, 24, 4, K(u, .60f, .94f), Gold);
-                    p.Spark(Gold, 66, 34, 34, K(u, .56f, .78f), 12);
+                    p.Flower(0, 66, 33, 19 + 9 * up, .15f + .85f * up);
+                    p.Spark(Gold, 66, 24, 32, K(u, .58f, .78f), 12);
+                    p.Motes(66, 12, 4, K(u, .62f, .94f), Gold);
                     break;
                 }
 
@@ -874,21 +900,22 @@ namespace Maengnori.UI
                     break;
                 }
 
-                // 악기를 익힐 때마다 온 호수가 더 크게 운다
+                // 악기의 단이 오를 때마다 온 호수가 더 크게 운다
                 case Scene.Band:
                 {
-                    u = R(t, 4f);
-                    float sum = 0;
+                    u = R(t, 4.6f);
+                    float sum = 0, off = 1 - K(u, .94f, 1);
                     for (int i = 0; i < 4; i++)
                     {
-                        float at = .06f + i * .13f, lit = Hit(u, at, .22f);
-                        sum += E(K(u, at, at + .10f));
-                        SignAt(p, Sign.WindBell + i, 21 + i * 30, 15, 22 + 4 * lit, Color.Lerp(Ink.A(Paper, .55f), Gold, lit));
-                        if (lit > .02f) p.Line(Ink.A(Gold, .6f * lit), 1.4f, 21 + i * 30, 28, 66 + (i - 1.5f) * 5, 40);
+                        float at = .05f + i * .17f, x = 21 + i * 30, lit = Hit(u, at, .14f), up = Pop(K(u, at, at + .10f)) * off;
+                        sum += E(K(u, at + .06f, at + .14f)) * off;
+                        SignAt(p, Sign.WindBell + i, x, 13, 21 + 3 * lit, Color.Lerp(Ink.A(Paper, .65f), Gold, lit));
+                        p.Dot(Gold, x - 4, 29, 2.2f);
+                        p.Oval(Ink.A(Gold, .5f), 1.1f, x + 4, 29, 2.2f, 2.2f);
+                        if (up > .02f) p.Dot(Gold, x + 4, 29, 2.8f * up);
+                        p.Ring(Gold, 66, 54, K(u, at + .05f, at + .24f), 58, 1.8f);
                     }
-                    sum *= 1 - K(u, .94f, 1);
-                    p.Ring(Gold, 66, 53, K(u, .50f, .88f), 54, 2.2f);
-                    p.Flower(0, 66, 53, 16 + sum * 2.8f, .2f + sum * .2f);
+                    for (int i = 0; i < 3; i++) p.Flower(i == 1 ? 0 : i == 0 ? 1 : 2, 32 + i * 34, i == 1 ? 58 : 55, 13 + sum * 2.4f, .15f + sum * .2f);
                     break;
                 }
 
@@ -919,6 +946,7 @@ namespace Maengnori.UI
                         if (d > 0 && d < 1) p.Dot(Gold, Mathf.Lerp(66, 40 + i * 26, E(d)), Mathf.Lerp(40, 11, d), 2.8f);
                         full += E(K(u, at + .18f, at + .23f)) / 3;
                     }
+                    for (int i = 1; i < 3; i++) p.Line(Ink.A(full * 3 > i - .1f ? Gold : Paper, .6f), 1.2f, 26 + i * 80 / 3f, 3, 26 + i * 80 / 3f, 19);
                     p.Beat(Ink.A(Paper, .28f), 1.3f, 26, 11, 80, 7, 1, t);
                     p.Beat(Color.Lerp(Gold, Red, hot), 2.4f, 26, 11, 80, 7 + 3 * hot, hot > 0 ? 1 - .9f * K(u, .58f, .97f) : full, t * (1 + hot));
                     for (int i = 0; i < 5; i++)
@@ -933,30 +961,27 @@ namespace Maengnori.UI
                 }
 
                 // 연꽃이 물에 풀리고 여운꽃 하나가 남는다
-                case Scene.Kindle: // 여운이 하늘로 올라 별을 켜고, 켜진 별이 호수를 밝힌다
+                case Scene.Kindle: // 여운을 부어 별을 켜면 그 별이 호수를 키운다
                 {
-                    float v = R(t, 3.6f), lit = K(v, .40f, .48f) * (1 - K(v, .95f, 1)), down = Hit(v, .62f, .16f);
-                    float[] q = { 42, 14, 56, 9, 70, 17, 84, 12, 96, 22 };
-                    p.Poly(Ink.A(Paper, .22f + .45f * lit), 1.3f, q);
+                    float v = R(t, 4.6f), off = 1 - K(v, .94f, 1), fly = K(v, .08f, .36f), lit = Pop(K(v, .36f, .46f)) * off, grow = Pop(K(v, .62f, .76f)) * off;
+                    float[] q = { 20, 15, 40, 9, 60, 18, 84, 12, 108, 20 };
+                    p.Poly(Ink.A(Paper, .60f), 1.5f, q[0], q[1], q[2], q[3], q[4], q[5]);
+                    p.Poly(Ink.A(Paper, .20f + .40f * lit), 1.5f, q[4], q[5], q[6], q[7]);
+                    p.Poly(Ink.A(Paper, .20f), 1.5f, q[6], q[7], q[8], q[9]);
                     for (int i = 0; i < 5; i++)
                     {
-                        float on = lit * K(v, .40f + i * .04f, .46f + i * .04f);
-                        if (on > .02f) p.Glow(Ink.A(Palette.Tones[5], .9f * on), q[i * 2], q[i * 2 + 1], 9, 9);
-                        p.Dot(Color.Lerp(Ink.A(Paper, .45f), Color.white, on), q[i * 2], q[i * 2 + 1], 1.7f + 1.3f * on);
+                        float on = i < 3 ? 1 : i == 3 ? lit : 0;
+                        if (on > .02f) p.Glow(Ink.A(Gold, .8f * Mathf.Min(1, on)), q[i * 2], q[i * 2 + 1], 10, 10);
+                        if (on < .5f) p.Oval(Ink.A(Paper, .6f), 1.3f, q[i * 2], q[i * 2 + 1], 2.6f, 2.6f);
+                        else p.Dot(Color.white, q[i * 2], q[i * 2 + 1], 3 * on);
                     }
-                    Water(p);
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float x = 36 + i * 30;
-                        p.Flower(i, x, 52, 20, down);
-                        float k = K(v, .06f + i * .05f, .40f + i * .03f);
-                        if (k <= 0 || k >= 1) continue;
-                        p.Glow(Ink.A(Palette.Tones[5], .8f), Mathf.Lerp(x, q[i * 4], E(k)), Mathf.Lerp(46, q[i * 4 + 1], E(k)), 6, 6);
-                        p.Dot(Palette.Tones[5], Mathf.Lerp(x, q[i * 4], E(k)), Mathf.Lerp(46, q[i * 4 + 1], E(k)), 2.2f);
-                    }
-                    if (v > .50f && v < .66f)
-                        for (int i = 0; i < 3; i++) p.Line(Ink.A(Gold, .8f * Span(v, .50f, .66f, .05f)), 1.4f, q[i * 4], q[i * 4 + 1] + 4, 36 + i * 30, 42);
-                    p.Motes(66, 34, 4, K(v, .64f, .95f), Gold);
+                    p.Spark(Gold, q[6], q[7], 13, K(v, .36f, .52f));
+                    if (fly < 1 && off > 0) SignAt(p, Sign.Glow, Mathf.Lerp(34, q[6], E(fly)), Mathf.Lerp(47, q[7], E(fly)), Mathf.Lerp(19, 11, fly) * K(v, 0, .06f), Palette.Tones[5]);
+                    float beam = Span(v, .48f, .70f, .05f), to = Mathf.Lerp(18, 40, K(v, .48f, .60f));
+                    if (beam > 0) p.Line(Ink.A(Gold, .8f * beam), 1.8f, 84, 18, 84, to);
+                    p.Ring(Gold, 84, 55, K(v, .62f, .86f), 34, 2);
+                    p.Flower(0, 84, 55, 17 + 9 * grow, .15f + .75f * grow);
+                    p.Motes(84, 34, 3, K(v, .64f, .92f), Gold);
                     break;
                 }
                 case Scene.Rest:
