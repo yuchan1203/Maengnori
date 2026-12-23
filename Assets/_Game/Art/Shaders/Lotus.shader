@@ -32,7 +32,7 @@ Shader "Maengnori/Lotus"
                 float3 n : TEXCOORD1;
                 float4 uv : TEXCOORD2;       // u, v, 층, 종류
                 nointerpolation float4 tint : TEXCOORD3; // 음의 색, 번쩍임
-                nointerpolation float4 state : TEXCOORD4; // 벌어짐, 침묵, 난수, 단수
+                nointerpolation float4 state : TEXCOORD4; // 벌어짐, 침묵, 난수, 물러남
             };
 
             Varyings Vert(Attributes a, uint id : SV_InstanceID)
@@ -89,7 +89,8 @@ Shader "Maengnori/Lotus"
                     n = normalize(a.pos * float3(1, .8, 1) + float3(0, .02, 0));
                 }
 
-                float pop = d.scale * _LotusSize * (1 + flash * .14);
+                float yield = Yield(d.pos);
+                float pop = d.scale * _LotusSize * (1 + flash * .14) * lerp(.80, 1, yield);
                 float rs, rc;
                 sincos(d.seed * 6.2831 + sin(t * .33) * .05, rs, rc);
                 p.xz = float2(p.x * rc - p.z * rs, p.x * rs + p.z * rc);
@@ -113,7 +114,7 @@ Shader "Maengnori/Lotus"
                 o.n = n;
                 o.uv = float4(a.pos.xy, layer, a.extra.z);
                 o.tint = float4(_ToneColor[tone].rgb, flash);
-                o.state = float4(saturate(open), d.mute, d.seed, d.streak);
+                o.state = float4(saturate(open), d.mute, d.seed, yield);
                 return o;
             }
 
@@ -125,6 +126,7 @@ Shader "Maengnori/Lotus"
                 n = dot(n, V) < 0 ? -n : n;
                 float open = i.state.x, flash = i.tint.w, mute = i.state.y;
                 float3 tone = i.tint.rgb;
+                float yield = lerp(.34 + .30 * saturate(flash), 1, i.state.w);
                 // 밭이 차면 가만한 꽃은 색을 거두고 먹빛으로 가라앉는다. 울린 꽃만 제 색으로 터져 물결이 보인다
                 float crowd = _Crowd * (1 - _Dawn);
                 float calm = crowd * (1 - saturate(flash * 1.6));
@@ -136,7 +138,7 @@ Shader "Maengnori/Lotus"
                 {
                     // 꽃술. 연등의 심지처럼 빛난다
                     float3 core = lerp(float3(1, .82, .48), tone, .35);
-                    float3 c = core * (.25 + glow * 1.5);
+                    float3 c = core * (.25 + glow * 1.5) * yield;
                     return half4(ApplyMist(Aerial(c, i.ws), i.ws), 1);
                 }
 
@@ -160,6 +162,7 @@ Shader "Maengnori/Lotus"
                 float3 lantern = lerp(tone, float3(1, .86, .62), .22) * (inner + back) * glow;
                 float rim = pow(1 - saturate(dot(n, V)), 3) * .22;
                 float3 c = lit * lerp(.8, .42, calm) + lantern + pale * rim * (.25 + glow * .5) + tone * flash * .8;
+                c *= yield;
                 return half4(ApplyMist(Aerial(c, i.ws), i.ws), 1);
             }
             ENDHLSL

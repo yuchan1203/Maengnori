@@ -481,6 +481,8 @@ namespace Maengnori
             _root.localPosition = new Vector3(0, (_height - Top) * Size, 0) + shake;
             _root.localScale = Vector3.one * Size;
             _root.localRotation = Quaternion.Euler(0, 24, 0);
+            // 물에 앉은 자리에 그늘을 깔아 연꽃밭에서 떠 보이지 않게 한다
+            _host.Lake.Extra.Add(new LakeView.Decal { At = Vector2.zero, Size = 3.1f * Size, Kind = 1, Color = Palette.StoneShade, Power = 0.7f * Mathf.Clamp01(_height / 0.8f) });
             if (rising && Random.value < dt * 16)
             {
                 float a = Random.value * Mathf.PI * 2, r = 1.5f * Size * Random.Range(0.3f, 1.05f);

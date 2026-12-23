@@ -78,7 +78,8 @@ Shader "Maengnori/Stone"
                 c += albedo * GlowAt(i.ws.xz - V.xz * .9) * 2.2 * saturate(1.2 - i.ws.y * .5);
                 float3 H = normalize(V + _MoonDir.xyz);
                 c += _MoonColor.rgb * pow(saturate(dot(n, H)), 40) * (.25 + wet * .6) * rough;
-                c += _MoonColor.rgb * pow(1 - saturate(dot(n, V)), 3) * .10;
+                // 달을 마주한 가장자리에 빛이 걸려 어두운 물에서도 윤곽이 선다
+                c += _MoonColor.rgb * pow(1 - saturate(dot(bn, V)), 2.6) * (.10 + .34 * saturate(dot(bn, _MoonDir.xyz) * .6 + .45));
 
                 // 금은 아래에서부터 위로 번진다
                 float spread = _Crack * 1.5 - saturate(i.os.y * .55 + .15) * .55 + (ValueNoise3(i.os * 1.6) - .5) * .5;

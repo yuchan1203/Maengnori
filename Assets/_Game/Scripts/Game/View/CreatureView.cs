@@ -275,6 +275,7 @@ namespace Maengnori
                 if (Random.value < dt * 22)
                     _host.Lake.Mote(at + Random.insideUnitSphere * 0.2f, new Vector3(0, -0.25f, 0), Palette.Lin(v.Kind == VisitorKind.Pulse ? 0xFF8A5A : 0xFFE7B0) * 1.6f, 0.07f, 1.4f);
                 _host.Lake.Extra.Add(new LakeView.Decal { At = new Vector2(at.x, at.z), Size = 1.5f, Kind = 3, Color = Palette.Lin(0xFFE7B0), Power = 0.35f * _visitorShown });
+                _host.Lake.Focus(new Vector2(at.x, at.z + 0.35f), 1.8f, 0.6f * _visitorShown);
             }
             else _visitor.position += Vector3.up * dt * 4;
             float s = _visitorKind == 1 ? 1.7f : _visitorKind == 2 ? 1.35f : 1.15f;

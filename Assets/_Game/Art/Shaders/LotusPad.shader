@@ -23,13 +23,14 @@ Shader "Maengnori/LotusPad"
                 float3 ws : TEXCOORD0;
                 float2 uv : TEXCOORD1;
                 nointerpolation float4 tint : TEXCOORD2;
-                nointerpolation float2 state : TEXCOORD3;
+                nointerpolation float3 state : TEXCOORD3; // 난수, 침묵, 물러남
             };
 
             Varyings Vert(float3 pos : POSITION, uint id : SV_InstanceID)
             {
                 LotusData d = _Lotus[id];
-                float size = d.scale * _LotusSize * (.92 + .22 * frac(d.seed * 7.13));
+                float yield = Yield(d.pos);
+                float size = d.scale * _LotusSize * (.92 + .22 * frac(d.seed * 7.13)) * lerp(.86, 1, yield);
                 float s, c;
                 sincos(d.seed * 31.4 + 1.3, s, c);
                 float2 q = float2(pos.x * c - pos.z * s, pos.x * s + pos.z * c) * size * .45;
@@ -44,7 +45,7 @@ Shader "Maengnori/LotusPad"
                 float awake = d.ready >= 0 ? saturate(d.ready * 3) : 0;
                 float glow = (.12 + awake * .5) * (1 - d.mute) + exp(-d.age * 5) * 1.4;
                 o.tint = float4(_ToneColor[(int)d.tone].rgb, glow);
-                o.state = float2(d.seed, d.mute);
+                o.state = float3(d.seed, d.mute, yield);
                 return o;
             }
 
@@ -64,6 +65,8 @@ Shader "Maengnori/LotusPad"
                 float3 c = leaf * (_MoonColor.rgb * 1.3 + _AmbientTop.rgb * 1.6) + rim * _MoonColor.rgb * .055;
                 c += i.tint.rgb * i.tint.w * exp(-r * 2.6) * .42;
                 c += GlowAt(i.ws.xz) * leaf * 4;
+                c *= lerp(.50, 1, i.state.z);
+                c += max(SurfaceLight(i.ws.xz) * .80, -c * .75);
                 return half4(ApplyMist(Aerial(c, i.ws), i.ws), 1);
             }
             ENDHLSL

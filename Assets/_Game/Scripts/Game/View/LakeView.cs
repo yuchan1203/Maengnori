@@ -45,6 +45,7 @@ namespace Maengnori
         static readonly int IdLotus = Shader.PropertyToID("_Lotus"), IdRings = Shader.PropertyToID("_Rings"), IdMotes = Shader.PropertyToID("_Motes");
         static readonly int IdLotusSize = Shader.PropertyToID("_LotusSize"), IdGlowGain = Shader.PropertyToID("_GlowGain"), IdCrowd = Shader.PropertyToID("_Crowd");
         static readonly int IdSurface = Shader.PropertyToID("_SurfaceTex"), IdGlow = Shader.PropertyToID("_GlowTex");
+        static readonly int IdFocus = Shader.PropertyToID("_Focus"), IdFieldDim = Shader.PropertyToID("_FieldDim");
         static readonly int IdPathColor = Shader.PropertyToID("_PathColor"), IdPathFlow = Shader.PropertyToID("_PathFlow");
 
         GameHost _host;
@@ -454,6 +455,16 @@ namespace Maengnori
             };
         }
 
+        const int MaxFocus = 4;
+        readonly Vector4[] _focus = new Vector4[MaxFocus];
+        int _focusCount;
+
+        /// <summary>이 자리의 것이 또렷이 보이게 둘레의 연꽃을 물러나게 한다. 매 프레임 부른다.</summary>
+        public void Focus(Vector2 at, float radius, float power)
+        {
+            if (_focusCount < MaxFocus) _focus[_focusCount++] = new Vector4(at.x, at.y, radius, power);
+        }
+
         float _zone;
 
         void UpdateDecals(Game g)
@@ -490,6 +501,10 @@ namespace Maengnori
             Shader.SetGlobalFloat(IdLotusSize, size);
             Shader.SetGlobalFloat(IdGlowGain, 0.72f / (1f + n / 420f));
             Shader.SetGlobalFloat(IdCrowd, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(180, 900, n)));
+            for (int i = _focusCount; i < MaxFocus; i++) _focus[i] = Vector4.zero;
+            _focusCount = 0;
+            Shader.SetGlobalVectorArray(IdFocus, _focus);
+            Shader.SetGlobalFloat(IdFieldDim, _pathGlow * 0.55f);
 
             _cmd.Clear();
             _cmd.SetRenderTarget(Surface);

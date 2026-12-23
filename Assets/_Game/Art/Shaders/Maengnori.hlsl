@@ -15,6 +15,8 @@ float4 _SeasonTint;
 float _ReflectPass;        // 1이면 물에 비친 모습을 그리는 중
 float _Dawn;               // 0 밤, 1 해돋이
 float _Fever;              // 맥놀이의 세기
+float4 _Focus[4];          // 또렷이 보일 자리. xy 자리, z 반지름, w 세기
+float _FieldDim;           // 붓을 든 동안 밭 전체가 물러난 정도
 
 TEXTURE2D(_SurfaceTex); SAMPLER(sampler_SurfaceTex); // rgb 물결 빛, a 높이
 TEXTURE2D(_GlowTex);    SAMPLER(sampler_GlowTex);    // 연꽃이 물에 드리운 빛
@@ -161,6 +163,22 @@ float3 GlowAt(float2 xz)
 {
     float2 uv = SurfaceUV(xz);
     return SAMPLE_TEXTURE2D_LOD(_GlowTex, sampler_GlowTex, uv, 0).rgb * EdgeMask(uv);
+}
+
+// 물결과 붓길의 빛. 잎 위로도 이어져 연꽃이 빽빽해도 끊겨 보이지 않는다
+float3 SurfaceLight(float2 xz)
+{
+    float2 uv = SurfaceUV(xz);
+    return SAMPLE_TEXTURE2D(_SurfaceTex, sampler_SurfaceTex, uv).rgb * EdgeMask(uv);
+}
+
+// 1이면 그대로, 0이면 다 물러났다. 표적 둘레의 연꽃은 어두워져 그 자리를 내준다
+float Yield(float2 xz)
+{
+    float k = 1 - _FieldDim;
+    for (int i = 0; i < 4; i++)
+        k *= 1 - _Focus[i].w * smoothstep(1, .45, length(xz - _Focus[i].xy) / max(_Focus[i].z, .01));
+    return k;
 }
 
 // ─── 빛과 안개 ───────────────────────────────────────────────────
