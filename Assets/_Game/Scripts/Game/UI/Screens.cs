@@ -33,6 +33,15 @@ namespace Maengnori.UI
             this.Show(false);
         }
 
+        IVisualElementScheduledItem _later;
+
+        /// <summary>여닫으며 미뤄 두는 일은 하나뿐이다. 닫자마자 다시 열면 앞서 맡긴 숨기기를 거둔다.</summary>
+        public void Later(Action act, long ms)
+        {
+            _later?.Pause();
+            _later = schedule.Execute(act).StartingIn(ms);
+        }
+
         public virtual void OnOpen() { }
         public virtual void OnClose() { }
         public virtual void Tick(float dt) { }

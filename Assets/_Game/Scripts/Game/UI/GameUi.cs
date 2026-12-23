@@ -31,7 +31,7 @@ namespace Maengnori.UI
         PanelSettings _panel;
         SignIcon _noticeSign;
         VisualElement _noticeBox;
-        SheetScreen _open;
+        SheetScreen _open, _back;
         bool _cinema;
         float _titleAlpha = 1, _hudAlpha;
         PickGate _hudGate, _shopGate, _titleGate;
@@ -105,6 +105,8 @@ namespace Maengnori.UI
         public void Open(SheetScreen s)
         {
             if (_open == s) return;
+            // 끝맺음에서 연 설정은 닫으면 끝맺음으로 돌아간다
+            _back = _open == Ending ? Ending : null;
             if (_open != null) Hide(_open);
             Host.Input.EndBrush();
             _open = s;
@@ -112,12 +114,11 @@ namespace Maengnori.UI
             s.Gate.Set(false);
             s.Show(true);
             s.OnOpen();
-            s.schedule.Execute(() =>
+            s.Later(() =>
             {
-                if (_open != s) return;
                 s.Gate.Set(true);
                 s.AddToClassList("screen--in");
-            }).StartingIn(16);
+            }, 16);
             Tip.Close();
             UiSound.Open();
         }
@@ -128,7 +129,8 @@ namespace Maengnori.UI
             var s = _open;
             _open = null;
             Hide(s);
-            UiSound.Close();
+            if (_back != null) Open(_back);
+            else UiSound.Close();
         }
 
         void Hide(SheetScreen s)
@@ -136,7 +138,7 @@ namespace Maengnori.UI
             s.Gate.Set(false);
             s.OnClose();
             s.RemoveFromClassList("screen--in");
-            s.schedule.Execute(() => { if (_open != s) s.Show(false); }).StartingIn(260);
+            s.Later(() => s.Show(false), 260);
             Tip.Close();
         }
 
@@ -157,6 +159,7 @@ namespace Maengnori.UI
         public bool Blocks(Vector2 screen)
         {
             if (Root?.panel == null) return false;
+            if (_open != null) return true;
             var p = RuntimePanelUtils.ScreenToPanel(Root.panel, new Vector2(screen.x, Screen.height - screen.y));
             return Root.panel.Pick(p) != null;
         }
@@ -180,6 +183,7 @@ namespace Maengnori.UI
 
         public void StartOver()
         {
+            _back = null;
             Close();
             Host.Restart();
         }
@@ -315,14 +319,15 @@ namespace Maengnori.UI
             bool tools = hud && !brush && !still;
             Hud.EnableInClassList("hud--off", !tools || AnyScreen);
             // 흐려지는 동안에도 클릭을 가로채지 않는다. 다 흐려지면 그리지도 않는다.
-            // 켜질 때는 한 프레임 늦게 받아, 타이틀을 누른 손이 막 나타난 단추까지 누르지 않게 한다
+            // 켜질 때는 한 프레임 늦게 받아, 타이틀을 누른 손이 막 나타난 단추까지 누르지 않게 한다.
+            // 창이 막 열려 아직 손을 받지 않는 사이에 그 뒤의 단추가 눌리지도 않게 한다
             bool shopOn = hud && !still;
             if (_hudGate.Open && !tools) Tip.Close();
-            _hudGate.Set(tools && _toolsWas);
-            _shopGate.Set(shopOn && _shopWas);
+            _hudGate.Set(tools && _toolsWas && !AnyScreen);
+            _shopGate.Set(shopOn && _shopWas && !AnyScreen);
             _toolsWas = tools;
             _shopWas = shopOn;
-            _titleGate.Set(!started);
+            _titleGate.Set(!started && !AnyScreen);
             _hudAlpha = Mathf.MoveTowards(_hudAlpha, tools ? 1 : 0, dt / 0.5f);
             Hud.visible = _hudAlpha > 0;
             Shop.EnableInClassList("shop--away", !hud || still);
