@@ -50,6 +50,8 @@ namespace Maengnori.Core
             // 막을 마친 연출 도중에 꺼졌다면 그 자리부터 다시 잇는다
             ActClearPending = Perm.act < Content.SeasonActs && Perm.stones >= Content.StonesPerAct;
             _selfRinging = Stats.longestHandsOff >= 30;
+            // 타이틀 뒤에서 호수가 다시 깨어나는 동안 초당 울림이 낮아지므로, 떠나던 때의 값을 따로 쥐고 있는다
+            _leftRate = Run.feverLeft > 0 && Run.feverMult > 1 ? Run.rate / Run.feverMult : Run.rate;
             bool fresh = Run.echoTotal <= 0 && Run.seconds <= 0;
             StartNight(fresh);
             if (!fresh) Rouse();
@@ -796,6 +798,7 @@ namespace Maengnori.Core
             Stats.echoTotal += v;
         }
 
+        double _leftRate;
         double _rateWindow;
         int _rateTicks;
         int _slowTicks;
@@ -951,9 +954,9 @@ namespace Maengnori.Core
         /// <summary>돌아왔을 때 한 번 부른다. 지난 시간의 일부를 울림으로 돌려준다.</summary>
         public double ApplyOffline(double awaySeconds)
         {
-            if (awaySeconds < 60 || InFinale || Run.rate <= 0) return 0;
+            if (awaySeconds < 60 || InFinale || _leftRate <= 0) return 0;
             double cap = (30 + 30 * StarLevel(StarId.Heo)) * 60;
-            double gain = Run.rate * Math.Min(awaySeconds, cap) * 0.35;
+            double gain = _leftRate * Math.Min(awaySeconds, cap) * 0.35;
             Gain(gain);
             Events.Push(GameEventKind.Offline, value: gain, index: (int)Math.Min(awaySeconds, int.MaxValue));
             return gain;

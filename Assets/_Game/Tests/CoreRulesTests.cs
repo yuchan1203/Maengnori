@@ -270,6 +270,24 @@ namespace Maengnori.Tests
         }
 
         [Test]
+        public void 자리를_비운_몫은_떠나던_때의_울림으로_셈한다()
+        {
+            var d = At(0, 2, 40);
+            d.run.rate = 1e9;
+            var g = new Game(d);
+            // 타이틀 화면에서 호수가 다시 깨어나는 동안 초당 울림은 크게 달라진다
+            Run(g, 20);
+            Assert.Less(g.Run.rate, 1e8);
+            Assert.AreEqual(1e9 * 600 * 0.35, g.ApplyOffline(600), 1);
+
+            var f = At(0, 2, 40);
+            f.run.rate = 1e9;
+            f.run.feverLeft = 5;
+            f.run.feverMult = 4;
+            Assert.AreEqual(1e9 / 4 * 600 * 0.35, new Game(f).ApplyOffline(600), 1, "맥놀이 중에 꺼도 부풀지 않는다");
+        }
+
+        [Test]
         public void 저장은_JSON을_오가도_같다()
         {
             var g = new Game(At(2, 1, 50, PatternId.Petals));
