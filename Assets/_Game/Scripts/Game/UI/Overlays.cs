@@ -233,7 +233,7 @@ namespace Maengnori.UI
     public sealed class MarkLayer : VisualElement
     {
         const int Max = 6;
-        const float Stem = 30, R = 10.5f, NameSeconds = 7;
+        const float Stem = 30, R = 13, K = 1.24f, NameSeconds = 7;
 
         struct Mark { public Vector2 At; public float Fill, Alpha, Size; public Color C; public int Shape; }
 
@@ -337,7 +337,7 @@ namespace Maengnori.UI
                     for (int k = 0; k < 3; k++)
                     {
                         float a = (30 + k * 60) * Mathf.Deg2Rad;
-                        var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 5.2f;
+                        var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 5.2f * K;
                         p.BeginPath();
                         p.MoveTo(c - d);
                         p.LineTo(c + d);
@@ -348,15 +348,15 @@ namespace Maengnori.UI
                 {
                     // 떡잎 둘
                     p.BeginPath();
-                    p.MoveTo(c + new Vector2(0, 5));
-                    p.LineTo(c + new Vector2(0, -0.5f));
+                    p.MoveTo(c + new Vector2(0, 5) * K);
+                    p.LineTo(c + new Vector2(0, -0.5f) * K);
                     p.Stroke();
                     for (int s = -1; s <= 1; s += 2)
                     {
                         p.BeginPath();
-                        p.MoveTo(c + new Vector2(0, 0.5f));
-                        p.BezierCurveTo(c + new Vector2(s * 1.5f, -4.5f), c + new Vector2(s * 4.5f, -5.5f), c + new Vector2(s * 6.2f, -4.2f));
-                        p.BezierCurveTo(c + new Vector2(s * 5.8f, -1.2f), c + new Vector2(s * 3.2f, 0.8f), c + new Vector2(0, 0.5f));
+                        p.MoveTo(c + new Vector2(0, 0.5f) * K);
+                        p.BezierCurveTo(c + new Vector2(s * 1.5f, -4.5f) * K, c + new Vector2(s * 4.5f, -5.5f) * K, c + new Vector2(s * 6.2f, -4.2f) * K);
+                        p.BezierCurveTo(c + new Vector2(s * 5.8f, -1.2f) * K, c + new Vector2(s * 3.2f, 0.8f) * K, c + new Vector2(0, 0.5f) * K);
                         p.Fill();
                     }
                 }
@@ -365,9 +365,9 @@ namespace Maengnori.UI
                     // 펼친 날개
                     float flap = Mathf.Sin(_t * 7) * 1.4f;
                     p.BeginPath();
-                    p.MoveTo(c + new Vector2(-6, -2.4f + flap));
-                    p.QuadraticCurveTo(c + new Vector2(-2.4f, -3.4f + flap), c + new Vector2(0, 1.6f));
-                    p.QuadraticCurveTo(c + new Vector2(2.4f, -3.4f + flap), c + new Vector2(6, -2.4f + flap));
+                    p.MoveTo(c + new Vector2(-6, -2.4f + flap) * K);
+                    p.QuadraticCurveTo(c + new Vector2(-2.4f, -3.4f + flap) * K, c + new Vector2(0, 1.6f) * K);
+                    p.QuadraticCurveTo(c + new Vector2(2.4f, -3.4f + flap) * K, c + new Vector2(6, -2.4f + flap) * K);
                     p.Stroke();
                 }
             }
