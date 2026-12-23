@@ -91,7 +91,7 @@ Shader "Maengnori/Water"
 
                 // 달빛 윤슬
                 float3 R = reflect(-V, N);
-                float glint = pow(saturate(dot(R, _MoonDir.xyz)), 300) * 1.5 + pow(saturate(dot(R, _MoonDir.xyz)), 24) * .03;
+                float glint = pow(saturate(dot(R, _MoonDir.xyz)), 300) * .85 + pow(saturate(dot(R, _MoonDir.xyz)), 24) * .03;
                 c += _MoonColor.rgb * glint;
 
                 float3 glow = GlowAt(ws.xz + g * .6);

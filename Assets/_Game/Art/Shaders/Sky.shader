@@ -71,7 +71,8 @@ Shader "Maengnori/Sky"
                 float m = dot(d, _MoonDir.xyz);
                 float ang = acos(clamp(m, -1, 1));
                 float R = .058;
-                float disc = smoothstep(R, R * .965, ang);
+                // 물에 비친 달은 가장자리가 번지고 한결 어둡다. 내려다볼 때 오려 붙인 듯 보이지 않게 한다
+                float disc = _ReflectPass > .5 ? smoothstep(R * 1.10, R * .62, ang) * .82 : smoothstep(R, R * .965, ang);
                 float3 mr = normalize(cross(_MoonDir.xyz, float3(0, 1, 0))), mu = cross(mr, _MoonDir.xyz);
                 float2 q = float2(dot(d, mr), dot(d, mu)) / R;
                 float sea = Fbm(q * 1.7 + 3.7, 5);
@@ -79,7 +80,7 @@ Shader "Maengnori/Sky"
                 float night = 1 - _Dawn;
                 float halo = exp(-ang * 11) * .26 + exp(-ang * 3.6) * .055;
                 c += _MoonColor.rgb * halo * night;
-                c = lerp(c, _MoonColor.rgb * face * 1.55 + .05, disc * lerp(1, .35, _Dawn));
+                c = lerp(c, _MoonColor.rgb * face * (_ReflectPass > .5 ? .92 : 1.55) + .05, disc * lerp(1, .35, _Dawn));
 
                 // 가로로 흐르는 구름. 붓으로 스친 듯 끝이 마른다
                 float2 cu = float2(atan2(d.x, d.z) * 1.6 + SCREEN_TIME * .004, up * 7);
