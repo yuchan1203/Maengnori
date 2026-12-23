@@ -122,6 +122,10 @@ Label { margin: 0; padding: 0; }
     padding: 18px 0 14px 0;
     transition-property: translate; transition-duration: 0.45s; transition-timing-function: ease-out-cubic;
 }
+.grain {
+    background-image: url("project://database/Assets/_Game/Art/UI/Hanji.png"); background-repeat: repeat repeat; background-size: 460px 460px;
+    -unity-background-image-tint-color: rgba(92, 108, 142, 0.07);
+}
 /* 한지 결. 창과 상점이 같은 종이로 보이게 한다 */
 .shop, .sheet, .sky, .brushbar__in {
     background-image: url("project://database/Assets/_Game/Art/UI/Hanji.png"); background-repeat: repeat repeat; background-size: 460px 460px;

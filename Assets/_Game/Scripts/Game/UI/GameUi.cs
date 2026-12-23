@@ -58,6 +58,10 @@ namespace Maengnori.UI
             Root = Ui.Box("root");
             top.Add(Root);
 
+            // 호수도 창과 같은 종이 위에 그려진 것으로 보이게 화면 전체에 한지 결을 얹는다
+            var grain = Ui.Box("grain fill");
+            grain.pickingMode = PickingMode.Ignore;
+            Root.Add(grain);
             Tip = new Tip();
             Root.Add(_marks = new MarkLayer());
             Root.Add(Floats = new FloatLayer());
