@@ -56,7 +56,7 @@ namespace Maengnori
         {
             I = this;
 #if UNITY_EDITOR
-            // 에디터에서 검증할 때는 다른 이름의 저장을 써서 실제 저장을 건드리지 않는다
+            // 시험마다 저장을 갈라 쓰고 싶을 때 이름을 정한다
             string other = UnityEditor.SessionState.GetString("maengnori.save", "");
             if (other != "") SaveSystem.FileName = other;
 #endif

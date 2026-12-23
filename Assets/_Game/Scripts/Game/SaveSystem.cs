@@ -8,8 +8,13 @@ namespace Maengnori
     /// <summary>JSON 한 파일과 그 앞 저장본. 쓰다가 꺼져도 하나는 남는다.</summary>
     public static class SaveSystem
     {
-        /// <summary>검증용 자동 플레이가 사용자의 저장을 건드리지 않게 이름을 바꿀 수 있다.</summary>
-        public static string FileName = "maengnori.json";
+        /// <summary>에디터는 이름이 다른 저장을 쓴다. 같은 폴더를 쓰므로 이름이 같으면 시험이 실제 진행을 덮는다.</summary>
+        public static string FileName =
+#if UNITY_EDITOR
+            "editor.json";
+#else
+            "maengnori.json";
+#endif
 
         static string Path => System.IO.Path.Combine(Application.persistentDataPath, FileName);
         static string Backup => Path + ".bak";
