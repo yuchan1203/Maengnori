@@ -257,7 +257,7 @@ namespace Maengnori.UI
                         Toasts.Push(Content.Tones[e.Index].Name + " " + (int)e.Value + "송이", Content.Tones[e.Index].Name + "의 울림 " + Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang)), Palette.Tones[e.Index], new LotusIcon(e.Index));
                     break;
                 case GameEventKind.StreakRecord:
-                    if (e.Value >= 2) Pop(e.X, e.Y, "상생 " + (int)e.Value + "단", Palette.Gold, 24, 1.6f);
+                    if (e.Value >= 2) Floats.Pop(new Vector3(e.X, 0.5f, e.Y), "상생 " + (int)e.Value + "단", Palette.Gold, 24, 1.6f, "상생");
                     break;
                 case GameEventKind.FeverStart:
                     Floats.Pop(new Vector3(0, 3.6f, 0), "맥놀이 " + Num.Mult(e.Value), Palette.Gold, 46, 2.2f);
@@ -275,7 +275,7 @@ namespace Maengnori.UI
                     else Pop(e.X, e.Y, "순풍 ×2.5", Palette.Tones[3], 28, 1.9f);
                     break;
                 case GameEventKind.BellRung:
-                    if (!G.Perm.finished) Pop(0, 0, "여운 +" + Num.Format(e.Value), Palette.Tones[5], 30, 2.4f);
+                    if (!G.Perm.finished) Floats.Pop(new Vector3(0, 3.6f, 0), "여운 +" + Num.Format(e.Value), Palette.Tones[5], 30, 2.4f);
                     break;
                 case GameEventKind.TargetSpawned:
                     Toasts.Push(e.Index == 0 ? "얼음꽃이 피었다" : "새싹이 돋았다", e.Index == 0 ? "겹물결과 두드림에 녹아 오늘 밤의 여운꽃이 된다." : "상생과 두드림에 자라 오늘 밤의 여운꽃이 된다.", Palette.Tones[e.Index == 0 ? 2 : 3]);

@@ -204,7 +204,9 @@ Label { margin: 0; padding: 0; }
 .toast__title { font-size: 16px; -unity-font-definition: var(--f-serif); }
 .toast__body { font-size: 13px; color: var(--paper-soft); white-space: normal; }
 
-.float { position: absolute; font-size: 17px; -unity-font-definition: var(--f-serif); -unity-text-outline-width: 0.5px; -unity-text-outline-color: rgba(6, 8, 13, 0.85); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95); -unity-text-align: middle-center; width: 200px; margin-left: -100px; }
+.float { position: absolute; width: 400px; margin-left: -200px; align-items: center; }
+.float__text { font-size: 17px; -unity-font-definition: var(--f-serif); -unity-text-outline-width: 0.5px; -unity-text-outline-color: rgba(6, 8, 13, 0.85); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95); -unity-text-align: middle-center; }
+.float__wash { left: -75%; right: -75%; top: -80%; bottom: -80%; }
 
 /* ─── 안내와 비문 ─── */
 .guide { position: absolute; left: 0; right: 408px; bottom: 138px; align-items: center; transition-property: opacity; transition-duration: 0.4s; }

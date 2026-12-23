@@ -178,8 +178,10 @@ namespace Maengnori.UI
 
         sealed class F
         {
+            public VisualElement Box, Wash;
             public Label L;
             public Vector3 At;
+            public string Key;
             public float Age = 99, Life = 1, Rise;
         }
 
@@ -192,16 +194,23 @@ namespace Maengnori.UI
             AddToClassList("fill");
             for (int i = 0; i < _all.Length; i++)
             {
-                _all[i] = new F { L = Ui.Text("", "float") };
-                _all[i].L.Show(false);
-                Add(_all[i].L);
+                var f = _all[i] = new F { L = Ui.Text("", "float__text"), Wash = new InkWash(Ink.A(Palette.Shade, 0.72f)) };
+                f.Wash.AddToClassList("float__wash");
+                Add(f.Box = Ui.Box("float", Ui.Box("float__in", f.Wash, f.L)));
+                f.Box.Show(false);
             }
         }
 
-        public void Pop(Vector3 at, string text, Color c, float size = 19, float life = 1.1f)
+        /// <param name="key">같은 이름의 글자가 아직 떠 있으면 새로 띄우지 않고 그 글자를 바꾼다. 잇달아 나와도 겹쳐 쓰이지 않는다.</param>
+        public void Pop(Vector3 at, string text, Color c, float size = 19, float life = 1.1f, string key = null)
         {
-            var f = _all[_next];
-            _next = (_next + 1) % _all.Length;
+            var f = key == null ? null : Array.Find(_all, o => o.Key == key && o.Age < o.Life);
+            if (f == null)
+            {
+                f = _all[_next];
+                _next = (_next + 1) % _all.Length;
+            }
+            f.Key = key;
             f.At = at;
             f.Age = 0;
             f.Life = life;
@@ -209,7 +218,8 @@ namespace Maengnori.UI
             f.L.text = text;
             f.L.style.color = c;
             f.L.style.fontSize = size;
-            f.L.Show(true);
+            f.Wash.Show(size >= 22);
+            f.Box.Show(true);
         }
 
         public void Tick(float dt, Camera cam)
@@ -218,14 +228,14 @@ namespace Maengnori.UI
             {
                 if (f.Age >= f.Life) continue;
                 f.Age += dt;
-                if (f.Age >= f.Life) { f.L.Show(false); continue; }
+                if (f.Age >= f.Life) { f.Box.Show(false); continue; }
                 float t = f.Age / f.Life, e = 1 - (1 - t) * (1 - t);
-                if (Behind(cam, f.At)) { f.L.style.opacity = 0; continue; }
+                if (Behind(cam, f.At)) { f.Box.style.opacity = 0; continue; }
                 var p = RuntimePanelUtils.CameraTransformWorldToPanel(panel, f.At, cam);
-                f.L.style.left = p.x;
-                f.L.style.top = p.y - 24 - e * f.Rise;
-                f.L.style.opacity = Mathf.Clamp01((1 - t) * 2.4f) * Mathf.Clamp01(t * 14);
-                f.L.style.scale = new Scale(Vector3.one * (1 + 0.35f * Mathf.Exp(-f.Age * 14)));
+                f.Box.style.left = p.x;
+                f.Box.style.top = p.y - 24 - e * f.Rise;
+                f.Box.style.opacity = Mathf.Clamp01((1 - t) * 2.4f) * Mathf.Clamp01(t * 14);
+                f.Box.style.scale = new Scale(Vector3.one * (1 + 0.35f * Mathf.Exp(-f.Age * 14)));
             }
         }
     }
