@@ -49,7 +49,7 @@ namespace Maengnori
             var noise = Breath();
             Build(Shot.Title, _tower, 42, 7f, 15f, new Vector2(0.04f, 0.20f), noise, 0.9f);
             Build(Shot.Play, _center, 34, 36f, 24f, Vector2.zero, noise, 0.25f);
-            Build(Shot.Pavilion, _tower, 32, 9f, 9.5f, new Vector2(-0.06f, 0.10f), noise, 0.8f);
+            Build(Shot.Pavilion, _tower, 32, 9f, 9.5f, new Vector2(-0.26f, 0.07f), noise, 0.8f);
             Build(Shot.Night, _tower, 40, 52f, 34f, Vector2.zero, noise, 0.4f);
             Build(Shot.Ending, _tower, 38, 8f, 20f, new Vector2(0, 0.20f), noise, 0.7f);
             Build(Shot.Sunrise, _tower, 42, 6f, 26f, new Vector2(0, 0.17f), noise, 0.6f);
@@ -209,7 +209,8 @@ namespace Maengnori
 
             int v = (int)Shot.Pavilion;
             float size = _host.Pavilion.Size;
-            _orbit[v].Radius = 8.6f * size + _shotTime * 0.10f;
+            // 종각은 왼쪽 절반에 담고, 오른쪽은 두루마리에 내준다. 화면이 좁으면 그만큼 물러난다
+            _orbit[v].Radius = 9.8f * size * Mathf.Max(1, 1.7f / aspect) + _shotTime * 0.10f;
             Set(v, -16 + _shotTime * 2.0f, 8.5f - Mathf.Min(3f, _shotTime * 0.5f));
 
             int n = (int)Shot.Night;

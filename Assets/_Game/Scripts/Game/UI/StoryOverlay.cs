@@ -21,8 +21,8 @@ namespace Maengnori.UI
             AddToClassList("fill");
             Add(_veil = Ui.Box("fill veil"));
             Add(_big = Ui.Box("big", _bigSign = new SignIcon(Sign.Night, 120), _bigA = Ui.Text("", "big__a"), _bigRow = Ui.Box("big__row")));
-            Add(_words = Ui.Box("epitaph", _wash = new InkWash(NightInk), _scroll = new Scroll(), _keep = new KeepsakeIcon(54),
-                _line = Ui.Text("", "epitaph__text"), _worth = new Worth(Sign.Echo, "epitaph__sub", 24).Of(Palette.Gold)));
+            Add(_words = Ui.Box("epitaph", _scroll = new Scroll(), Ui.Box("epitaph__say", _wash = new InkWash(NightInk), _keep = new KeepsakeIcon(54),
+                _line = Ui.Text("", "epitaph__text"), _worth = new Worth(Sign.Echo, "epitaph__sub", 24).Of(Palette.Gold))));
             Add(_skip = Ui.Box("skip", _skipSign = new SignIcon(Sign.Next, 26)));
             _line.style.opacity = _worth.style.opacity = _big.style.opacity = _wash.style.opacity = _keep.style.opacity = 0;
             _skip.style.opacity = 0;
@@ -45,14 +45,20 @@ namespace Maengnori.UI
         }
 
         /// <summary>두루마리를 펴고 그림 한 겹을 새로 긋는다.</summary>
-        public void Paint(int act, int layer) => _scroll.Open(act, layer);
+        public void Paint(int act, int layer)
+        {
+            _words.AddToClassList("epitaph--scroll");
+            _scroll.Open(act, layer);
+        }
+
         public void RollUp() => _scroll.Close();
 
         public void Line(string text, string worth = "", int keepsake = -1)
         {
             _line.text = text;
             _line.style.opacity = 1;
-            _wash.style.opacity = _scroll.Shown ? 0 : 1;
+            _wash.style.opacity = 1;
+            if (!_scroll.Shown) _words.RemoveFromClassList("epitaph--scroll");
             _worth.Show(worth != "");
             _worth.Set(worth);
             _worth.style.opacity = worth == "" ? 0 : 1;

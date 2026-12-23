@@ -120,21 +120,88 @@ namespace Maengnori.UI
         {
             if (u <= 0.001f) return;
             if (u >= 0.999f) { Curve(c, w, q); return; }
-            const int Step = 8;
+            int last = Walk(q, u);
+            P.BeginPath();
+            P.MoveTo(Track[0]);
+            for (int i = 1; i <= last; i++) P.LineTo(Track[i]);
+            Stroke(c, w);
+        }
+
+        // ─── 붓 획 ────────────────────────────────────────────────────
+
+        const int Step = 10;
+        static readonly Vector2[] Track = new Vector2[400];
+
+        /// <summary>점들을 지나는 부드러운 길을 처음부터 u만큼 걸으며 자취를 남긴다. 남긴 수에서 하나를 뺀 것을 돌려준다.</summary>
+        int Walk(float[] q, float u)
+        {
             int n = q.Length / 2;
             bool loop = q[0] == q[q.Length - 2] && q[1] == q[q.Length - 1];
-            float end = u * (n - 1) * Step;
-            P.BeginPath();
-            P.MoveTo(Pick(this, q, loop, 0));
-            for (int i = 1; i <= Mathf.CeilToInt(end); i++)
+            float end = Mathf.Min(1, u) * (n - 1) * Step;
+            int last = Mathf.Min(Track.Length - 1, Mathf.CeilToInt(end));
+            for (int i = 0; i <= last; i++)
             {
                 float at = Mathf.Min(i, end) / Step;
                 int k = Mathf.Min((int)at, n - 2);
                 float t = at - k;
                 Vector2 a = Pick(this, q, loop, k - 1), b = Pick(this, q, loop, k), d = Pick(this, q, loop, k + 1), e = Pick(this, q, loop, k + 2);
-                P.LineTo(0.5f * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t));
+                Track[i] = 0.5f * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
             }
-            Stroke(c, w);
+            return last;
+        }
+
+        /// <summary>붓으로 그은 획. 대고 떼는 곳이 가늘고 가운데가 굵다. 처음부터 u만큼만 긋는다.</summary>
+        public void Brush(Color c, float w, float u, params float[] q)
+        {
+            if (u > 0.001f) Ribbon(c, w, Walk(q, u), 1f / ((q.Length / 2 - 1) * Step), u < 1);
+        }
+
+        /// <summary>붓으로 그은 활꼴. 클수록 잘게 나누어 모가 나지 않는다.</summary>
+        public void BrushArc(Color c, float w, float u, float x, float y, float rx, float ry, float from, float sweep)
+        {
+            if (u <= 0.002f) return;
+            int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Abs(sweep) * Mathf.Deg2Rad * Mathf.Max(rx, ry) * S / 8), 6 + (int)(Mathf.Abs(sweep) / 24), 180);
+            float end = Mathf.Min(1, u) * n;
+            int last = Mathf.CeilToInt(end);
+            for (int i = 0; i <= last; i++)
+            {
+                float a = (from + sweep * Mathf.Min(i, end) / n) * Mathf.Deg2Rad;
+                Track[i] = V(x + Mathf.Cos(a) * rx, y + Mathf.Sin(a) * ry);
+            }
+            Ribbon(c, w, last, 1f / n, u < 1);
+        }
+
+        /// <summary>자취를 따라 굵기가 바뀌는 띠. 가장자리를 스스로 흐려, 가는 획도 깨끗하게 보인다.</summary>
+        void Ribbon(Color c, float w, int last, float step, bool going)
+        {
+            c = C(c);
+            if (last < 1 || c.a < 0.004f) return;
+            const float Soft = 0.7f;
+            var clear = new Color(c.r, c.g, c.b, 0);
+            var m = _ctx.Allocate((last + 1) * 4, last * 18);
+            void Put(Vector2 at, Color tint) => m.SetNextVertex(new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = tint });
+            for (int i = 0; i <= last; i++)
+            {
+                var way = (Track[Mathf.Min(last, i + 1)] - Track[Mathf.Max(0, i - 1)]).normalized;
+                var side = new Vector2(-way.y, way.x);
+                float s = i * step, lean = Mathf.Clamp01(Mathf.Min(s, 1 - s) * 5 + 0.02f);
+                float half = w * S * 0.5f * (0.25f + 0.75f * Mathf.Sqrt(lean)) * (1 + 0.14f * Mathf.Sin(s * 17 + w * 5));
+                // 긋고 있는 붓끝은 뾰족하다
+                if (going) half *= Mathf.Clamp01((last - i) * 0.2f + 0.35f);
+                half = Mathf.Max(0.4f, half);
+                float core = Mathf.Max(0, half - Soft * 0.5f), rim = half + Soft;
+                Put(Track[i] + side * rim, clear);
+                Put(Track[i] + side * core, c);
+                Put(Track[i] - side * core, c);
+                Put(Track[i] - side * rim, clear);
+            }
+            for (int i = 0; i < last; i++)
+            for (int k = 0; k < 3; k++)
+            {
+                int a = i * 4 + k, b = a + 4;
+                m.SetNextIndex((ushort)a); m.SetNextIndex((ushort)(a + 1)); m.SetNextIndex((ushort)b);
+                m.SetNextIndex((ushort)(a + 1)); m.SetNextIndex((ushort)(b + 1)); m.SetNextIndex((ushort)b);
+            }
         }
 
         public void Blob(Color c, params float[] q)
