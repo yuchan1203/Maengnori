@@ -153,7 +153,8 @@ namespace Maengnori.UI
 
         void Up(PointerUpEvent e)
         {
-            if (!_down) return;
+            // 왼쪽을 누른 채 다른 단추를 뗀 것은 놓은 것이 아니다
+            if (!_down || (e.pressedButtons & 1) != 0) return;
             bool inside = target.worldBound.Contains(e.position);
             Stop();
             e.StopPropagation();

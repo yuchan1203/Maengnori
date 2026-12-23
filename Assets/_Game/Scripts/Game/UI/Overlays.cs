@@ -173,6 +173,9 @@ namespace Maengnori.UI
     /// <summary>호수 위에서 떠오르는 글자.</summary>
     public sealed class FloatLayer : VisualElement
     {
+        /// <summary>카메라 뒤의 점은 화면 반대편에 뒤집혀 나오므로 그리지 않는다.</summary>
+        public static bool Behind(Camera cam, Vector3 at) => Vector3.Dot(at - cam.transform.position, cam.transform.forward) < 0.1f;
+
         sealed class F
         {
             public Label L;
@@ -217,6 +220,7 @@ namespace Maengnori.UI
                 f.Age += dt;
                 if (f.Age >= f.Life) { f.L.Show(false); continue; }
                 float t = f.Age / f.Life, e = 1 - (1 - t) * (1 - t);
+                if (Behind(cam, f.At)) { f.L.style.opacity = 0; continue; }
                 var p = RuntimePanelUtils.CameraTransformWorldToPanel(panel, f.At, cam);
                 f.L.style.left = p.x;
                 f.L.style.top = p.y - 24 - e * f.Rise;
@@ -283,6 +287,7 @@ namespace Maengnori.UI
 
         void Put(float dt, object who, Vector3 at, float fill, float alpha, Color c, int shape, string name, Camera cam, float right)
         {
+            if (FloatLayer.Behind(cam, at)) return;
             var p = RuntimePanelUtils.CameraTransformWorldToPanel(panel, at, cam);
             if (p.x < 0 || p.y < 60 || p.x > right - 24 || p.y > resolvedStyle.height) return;
             int i = _n++;

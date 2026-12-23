@@ -325,7 +325,7 @@ namespace Maengnori.UI
             _resetFill = Ui.Box("btn__fill");
             _reset = Ui.Box("btn btn--red minibtn", _resetFill, _resetText = Ui.Text("처음부터 다시 (길게 누르기)"));
             _reset.pickingMode = PickingMode.Position;
-            _reset.RegisterCallback<PointerDownEvent>(e => { _holding = true; _reset.CapturePointer(e.pointerId); e.StopPropagation(); });
+            _reset.RegisterCallback<PointerDownEvent>(e => { if (e.button != 0) return; _holding = true; _reset.CapturePointer(e.pointerId); e.StopPropagation(); });
             _reset.RegisterCallback<PointerUpEvent>(e => { _holding = false; _reset.ReleasePointer(e.pointerId); });
             _reset.RegisterCallback<PointerCaptureOutEvent>(e => _holding = false);
             _toTitle = Ui.Button("저장하고 끝내기", "minibtn", ui.Quit);

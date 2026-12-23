@@ -267,6 +267,7 @@ namespace Maengnori
             if (kb.sKey.wasPressedThisFrame && G.StarsUnlocked) _ui.Toggle(_ui.Sky);
             else if (kb.qKey.wasPressedThisFrame && G.StillUnlocked) _ui.Toggle(_ui.Still);
             else if (kb.aKey.wasPressedThisFrame) _ui.Toggle(_ui.Feats);
+            mode = Mode; // 방금 창을 열었으면 함께 눌린 다른 키는 버린다
             if (mode == InputMode.Screen) return;
             if (kb.bKey.wasPressedThisFrame) ToggleBrush();
             if (mode == InputMode.Brush)
