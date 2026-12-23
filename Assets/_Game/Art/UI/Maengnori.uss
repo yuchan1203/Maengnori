@@ -227,6 +227,8 @@ Label { margin: 0; padding: 0; }
 .day .epitaph__text { color: rgb(46, 22, 18); text-shadow: 0 0 12px rgba(255, 238, 210, 0.9); }
 .day .epitaph__sub { color: rgb(150, 44, 30); text-shadow: 0 0 10px rgba(255, 238, 210, 0.9); }
 .day .skip { color: rgb(66, 34, 26); text-shadow: 0 0 10px rgba(255, 238, 210, 0.95); }
+.day .title__name { color: rgb(46, 22, 18); text-shadow: 0 0 40px rgba(255, 226, 180, 0.8); }
+.day .title__sub, .day .title__prompt, .day .title__state, .day .link { color: rgb(66, 34, 26); text-shadow: 0 0 12px rgba(255, 238, 210, 0.95); }
 .day .big__a { color: rgb(46, 22, 18); text-shadow: 0 0 26px rgba(255, 226, 180, 0.65); }
 .day .big__b { color: rgb(66, 34, 26); text-shadow: 0 0 14px rgba(255, 226, 180, 0.75); }
 
@@ -243,6 +245,7 @@ Label { margin: 0; padding: 0; }
 .title__wash { left: -90px; right: -80px; top: -56px; bottom: -56px; }
 .link { font-size: 16px; color: var(--paper-soft); padding: 8px 14px; transition-property: color; transition-duration: 0.12s; text-shadow: 0 1px 6px rgba(4, 6, 12, 0.95); }
 .link:hover { color: var(--gold); }
+.day .link:hover { color: rgb(150, 44, 30); }
 
 /* ─── 창 ─── */
 .screen { background-color: rgba(6, 8, 13, 0.86); align-items: center; justify-content: center; opacity: 0; transition-property: opacity; transition-duration: 0.25s; }

@@ -411,7 +411,7 @@ namespace Maengnori.UI
             _skip.style.opacity = 0;
         }
 
-        static readonly Color NightInk = Ink.A(Palette.Shade, 0.90f), DayWash = Ink.A(Palette.DayPaper, 0.84f);
+        internal static readonly Color NightInk = Ink.A(Palette.Shade, 0.90f), DayWash = Ink.A(Palette.DayPaper, 0.84f);
 
         public float VeilNow => _veilNow;
 
@@ -573,6 +573,7 @@ namespace Maengnori.UI
     public sealed class TitleScreen : VisualElement
     {
         readonly Label _prompt, _state;
+        readonly InkWash _under;
         float _t;
 
         public TitleScreen(GameUi ui)
@@ -582,9 +583,9 @@ namespace Maengnori.UI
             Add(Ui.Box("title__col", Ui.Text("맥놀이", "title__name"), Ui.Text("가라앉은 종", "title__sub")));
             Add(Ui.Box("title__start", _prompt = Ui.Text("", "title__prompt"), _state = Ui.Text("", "title__state")));
             // 후반에는 이 자리까지 연꽃이 찬다
-            var under = new InkWash(Ink.A(Palette.Shade, 0.84f));
-            under.AddToClassList("title__wash");
-            Add(Ui.Box("title__menu", under,
+            _under = new InkWash(StoryOverlay.NightInk);
+            _under.AddToClassList("title__wash");
+            Add(Ui.Box("title__menu", _under,
                 Ui.Text("설정", "link").Press(() => { UiSound.Click(); ui.Open(ui.Settings); }),
                 Ui.Text("끝내기", "link").Press(ui.Quit)));
         }
@@ -592,6 +593,9 @@ namespace Maengnori.UI
         public void Refresh(GameHost host)
         {
             var g = host.Game;
+            // 밤을 마친 뒤에는 해가 뜬 호수에서 시작한다. 흰 글씨는 밝은 하늘에 묻히므로 먹빛으로 바꾼다
+            EnableInClassList("day", g.Perm.finished);
+            _under.Tint = g.Perm.finished ? StoryOverlay.DayWash : StoryOverlay.NightInk;
             _prompt.text = !host.HadSave ? "물을 눌러 시작" : g.Perm.finished ? "물을 눌러 그날의 해돋이로" : "물을 눌러 이어서";
             _state.text = !host.HadSave ? "" : g.Perm.finished
                 ? "서른세 번의 종이 모두 울렸다 · " + Num.Time(g.Stats.playSeconds)
