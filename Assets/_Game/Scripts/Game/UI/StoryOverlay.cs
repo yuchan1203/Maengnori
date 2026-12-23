@@ -32,7 +32,6 @@ namespace Maengnori.UI
 
         internal static readonly Color NightInk = Ink.A(Palette.Shade, 0.90f), DayWash = Ink.A(Palette.DayPaper, 0.84f);
 
-        public float VeilNow => _veilNow;
 
         /// <summary>상점이 열려 있으면 그만큼 비켜 호수 가운데에 글을 놓는다.</summary>
         public void Beside(float panel) => _words.style.right = panel;

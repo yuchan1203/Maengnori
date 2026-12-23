@@ -13,6 +13,7 @@ namespace Maengnori
         GameUi _ui;
         readonly Queue<IEnumerator> _queue = new Queue<IEnumerator>();
         bool _running, _skip, _lock;
+        float _dawnRate = 1;
 
         /// <summary>연출이 화면을 잡고 있다. 이때는 물을 두드릴 수 없다.</summary>
         public bool Busy { get; private set; }
@@ -306,6 +307,7 @@ namespace Maengnori
         {
             _bellShown = -1;
             Enter();
+            _ui.Story.HideLine();
             _ui.Toasts.ClearAll();
             _host.Save();
             yield return Hold(1.6f);
@@ -330,6 +332,9 @@ namespace Maengnori
             _ui.Story.Day(true);
             _host.Cam.Cut(Shot.Sunrise, false, 7f);
             yield return Wait(17f);
+            // 건너뛰면 해도 서둘러 뜬다. 먹빛 글씨가 밤하늘에 묻히지 않게 다 밝은 뒤에 적는다
+            if (_host.Sky.Dawn < 0.9f) _dawnRate = 12;
+            while (_host.Sky.Dawn < 0.9f) yield return null;
             _ui.Story.Line("약속은 지켜졌다.");
             yield return Wait(6f);
             _ui.Story.HideLine();
@@ -360,7 +365,8 @@ namespace Maengnori
 
         IEnumerator Sunrise(float seconds)
         {
-            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
+            _dawnRate = 1;
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime * _dawnRate)
             {
                 _host.Sky.Dawn = Mathf.SmoothStep(0, 1, t / seconds);
                 yield return null;
