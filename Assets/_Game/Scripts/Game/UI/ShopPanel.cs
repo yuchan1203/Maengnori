@@ -287,7 +287,7 @@ namespace Maengnori.UI
             // 붓을 든 동안에는 위쪽 숫자가 숨으므로 가진 울림을 여기에 적는다
             bool brush = _host.Input.BrushOn;
             _top.Of(brush ? Palette.Gold : Palette.Paper).Icon.Sign = brush ? Sign.Echo : Sign.Flower;
-            _top.Set(brush ? Num.Format(G.Run.echo) : G.TotalLotus + " / " + G.LotusCapacity);
+            _top.Set(brush ? Num.Live(G.Run.echo) : G.TotalLotus + " / " + G.LotusCapacity);
             bool band = G.InstrumentUnlocked(0);
             _bandSec.Show(band);
             _bandGrid.Show(band);

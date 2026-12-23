@@ -16,12 +16,18 @@ namespace Maengnori.Core
 
         public static bool Scientific;
 
-        public static string Format(double v)
+        /// <summary>값과 목표를 적는다. 십만까지는 다 적고, 그 위로는 소수 둘째 자리까지만 적는다. 뒤에 붙는 0은 뺀다.</summary>
+        public static string Format(double v) => Write(v, false);
+
+        /// <summary>줄곧 오르내리는 수를 적는다. 폭이 출렁이지 않게 늘 네 자리로 맞춘다.</summary>
+        public static string Live(double v) => Write(v, true);
+
+        static string Write(double v, bool live)
         {
             if (double.IsNaN(v)) return "0";
-            if (v < 0) return "-" + Format(-v);
+            if (v < 0) return "-" + Write(-v, live);
             if (double.IsInfinity(v)) return "∞";
-            if (v < 10000)
+            if (v < 100000)
             {
                 if (v >= 100 || v == Math.Floor(v)) return Math.Floor(v + 1e-9).ToString("#,##0", Inv);
                 return (Math.Floor(v * 10 + 1e-9) / 10).ToString("0.#", Inv);
@@ -41,8 +47,8 @@ namespace Maengnori.Core
             if (m >= 1e6) return Power(v / Math.Pow(10, e), e, "×10^");
             // 반올림해서 자릿수가 하나 늘 값은 미리 다음 칸으로 넘긴다
             string digits = m >= 999.95 ? m.ToString("#,##0", Inv)
-                : m >= 99.995 ? m.ToString("0.0", Inv)
-                : m >= 9.9995 ? m.ToString("0.00", Inv)
+                : m >= 99.995 ? m.ToString(live ? "0.0" : "0.#", Inv)
+                : m >= 9.9995 || !live ? m.ToString(live ? "0.00" : "0.##", Inv)
                 : m.ToString("0.000", Inv);
             return digits + Units[u];
         }
@@ -77,7 +83,7 @@ namespace Maengnori.Core
             return s >= 3600 ? $"{s / 3600}:{s % 3600 / 60:00}:{s % 60:00}" : $"{s / 60}:{s % 60:00}";
         }
 
-        /// <summary>기다릴 시간. 하룻밤을 넘기는 기다림은 재어 봐야 뜻이 없으므로 세지 않는다.</summary>
-        public static string Wait(double seconds) => seconds > 36000 ? "" : Time(seconds);
+        /// <summary>기다릴 시간. 한 시간을 넘기는 기다림은 재어 봐야 뜻이 없으므로 세지 않는다. 다 되기 전에 0이 뜨지 않게 올려 적는다.</summary>
+        public static string Wait(double seconds) => seconds > 3600 ? "" : Time(Math.Ceiling(seconds));
     }
 }

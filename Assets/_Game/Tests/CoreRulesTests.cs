@@ -621,15 +621,22 @@ namespace Maengnori.Tests
         public void 큰_수는_만_단위로_끊어_적는다()
         {
             Assert.AreEqual("9,999", Num.Format(9999));
-            Assert.AreEqual("1.000만", Num.Format(10000));
-            Assert.AreEqual("1.234억", Num.Format(1.234e8));
+            Assert.AreEqual("99,999", Num.Format(99999.9), "십만까지는 다 적는다");
+            Assert.AreEqual("10만", Num.Format(100000));
+            Assert.AreEqual("12.35만", Num.Format(123456));
+            Assert.AreEqual("1.23억", Num.Format(1.234e8));
             Assert.AreEqual("9,999만", Num.Format(9.9990e7));
-            Assert.AreEqual("1.000억", Num.Format(9.99999e7));
-            Assert.AreEqual("5.000무량대수", Num.Format(5e68));
+            Assert.AreEqual("1억", Num.Format(9.99999e7));
+            Assert.AreEqual("5무량대수", Num.Format(5e68));
             Assert.AreEqual("0", Num.Format(double.NaN));
-            Assert.AreEqual("10.00억", Num.Format(9.99996e8));
-            Assert.AreEqual("100.0억", Num.Format(9.99996e9));
+            Assert.AreEqual("10억", Num.Format(9.99996e8));
+            Assert.AreEqual("100억", Num.Format(9.99996e9));
             Assert.AreEqual("1,000억", Num.Format(9.99996e10));
+            Assert.AreEqual("99,999", Num.Live(99999));
+            Assert.AreEqual("10.00만", Num.Live(100000), "오르는 수는 폭이 출렁이지 않게 늘 네 자리다");
+            Assert.AreEqual("1.000억", Num.Live(9.99999e7));
+            Assert.AreEqual("1.234억", Num.Live(1.234e8));
+            Assert.AreEqual("123.4억", Num.Live(1.234e10));
             Assert.AreEqual("999,900무량대수", Num.Format(9.999e73));
             Assert.AreEqual("1.00×10^75", Num.Format(9.999e74));
             Num.Scientific = true;
@@ -639,8 +646,9 @@ namespace Maengnori.Tests
             Assert.AreEqual("1:30:00", Num.Time(5400));
             Assert.AreEqual("1:05", Num.Time(65));
             Assert.AreEqual("0:00", Num.Time(double.NaN));
-            Assert.AreEqual("9:00:00", Num.Wait(32400));
-            Assert.AreEqual("", Num.Wait(36001), "하룻밤을 넘기는 기다림은 세지 않는다");
+            Assert.AreEqual("0:01", Num.Wait(0.2), "다 되기 전에는 0이 뜨지 않는다");
+            Assert.AreEqual("59:00", Num.Wait(3540));
+            Assert.AreEqual("", Num.Wait(3601), "한 시간을 넘기는 기다림은 세지 않는다");
             Assert.AreEqual("120:00:00", Num.Time(432000), "지새운 시간은 길어도 그대로 센다");
             Assert.AreEqual("-20%", Num.Less(0.8));
             Assert.AreEqual("0%", Num.Less(1));

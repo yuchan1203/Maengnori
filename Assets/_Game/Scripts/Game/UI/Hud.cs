@@ -246,7 +246,7 @@ namespace Maengnori.UI
         public void Tick(float dt)
         {
             var g = G;
-            _echo.Set(Num.Format(g.Run.echo));
+            _echo.Set(Num.Live(g.Run.echo));
             _heat = Mathf.Max(0, _heat - dt * 0.8f);
             _streakAge += dt;
             if (_streakAge > 2.5f) _streak = 0;
@@ -289,7 +289,7 @@ namespace Maengnori.UI
             float room = resolvedStyle.width - _ui.Shop.resolvedStyle.width, half = _chips.resolvedStyle.width * 0.5f;
             if (room > Left) _chips.style.maxWidth = room - Left - 8;
             if (room > 0 && half > 0) _echoBox.style.left = Mathf.Max(0, 2 * (Left + half) - room);
-            _rate.Set("+" + Num.Format(g.Run.rate) + "/초");
+            _rate.Set("+" + Num.Live(g.Run.rate) + "/초");
             int chain = g.Sim.Chain;
             _chain.Set(chain >= 3, chain + "  " + Num.Mult(g.Sim.ChainMult), chain >= 100);
             _fever.Set(fever, Num.Mult(g.Run.feverMult), true, g.Run.feverLeft / g.FeverSeconds);
