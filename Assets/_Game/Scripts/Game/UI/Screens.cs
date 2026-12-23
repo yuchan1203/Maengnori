@@ -345,6 +345,10 @@ namespace Maengnori.UI
         public override void OnOpen()
         {
             _hold = 0;
+#if !UNITY_EDITOR
+            // Alt+Enter로 바꾼 상태를 그대로 보여 준다
+            S.fullscreen = Screen.fullScreen;
+#endif
             foreach (var f in _refresh) f();
             _reset.Show(Host.HadSave || Host.Started);
         }
@@ -352,7 +356,7 @@ namespace Maengnori.UI
         public override void OnClose()
         {
             _holding = false;
-            if (Host.Started) Host.Save();
+            Host.SaveSettings();
         }
 
         public override void Tick(float dt)

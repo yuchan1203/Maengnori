@@ -149,9 +149,9 @@ namespace Maengnori.UI
             Tip.Close();
         }
 
+        /// <summary>끝낸다. 저장은 GameHost가 꺼지면서 한다.</summary>
         public void Quit()
         {
-            if (Host.Started) Host.Save();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

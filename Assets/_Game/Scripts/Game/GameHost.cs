@@ -60,9 +60,11 @@ namespace Maengnori
             if (other != "") SaveSystem.FileName = other;
 #endif
             var data = SaveSystem.Load();
-            HadSave = data != null;
+            // 첫 이야기를 다 보기 전에 꺼진 저장은 새 게임으로 친다
+            HadSave = data != null && data.perm.introSeen;
             AwaySeconds = SaveSystem.SecondsAway(data);
             Game = new Game(data);
+            Game.Data.settings = SaveSystem.LoadSettings() ?? Game.Data.settings;
             Num.Scientific = Game.Data.settings.scientific;
             ShownLakeRadius = Game.LakeRadius;
 
@@ -114,8 +116,14 @@ namespace Maengnori
 #if !UNITY_EDITOR
             if (Screen.fullScreen != s.fullscreen)
             {
-                if (s.fullscreen) Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow);
-                else Screen.SetResolution(Mathf.Min(1600, Display.main.systemWidth), Mathf.Min(900, Display.main.systemHeight), FullScreenMode.Windowed);
+                var d = Screen.mainWindowDisplayInfo;
+                if (s.fullscreen) Screen.SetResolution(d.width, d.height, FullScreenMode.FullScreenWindow);
+                else
+                {
+                    // 제목 줄과 작업 표시줄이 들어갈 자리를 남긴다
+                    float h = Mathf.Min(900, d.workArea.height * 0.9f, d.workArea.width * 0.95f * 9 / 16);
+                    Screen.SetResolution(Mathf.RoundToInt(h * 16 / 9), Mathf.RoundToInt(h), FullScreenMode.Windowed);
+                }
             }
 #endif
         }
@@ -147,8 +155,9 @@ namespace Maengnori
             SaveSystem.Delete();
             HadSave = false;
             Replace(new SaveData { settings = keep });
+            if (!Started) return;
             Save();
-            if (Started) Story.PlayIntro();
+            Story.PlayIntro();
         }
 
         /// <summary>규칙 객체를 통째로 바꾼다.</summary>
@@ -175,6 +184,9 @@ namespace Maengnori
             _saveIn = AutoSaveSeconds;
             SaveSystem.Save(Game.Data);
         }
+
+        /// <summary>설정은 따로 적는다. 타이틀에서 바꾸고 바로 꺼도 남고, 자리를 비운 시각은 건드리지 않는다.</summary>
+        public void SaveSettings() => SaveSystem.SaveSettings(Game.Data.settings);
 
         void Update()
         {
@@ -245,6 +257,10 @@ namespace Maengnori
 
         void OnApplicationQuit()
         {
+#if !UNITY_EDITOR
+            Game.Data.settings.fullscreen = Screen.fullScreen;
+#endif
+            SaveSettings();
             if (Started) Save();
         }
 

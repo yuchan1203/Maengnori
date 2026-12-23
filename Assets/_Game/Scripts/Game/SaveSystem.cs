@@ -13,6 +13,7 @@ namespace Maengnori
 
         static string Path => System.IO.Path.Combine(Application.persistentDataPath, FileName);
         static string Backup => Path + ".bak";
+        static string SettingsPath => System.IO.Path.ChangeExtension(Path, ".settings.json");
 
         public static bool Exists => File.Exists(Path) || File.Exists(Backup);
 
@@ -58,6 +59,32 @@ namespace Maengnori
             }
         }
 
+        public static SettingState LoadSettings()
+        {
+            try
+            {
+                return File.Exists(SettingsPath) ? JsonUtility.FromJson<SettingState>(File.ReadAllText(SettingsPath)) : null;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("설정을 읽지 못했습니다: " + e.Message);
+                return null;
+            }
+        }
+
+        public static void SaveSettings(SettingState s)
+        {
+            try
+            {
+                File.WriteAllText(SettingsPath, JsonUtility.ToJson(s));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("설정을 저장하지 못했습니다: " + e.Message);
+            }
+        }
+
+        /// <summary>진행만 지운다. 설정은 남는다.</summary>
         public static void Delete()
         {
             try
