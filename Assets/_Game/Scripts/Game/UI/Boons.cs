@@ -22,15 +22,18 @@ namespace Maengnori.UI
             }
         }
 
-        public static Sign Of(Boon b)
+        /// <summary>별 하나의 그림. 한 음만 키우는 별에는 그 음의 꽃을 쓴다.</summary>
+        public static Sign Of(StarDef d) => d.Boon == Boon.ToneUp ? Signs.Lotus(d.Tone) : Of(d.Boon);
+
+        static Sign Of(Boon b)
         {
             switch (b)
             {
-                case Boon.Start: case Boon.StartAll: return Sign.Sunrise;
+                case Boon.Start: case Boon.StartAll: return Sign.Flower;
                 case Boon.AutoPlant: case Boon.AutoLearn: return Sign.Auto;
                 case Boon.Stone: return Sign.Stone;
-                case Boon.Glow: return Sign.Star;
-                case Boon.GhostReach: case Boon.GhostUp: return Sign.Glow;
+                case Boon.Glow: return Sign.Glow;
+                case Boon.GhostReach: case Boon.GhostUp: return Sign.Ghost;
                 case Boon.Hold: return Sign.Hold;
                 case Boon.Reach: return Sign.Wide;
                 case Boon.Rest: return Sign.Breath;
@@ -99,7 +102,7 @@ namespace Maengnori.UI
                 case FeatKind.Lotus: return Sign.Flower;
                 case FeatKind.Star: return Sign.Star;
                 case FeatKind.Guest: return Sign.Guest;
-                case FeatKind.Ghost: return Sign.Glow;
+                case FeatKind.Ghost: return Sign.Ghost;
                 case FeatKind.Koan: return Sign.Awake;
                 case FeatKind.Fever: return Sign.Pulse;
                 case FeatKind.Season: return Sign.LateSummer;

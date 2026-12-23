@@ -159,7 +159,7 @@ namespace Maengnori.UI
             _ui.Tip.Attach(_core, Side.Above, t =>
             {
                 t.Name("맥놀이").Play(G.Stats.fevers > 0 ? Scene.Fever : Scene.Overlap);
-                for (int i = 1; i <= 3; i++) t.Row(Sign.Pulse, i + " → " + Num.Mult(G.FeverMultAt(i)), G.Run.pulse >= i ? Palette.Gold : Palette.Paper);
+                for (int i = 1; i <= 3; i++) t.Row(Sign.Third1 + i - 1, Num.Mult(G.FeverMultAt(i)), G.Run.pulse >= i ? Palette.Gold : Palette.Paper);
                 t.Row(Sign.Time, Num.Seconds(G.FeverSeconds));
             });
             _instr = Ui.Box("instr");

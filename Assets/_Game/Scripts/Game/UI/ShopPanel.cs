@@ -196,7 +196,7 @@ namespace Maengnori.UI
                 if (t == G.Perm.act) tip.Row(Signs.Season(t), "×3", Palette.Gold);
                 if (t == (int)Tone.Gak) tip.Row(Sign.Spring, Num.Mult(G.GrowthMult), Palette.Tones[t]);
                 int mile = Game.NextMilestone(G.Run.lotus[t]);
-                if (mile > 0) tip.Row(Sign.Flower, mile + " → " + Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang)), Palette.Tones[t]);
+                if (mile > 0) tip.Row(Signs.Lotus(t), mile + " → " + Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang)), Palette.Tones[t]);
             });
             return it.Root;
         }
@@ -267,7 +267,7 @@ namespace Maengnori.UI
             int l = g.Run.instruments[i];
             tip.Name(def.Name, l > 0 ? l.ToString() : "").Play(Scenes.Of(def.Id));
             tip.Change(Sign.Echo, l == 0 ? "" : Num.Mult(Math.Pow(g.InstrumentStep, l)), Num.Mult(Math.Pow(g.InstrumentStep, l + 1)));
-            tip.Row(Sign.Pulse, "-" + Num.Percent(def.PulseCost));
+            if (l > 0) tip.Row(Sign.Pulse, "-" + Num.Percent(def.PulseCost), by: Sign.Hand);
         }
 
         // ─── 새로 고침 ────────────────────────────────────────────────

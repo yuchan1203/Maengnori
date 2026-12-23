@@ -219,7 +219,7 @@ namespace Maengnori.UI
                 _awake[i].Show(i > 0 && G.Perm.enlightened[i]);
             }
             _goBtn.EnableInClassList("btn--gold", act || bloom);
-            _goSign.Sign = act ? Signs.Season(next) : bloom ? Sign.Glow : Sign.Night;
+            _goSign.Sign = act ? Signs.Season(next) : bloom ? Sign.Ghost : Sign.Night;
             _goSign.Tint = act || bloom ? Palette.Gold : Palette.Paper;
             _go.Set(act ? Content.Acts[next].Season : "고요에 든다");
         }
@@ -284,10 +284,10 @@ namespace Maengnori.UI
             var (scene, tone) = Boons.Play(d);
             t.Name(d.Name, d.Max > 1 ? l + " / " + d.Max : "").Play(scene, tone);
             string now = l > 0 ? d.Effect(l) : "", next = max ? "" : d.Effect(l + 1);
-            if (now != "" || next != "") t.Change(Boons.Of(d.Boon), now, next);
+            if (now != "" || next != "") t.Change(Boons.Of(d), now, next);
             if (!max) t.Row(Sign.Glow, Num.Format(G.StarCost(i)), CanBuy(i) ? Palette.Gold : Ink.A(Palette.Paper, 0.6f));
             if (!G.QuarterUnlocked(d.Quarter)) t.Need(Content.QuarterAct[(int)d.Quarter]);
-            else if (!open) t.Row(Boons.Of(Content.Stars[d.Requires].Boon), Content.Stars[d.Requires].Name, Palette.Vermilion);
+            else if (!open) t.Row(Boons.Of(Content.Stars[d.Requires]), Content.Stars[d.Requires].Name, Palette.Vermilion);
         }
 
         void Buy(int i)
@@ -577,7 +577,7 @@ namespace Maengnori.UI
             Row(Sign.Echo, Num.Format(s.resonances));
             Row(Sign.Ensemble, Num.Format(s.bestChain));
             Row(Sign.Harmony, s.bestStreak.ToString());
-            Row(Sign.Glow, G.Perm.ghosts.Count.ToString());
+            Row(Sign.Ghost, G.Perm.ghosts.Count.ToString());
             Row(Sign.Star, Content.LitStars(G) + " / " + Content.Stars.Length);
             int got = 0;
             foreach (bool b in G.Perm.achievements) if (b) got++;

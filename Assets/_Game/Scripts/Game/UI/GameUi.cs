@@ -290,11 +290,11 @@ namespace Maengnori.UI
                 case GameEventKind.TargetSpawned:
                     // 얼음꽃은 겹물결에, 새싹은 상생에 여운꽃이 된다
                     Toasts.Push(e.Index == 0 ? Palette.Frost : Palette.Sprout, Pic(e.Index == 0 ? Sign.Winter : Sign.Spring, e.Index == 0 ? Palette.Frost : Palette.Sprout),
-                        Pic(e.Index == 0 ? Sign.Overlap : Sign.Harmony, paper), Pic(Sign.Hand, paper), To(), Pic(Sign.Glow, glow));
+                        Pic(e.Index == 0 ? Sign.Overlap : Sign.Harmony, paper), Pic(Sign.Hand, paper), To(), Pic(Sign.Ghost, glow));
                     break;
                 case GameEventKind.TargetDone:
                     // 막 핀 여운꽃과 겹치지 않게 그 위에 띄운다
-                    Floats.Pop(new Vector3(e.X, 1.7f, e.Y), Sign.Glow, "+1", glow, 32, 1.9f);
+                    Floats.Pop(new Vector3(e.X, 1.7f, e.Y), Sign.Ghost, "+1", glow, 32, 1.9f);
                     break;
                 case GameEventKind.SilenceWave:
                     if (_seenSilence++ == 0 && G.Perm.act == 0) Toasts.Push(Palette.Wash, Pic(Sign.Stone, paper), To(), Pic(Sign.Flower, paper, true));
@@ -340,7 +340,7 @@ namespace Maengnori.UI
             {
                 // 여운이 남는 밤에는 꽃이, 아닌 밤에는 달만 뜬다
                 bool bloom = G.AfterglowGain >= 1;
-                _noticeSign.Sign = bloom ? Sign.Glow : Sign.Night;
+                _noticeSign.Sign = bloom ? Sign.Ghost : Sign.Night;
                 _noticeSign.Tint = bloom ? Palette.Tones[5] : Palette.Paper;
             }
 

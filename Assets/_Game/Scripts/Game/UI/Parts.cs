@@ -9,9 +9,12 @@ namespace Maengnori.UI
     {
         public readonly SignIcon Icon;
         readonly Label _v;
+        readonly float _size;
+        SignIcon _by, _to;
 
         public Worth(Sign sign, string cls = null, float size = 16)
         {
+            _size = size;
             pickingMode = PickingMode.Ignore;
             AddToClassList("worth");
             Ui.Classes(this, cls);
@@ -29,6 +32,20 @@ namespace Maengnori.UI
         {
             _v.Set(v);
             return this;
+        }
+
+        /// <summary>이 값을 부르는 일을 앞에 그린다. 비우면 감춘다.</summary>
+        public void By(Sign? sign)
+        {
+            if (_by == null)
+            {
+                if (sign == null) return;
+                Insert(0, _by = new SignIcon(sign.Value, _size));
+                Insert(1, _to = new SignIcon(Sign.Next, _size * 0.6f).Of(Ink.A(Palette.Paper, 0.55f)));
+            }
+            _by.Show(sign != null);
+            _to.Show(sign != null);
+            if (sign != null) _by.Sign = sign.Value;
         }
     }
 

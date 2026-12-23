@@ -35,7 +35,7 @@ namespace Maengnori.UI
             for (int i = 0; i < 35; i++)
             {
                 var def = Content.Stars[i];
-                Add(_signs[i] = new SignIcon(Boons.Of(def.Boon), i < 7 ? 22 : 24));
+                Add(_signs[i] = new SignIcon(Boons.Of(def), i < 7 ? 22 : 24));
                 _signs[i].AddToClassList("sky__sign");
             }
             for (int i = 1; i < 5; i++)

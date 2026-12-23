@@ -20,7 +20,11 @@ namespace Maengnori.UI
         // 일어나는 일
         Auto, Hold, Pulse, Wind, Guest, Night, Sunrise, Awake, Hand,
         // 단추
-        Close, Undo, Keep, Speaker, Note, Drop, Gust, Shine, Frame, Sync, Motion, Door, Again, Next, Lens, Vast
+        Close, Undo, Keep, Speaker, Note, Drop, Gust, Shine, Frame, Sync, Motion, Door, Again, Next, Lens, Vast,
+        // 음마다의 꽃과 여운꽃. 순서는 Tone과 같다
+        Lotus0, Lotus1, Lotus2, Lotus3, Lotus4, Ghost,
+        // 세 칸으로 나눈 맥에서 찬 만큼
+        Third1, Third2, Third3
     }
 
     /// <summary>그림 낱말 하나를 그리는 요소.</summary>
@@ -85,6 +89,7 @@ namespace Maengnori.UI
     {
         public static Sign Of(ArtId art) => Sign.Clear + (int)art;
         public static Sign Of(InstrumentId i) => Sign.WindBell + (int)i;
+        public static Sign Lotus(int tone) => Sign.Lotus0 + tone;
         public static Sign Season(int act) => Sign.LateSummer + Mathf.Clamp(act, 0, 5);
 
         static readonly float[] Maple =
@@ -198,13 +203,11 @@ namespace Maengnori.UI
                     p.Blob(c, 9.4f, 24.0f, 14, 21.0f, 18.4f, 24.0f, 14, 26.8f, 9.4f, 24.0f);
                     p.Area(c, 17.4f, 24.0f, 21.6f, 21.2f, 21.6f, 26.8f);
                     break;
-                case Sign.CloudGong: // 구름 모양 쇠판
-                    p.Line(soft, 1.3f, 11, 3, 11, 9);
-                    p.Line(soft, 1.3f, 19, 3, 19, 9);
-                    p.Curve(c, 1.8f, 15, 25.6f, 9.0f, 24.0f, 4.2f, 19.6f, 6.0f, 14.6f, 10.0f, 14.0f, 10.4f, 9.2f, 15, 8.2f, 19.6f, 9.2f, 20.0f, 14.0f, 24.0f, 14.6f, 25.8f, 19.6f, 21.0f, 24.0f, 15, 25.6f);
-                    p.Dot(c, 15, 17.4f, 2.6f);
-                    p.Curve(soft, 1.2f, 9.6f, 18.4f, 11.0f, 20.6f, 13.2f, 21.4f);
-                    p.Curve(soft, 1.2f, 20.4f, 18.4f, 19.0f, 20.6f, 16.8f, 21.4f);
+                case Sign.CloudGong: // 비를 부르는 구름 모양 쇠판
+                    p.Line(soft, 1.4f, 11.4f, 1.6f, 11.4f, 8);
+                    p.Line(soft, 1.4f, 18.6f, 1.6f, 18.6f, 8);
+                    Scenes.Cloud(p, c);
+                    for (int i = 0; i < 3; i++) Scenes.Drop(p, c, 8.6f + i * 6.4f, i == 1 ? 26.6f : 24.6f, 1);
                     break;
                 case Sign.WoodenFish: // 속을 비운 나무 물고기
                     p.Line(soft, 1.2f, 10, 3.4f, 10, 10.4f);
@@ -213,17 +216,14 @@ namespace Maengnori.UI
                     p.Line(c, 2.2f, 10.4f, 17.0f, 17.4f, 17.0f);
                     p.Dot(c, 7.6f, 14.4f, 1.3f);
                     break;
-                case Sign.Drum: // 받침에 앉은 큰북
-                    p.Oval(c, 1.8f, 15, 13.4f, 9.6f, 9.6f);
-                    p.Oval(soft, 1.2f, 15, 13.4f, 6.4f, 6.4f);
-                    p.Dot(c, 15, 13.4f, 2.2f);
-                    for (int i = 0; i < 8; i++)
-                    {
-                        float a = i * 45 * Mathf.Deg2Rad;
-                        p.Dot(c, 15 + Mathf.Cos(a) * 8.0f, 13.4f + Mathf.Sin(a) * 8.0f, 0.75f);
-                    }
-                    p.Line(c, 1.8f, 9.4f, 21.6f, 6.4f, 27);
-                    p.Line(c, 1.8f, 20.6f, 21.6f, 23.6f, 27);
+                case Sign.Drum: // 북채가 얹힌 큰북
+                    p.Oval(c, 1.8f, 15, 13.6f, 10, 4);
+                    p.Curve(c, 1.8f, 5, 13.8f, 5.4f, 19, 7.4f, 23.8f, 15, 26.6f, 22.6f, 23.8f, 24.6f, 19, 25, 13.8f);
+                    p.Poly(soft, 1.3f, 5.8f, 17.4f, 9.4f, 25.0f, 12.2f, 18.4f, 15, 26.2f, 17.8f, 18.4f, 20.6f, 25.0f, 24.2f, 17.4f);
+                    p.Line(c, 1.8f, 7.6f, 3.4f, 19.8f, 13.4f);
+                    p.Line(c, 1.8f, 22.4f, 3.4f, 10.2f, 13.4f);
+                    p.Dot(c, 7.2f, 3.0f, 2.3f);
+                    p.Dot(c, 22.8f, 3.0f, 2.3f);
                     break;
 
                 // ─── 계절 ───
@@ -295,7 +295,18 @@ namespace Maengnori.UI
                     p.Poly(c, 1.4f, 16.8f, 8, 14.2f, 13.0f, 17.6f, 16.4f, 14.4f, 21.6f);
                     break;
                 case Sign.Flower:
-                    p.Lotus(0, 15, 25.4f, 30, 1);
+                    p.At(0, 0, 1, c.a).Lotus(0, 15, 25.4f, 30, 1);
+                    break;
+                case Sign.Lotus0: case Sign.Lotus1: case Sign.Lotus2: case Sign.Lotus3: case Sign.Lotus4: case Sign.Ghost:
+                    p.At(0, 0, 1, c.a).Lotus(sign - Sign.Lotus0, 15, 25.4f, 30, 1);
+                    break;
+                case Sign.Third1: case Sign.Third2: case Sign.Third3:
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = 1.6f + i * 9.4f;
+                        if (i <= sign - Sign.Third1) p.Area(c, x, 9, x + 8, 9, x + 8, 21, x, 21);
+                        else p.Poly(soft, 1.4f, x + .7f, 9.7f, x + 7.3f, 9.7f, x + 7.3f, 20.3f, x + .7f, 20.3f, x + .7f, 9.7f);
+                    }
                     break;
                 case Sign.Seed: // 심기를 기다리는 봉오리
                     p.Line(c, 1.8f, 15, 27.6f, 15, 20);
