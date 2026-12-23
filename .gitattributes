@@ -16,3 +16,5 @@
 *.ttf binary
 *.otf binary
 *.fbx binary
+*.tss text eol=lf
+*.py text eol=lf
