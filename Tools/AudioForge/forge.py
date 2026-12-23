@@ -1,4 +1,4 @@
-"""맥놀이의 모든 소리를 numpy로 합성한다.
+"""맥놀이의 음악과 종, 두드림을 numpy로 합성한다. 나머지 소리는 eleven.py가 굽는다.
 
     python Tools/AudioForge/forge.py [이름 조각…]
 
@@ -277,21 +277,6 @@ def heavy():
     return norm(fade_out(reverb(x, 0.42, 3.0), 0.5), 0.92)
 
 
-def charge():
-    sec = 1.6
-    t = tt(sec)
-    up = np.clip(t / 0.95, 0, 1)
-    x = np.zeros((len(t), 2))
-    for k, (note, g) in enumerate([("C4", 0.5), ("G4", 0.4), ("C5", 0.32), ("E5", 0.2)]):
-        f = hz(note) * (0.5 + 0.5 * up ** 1.5)
-        trem = 1 + 0.5 * np.sin(2 * np.pi * np.cumsum(3 + 15 * up) / SR)
-        mix(x, np.sin(2 * np.pi * np.cumsum(f) / SR + k) * trem * up ** 1.6, 0, g, (-1) ** k * 0.4)
-    n = bp(rng("charge").standard_normal(len(t)), 700, 4200) * up ** 2.2
-    mix(x, n, 0, 0.16)
-    x *= (1 - np.clip((t - 1.35) / 0.25, 0, 1))[:, None]
-    return norm(x, 0.55)
-
-
 def stone_hit():
     sec = 0.7
     t = tt(sec)
@@ -401,17 +386,6 @@ def cloud_gong():
     return norm(fade_out(reverb(x, 0.40, 3.0), 0.7), 0.72)
 
 
-def wooden_fish():
-    sec = 1.8
-    x = np.zeros((int(sec * SR), 2))
-    for k, (at, g, f) in enumerate([(0, 1, 330), (0.17, 0.72, 330), (0.31, 0.55, 350), (0.42, 0.42, 350), (0.51, 0.32, 370)]):
-        t = tt(0.4)
-        s = env(t, 0.001, 0.055) * np.sin(2 * np.pi * f * t) + 0.45 * env(t, 0.001, 0.03) * np.sin(2 * np.pi * f * 2.74 * t)
-        s += bp(rng(f"wf{k}").standard_normal(len(t)), 600, 2600) * np.exp(-t / 0.006) * 0.5
-        mix(x, s, at, g, -0.3 + k * 0.15)
-    return norm(fade_out(reverb(x, 0.38, 2.0), 0.3), 0.72)
-
-
 def drum():
     """법고. 가죽이 깊게 눌렸다 돌아온다."""
     sec = 3.0
@@ -424,21 +398,6 @@ def drum():
     n = rng("drum").standard_normal(len(t))
     mix(x, bp(n, 160, 1500) * np.exp(-t / 0.022), 0, 0.8)
     return norm(fade_out(reverb(x, 0.45, 3.2), 0.6), 0.92)
-
-
-def thunder():
-    sec = 6.0
-    t = tt(sec)
-    r = rng("thunder")
-    x = np.zeros((len(t), 2))
-    slow = np.interp(t, np.linspace(0, sec, 26), r.uniform(0.25, 1.0, 26))
-    for c in range(2):
-        n = r.standard_normal(len(t))
-        x[:, c] = lp(n, 130, 3) * 4.2 * np.exp(-t / 1.7) * slow + bp(n, 130, 900) * 0.9 * np.exp(-t / 0.7) * slow
-    for d, g in [(0, 1.0), (0.035, 0.7), (0.09, 0.5), (0.16, 0.6), (0.24, 0.3)]:
-        n = r.standard_normal(int(0.5 * SR))
-        mix(x, bp(n, 400, 7000) * np.exp(-tt(0.5) / 0.03), d, g * 0.8, r.uniform(-0.6, 0.6))
-    return norm(fade_out(reverb(x, 0.35, 4.0), 1.2), 0.85)
 
 
 def silence():
@@ -541,18 +500,6 @@ def swish(up):
     return norm(out * np.sin(np.pi * t / sec) ** 0.8, 0.30)
 
 
-def brush():
-    """마른 붓이 종이를 지난다."""
-    sec = 0.7
-    t = tt(sec)
-    r = rng("brush")
-    n = r.standard_normal(len(t))
-    grain = 0.55 + 0.45 * lp(np.abs(r.standard_normal(len(t))), 38) / 0.8
-    x = bp(n, 1300, 6200) * grain * np.sin(np.pi * np.clip(t / sec, 0, 1)) ** 0.6
-    x += lp(n, 300) * 0.4 * np.exp(-t / 0.05)
-    return norm(x, 0.38)
-
-
 def achievement():
     sec = 3.0
     x = np.zeros((int(sec * SR), 2))
@@ -626,20 +573,6 @@ def ambience(kind):
                     wrap(x, cricket(f, r), at % sec, g * v, pan)
         for _ in range(9):
             wrap(x, plip(r.uniform(300, 600), r.uniform(700, 1500), 0.12), r.uniform(0, sec), 0.05, r.uniform(-0.8, 0.8))
-    elif kind == "autumn":
-        x += water_bed(n, r, 0.8)
-        for c in range(2):
-            leaf = color_noise(n, lambda f: band(f, 2600, 0.9), r) * slow_wave(n, r, [2, 3, 7, 11], 0, 1) ** 2.4
-            low = color_noise(n, lambda f: band(f, 260, 0.9), r) * slow_wave(n, r, [2, 3, 5], 0.2, 1)
-            x[:, c] += leaf * 0.030 + low * 0.045
-        for k in range(3):
-            f, pan = r.uniform(3300, 4100), r.uniform(-0.9, 0.9)
-            on = slow_wave(n, r, [1, 2, 3], -0.9, 1.0)
-            for i in range(26):
-                at = i * sec / 26 + r.uniform(-0.05, 0.05)
-                v = on[int(at * SR) % n]
-                if v > 0:
-                    wrap(x, cricket(f, r), at % sec, 0.016 * v, pan)
     elif kind == "winter":
         for c in range(2):
             low = color_noise(n, lambda f: band(f, 240, 0.8), r) * slow_wave(n, r, [1, 2, 5], 0.25, 1)
@@ -651,46 +584,6 @@ def ambience(kind):
             f0 = r.uniform(260, 620)
             s = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 1.4 * np.exp(-t / 0.05))) / SR) * env(t, 0.002, 0.22)
             wrap(x, mono(reverb(s, 0.6, 3.0)), r.uniform(0, sec), 0.035, r.uniform(-0.9, 0.9))
-    elif kind == "spring":
-        x += water_bed(n, r, 1.1)
-        for _ in range(620):
-            f = r.uniform(420, 1900)
-            wrap(x, plip(f, f * r.uniform(1.2, 1.9), r.uniform(0.018, 0.06)), r.uniform(0, sec), r.uniform(0.004, 0.022), r.uniform(-1, 1))
-        for k in range(3):
-            # 소쩍새 자리: 세 마디로 끊어 운다
-            base, pan = r.uniform(620, 780), r.uniform(-0.9, 0.9)
-            for i in range(3):
-                at = (k * sec / 3 + i * 3.1 + r.uniform(0, 0.6)) % sec
-                for j, (dt, p, d) in enumerate([(0, 1.0, 0.16), (0.24, 1.06, 0.14), (0.42, 0.98, 0.26)]):
-                    t = tt(d)
-                    s = np.sin(2 * np.pi * np.cumsum(base * p * (1 + 0.03 * np.sin(np.pi * t / d))) / SR) * np.sin(np.pi * t / d) ** 0.7
-                    wrap(x, mono(reverb(pad_to(s, d + 0.9), 0.55, 2.4)), (at + dt) % sec, 0.030, pan)
-    elif kind == "summer":
-        for c in range(2):
-            x[:, c] += color_noise(n, lambda f: band(f, 1500, 1.7), r) * slow_wave(n, r, [2, 5, 9], 0.7, 1) * 0.034
-            x[:, c] += color_noise(n, lambda f: band(f, 150, 0.7), r) * slow_wave(n, r, [1, 2, 3], 0.2, 1) * 0.045
-        for _ in range(2600):
-            f = r.uniform(900, 5200)
-            wrap(x, plip(f, f * r.uniform(1.05, 1.5), r.uniform(0.006, 0.022)), r.uniform(0, sec), r.exponential(0.010), r.uniform(-1, 1))
-        for k in range(5):
-            f, pan = r.uniform(300, 520), r.uniform(-0.9, 0.9)
-            on = slow_wave(n, r, [1, 2, 3], -0.7, 1)
-            for i in range(30):
-                at = i * sec / 30 + r.uniform(-0.04, 0.04)
-                v = on[int(at * SR) % n]
-                if v <= 0:
-                    continue
-                t = tt(0.22)
-                s = np.sin(2 * np.pi * f * t) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 34 * t))) * np.sin(np.pi * t / 0.22)
-                wrap(x, bp(s, 250, 1900), at % sec, 0.030 * v, pan)
-    else:
-        x += water_bed(n, r, 0.7)
-        for c in range(2):
-            x[:, c] += color_noise(n, lambda f: band(f, 300, 0.8), r) * slow_wave(n, r, [1, 2, 3], 0.2, 1) * 0.030
-        for _ in range(90):
-            # 불티가 튀는 소리
-            s = bp(r.standard_normal(int(0.02 * SR)), 1200, 6000) * np.exp(-tt(0.02) / 0.003)
-            wrap(x, s, r.uniform(0, sec), r.uniform(0.01, 0.05), r.uniform(-0.8, 0.8))
     return norm(hp_loop(x, 60), 0.6)
 
 
@@ -776,19 +669,6 @@ def fever_loop():
                 x[:, c] += g / h ** 1.5 * 0.5 * (np.sin(2 * np.pi * (a * t / sec + p)) + np.sin(2 * np.pi * (b * t / sec + p + c * 0.12)))
     pulse = 0.72 + 0.28 * np.cos(2 * np.pi * 24 * t / sec)
     return norm(x * pulse[:, None], 0.6)
-
-
-def rain_loop():
-    sec = 16.0
-    n = int(sec * SR)
-    r = rng("rain")
-    x = np.zeros((n, 2))
-    for c in range(2):
-        x[:, c] += color_noise(n, lambda f: band(f, 2600, 1.5), r) * slow_wave(n, r, [2, 3, 7], 0.75, 1) * 0.085
-    for _ in range(3400):
-        f = r.uniform(700, 4200)
-        wrap(x, plip(f, f * r.uniform(1.1, 1.7), r.uniform(0.006, 0.03)), r.uniform(0, sec), r.exponential(0.028), r.uniform(-1, 1))
-    return norm(hp_loop(x, 120), 0.6)
 
 
 def flute(f, sec, slide=None, soft=0.0):
@@ -923,13 +803,13 @@ def jobs():
     for name, (fn, letter, octs) in NOTES.items():
         for o in octs:
             j[f"{name}_{o}"] = (name, letter + str(o))
-    for n in ["tap", "heavy", "charge", "stone_hit", "stone_break", "stone_rise", "fever_start", "big_bell", "wind_bell", "cloud_gong", "wooden_fish", "drum",
-              "thunder", "silence", "still", "star_lit", "visitor_catch", "target_done", "ui_hover", "ui_click", "ui_buy", "ui_deny", "brush", "achievement", "unlock",
-              "fever_loop", "rain_loop", "dawn"]:
+    for n in ["tap", "heavy", "stone_hit", "stone_break", "stone_rise", "fever_start", "big_bell", "wind_bell", "cloud_gong", "drum",
+              "silence", "still", "star_lit", "visitor_catch", "target_done", "ui_hover", "ui_click", "ui_buy", "ui_deny", "achievement", "unlock", "fever_loop", "dawn"]:
         j[n] = (n, None)
     j["ui_open"], j["ui_close"], j["title"] = ("swish", True), ("swish", False), ("melody_hum", None)
     for k in PADS:
         j["pad_" + k] = ("pad", k)
+    for k in ("late_summer", "winter"):
         j["amb_" + k] = ("ambience", k)
     return j
 

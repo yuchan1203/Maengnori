@@ -492,6 +492,105 @@ def amb_dawn():
     return out
 
 
+# ─── 옛 소리를 바꾼 것 ────────────────────────────────────────────────
+
+
+@sound("charge", -14.2)
+def charge():
+    """숨을 모은다. 주발과 물결을 거꾸로 돌려, 숨이 다 차는 0.85초에 가장 크고 천천히 놓인다."""
+    bowl = cut(raw("bowl_3"), 0.27, 4.2, 0.002, 1.2)
+    after = ring(1.5)
+    for note, g in [("C4", 1.0), ("G4", 0.55), ("C5", 0.35)]:
+        mix(after, unit(pitch(bowl, 621.0, hz(note))), 0, g)
+    mix(after, unit(lp(hit("heavy_3", 0.95, fade=0.3), 1700)), 0, 0.38)
+    n = int(0.85 * SR)
+    up = after[:n][::-1] * (np.linspace(0, 1, n) ** 1.9)[:, None]
+    hold = after[: int(1.3 * SR)] * (np.linspace(1, 0, int(1.3 * SR)) ** 1.8)[:, None]
+    return np.concatenate([up, hold])
+
+
+@many("thunder", 3, -13.5)
+def thunder(k):
+    """산 너머에서 구르는 천둥. 쉭 소리는 걷어 낸다."""
+    x = lp(hp(cut(raw(f"thunder_{k + 1}"), 0, 5.7, [0.5, 0.2, 0.2][k], 2.4), 48), [800, 1000, 1000][k])
+    return fade_out(x, 1.5)
+
+
+@sound("wooden_fish", -14)
+def wooden_fish():
+    """목어. 한 번 두드린 소리로 점점 잦게 다섯 번을 친다."""
+    out = ring(1.8)
+    knock = unit(lp(hit("wooden_fish_b_2", 0.30, pre=0.004, fade=0.2), 2600))
+    for k, (at, g, f) in enumerate([(0, 1, 330), (0.24, 0.76, 330), (0.44, 0.60, 330), (0.60, 0.46, 370), (0.73, 0.34, 370)]):
+        mix(out, pitch(knock, 294, f), at, g, -0.3 + k * 0.15)
+    return fade_out(reverb(out, 0.22, 1.4), 0.4)
+
+
+@many("brush", 3, -18)
+def brush(k):
+    """붓이 종이를 한 번 지난다."""
+    a, b, r = [(0.34, 1.24, 0.80), (0.38, 1.20, 0.87), (0.30, 1.22, 0.74)][k]
+    return mono(lp(slow(cut(clean(raw("scroll_open_4")), a, b, 0.08, 0.30), r), 4600))
+
+
+@sound("rain_loop", -15, 0)
+def rain_loop():
+    """지나가는 비. 방울이 하나하나 들리는 가는 비다."""
+    a = hp(raw("drizzle_1"), 170)
+    return around(chain([a, slow(a, 1.15)], 2.0), lambda y: lp(y, 5600))
+
+
+def far_bugs(r, seed, lo=0.25):
+    """멀리서 한 덩어리로 우는 풀벌레. r배 느리게 해 높이를 낮춘다."""
+    x = slow(raw("bug_1"), r)
+    x = around(bed([x, x[::-1]], BED, 4.0), lambda y: lp(hp(y, 3700 / r, 4), 7000 / r, 3))
+    return unit(x) * np.maximum(0, forge.slow_wave(len(x), rng(seed), [1, 2, 3, 5], lo, 1))[:, None]
+
+
+@sound("amb_autumn", -18)
+def amb_autumn():
+    """풀벌레가 성겨지고, 가랑잎이 드문드문 물가를 구른다."""
+    out = shore(500) * 0.15
+    out += far_bugs(1.75, "autumn", -0.7) * 0.34
+    leaves = [arc(unit(lake(lp(hp(cut(raw(f"season_autumn_b_{k}"), 0.1, 3.6, 0.6, 1.4), 300), 2400), 0.35, 1.6)), 0.7) for k in (2, 3, 1)]
+    scatter(out, "leaves", leaves, 4, 0.10, 0.20)
+    scatter(out, "autumn eaves", [unit(lp(lake(forge.wind_bell(), 0.7, 2.5, 3000), 3000))], 2, 0.10, 0.16)
+    return out
+
+
+@sound("amb_spring", -20)
+def amb_spring():
+    """멀리 가는 물이 흐르고, 건너편에서 개구리 몇이 운다."""
+    s = raw("season_spring_2")
+    out = unit(even(around(bed([slow(s, r) for r in (1.0, 1.2, 1.1, 1.3, 1.15, 1.25)], BED, 1.2), lambda y: lp(hp(y, 200), 2100)), 0.4)) * 0.17
+    f = lp(hp(raw("frog_2"), 700, 3), 4200)
+    frogs = [unit(lake(cut(f, a, a + d, 0.12, 0.4), 0.35, 1.6, 4200)) for a, d in ((0.3, 1.9), (3.0, 2.6), (6.1, 1.7))]
+    scatter(out, "frogs", frogs, 9, 0.16, 0.42)
+    dots(out, "spring drops", drips(), 14, 0.10, 0.32)
+    return out
+
+
+@sound("amb_summer", -15)
+def amb_summer():
+    """가는 밤비와 개구리."""
+    a = hp(raw("drizzle_1"), 170)
+    out = unit(around(bed([a, slow(a, 1.2), slow(a, 1.1)], BED, 3.0), lambda y: lp(y, 4600))) * 0.42
+    f = lp(hp(raw("rain_frogs_2"), 450, 3), 4200)
+    frogs = [unit(lake(cut(f, t, t + 3.6, 0.8, 1.4), 0.35, 1.6, 4200)) for t in (2.0, 12.0, 21.0)]
+    scatter(out, "summer frogs", frogs, 7, 0.40, 0.75)
+    return out
+
+
+@sound("amb_last_night", -16)
+def amb_last_night():
+    """화로에서 숯이 잘게 튄다. 풍경이 먼 데서 두어 번 흔들린다."""
+    e = lp(hp(raw("ember_2"), 170), 4200)
+    out = unit(bed([slow(e, r) for r in (1.0, 1.12, 1.05, 1.18)], BED, 2.5)) * 0.42
+    out += breath(BED, 240, 0.6, "eaves") * forge.slow_wave(len(out), rng("eaves"), [1, 2, 3], 0.2, 1)[:, None] * 0.22
+    scatter(out, "eaves", [unit(lp(lake(forge.wind_bell(), 0.7, 2.6, 3000), 3000))], 3, 0.14, 0.24)
+    return out
+
+
 if __name__ == "__main__":
     want = sys.argv[1:]
     todo = [n for n in MAKE if not want or any(w in n for w in want)]

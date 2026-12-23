@@ -40,7 +40,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d8ffc5d478027ce40bbb965234405eb5, type: 3}
   - {fileID: 8300000, guid: 5da1693eb77094a48b1f5b4734acbf49, type: 3}
   thunder:
-  - {fileID: 8300000, guid: b076c9dc339f37349b448bd0662756e0, type: 3}
+  - {fileID: 8300000, guid: 705fbf12538dd2a4898076b67da685ad, type: 3}
+  - {fileID: 8300000, guid: ba0f141c581cfa347b7c63259a3f4bec, type: 3}
+  - {fileID: 8300000, guid: 5b9e414f9ea0d3b4eae614ea2e449592, type: 3}
   tap: {fileID: 8300000, guid: 8ebe0574b3dbc464b8d39002487352fb, type: 3}
   stoneHit: {fileID: 8300000, guid: af1551cbfaf2cae46838e174466e84db, type: 3}
   heavy: {fileID: 8300000, guid: d244fa108db09a1489f4ddaa8beb2225, type: 3}
@@ -74,7 +76,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: f3b259b0690443745b1b9c84bd6f022c, type: 3}
   - {fileID: 8300000, guid: ca0581eda58dc8f49ab4c24c6d0b4a49, type: 3}
   brush:
-  - {fileID: 8300000, guid: e2feb3d9248dc004496963e861c4285b, type: 3}
+  - {fileID: 8300000, guid: 7eca83025628db8439af50bc0c45c924, type: 3}
+  - {fileID: 8300000, guid: 0e71271f59fb5a34fba44090e98a7ccd, type: 3}
+  - {fileID: 8300000, guid: 5536b51383f1d2849b32f8bfb49f5eca, type: 3}
   brushUp: {fileID: 8300000, guid: 353057a8670ed2e4ab11e9a1f8970fcb, type: 3}
   brushDown: {fileID: 8300000, guid: 7019f79b0c66b304c9cd1c22361a6935, type: 3}
   loopClose: {fileID: 8300000, guid: 682b810c85cf2d94390c693a620db888, type: 3}

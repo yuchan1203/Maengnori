@@ -193,7 +193,7 @@ namespace Maengnori.EditorTools
             b.woodenFish = Clip("wooden_fish");
             b.koi = Clip("koi");
             b.drum = Clip("drum");
-            b.thunder = Clips("", "thunder");
+            b.thunder = Clips("thunder_", "1", "2", "3");
             b.silence = Clip("silence");
             b.still = Clip("still");
             b.starLit = Clip("star_lit");
@@ -204,7 +204,7 @@ namespace Maengnori.EditorTools
             b.targets = Clips("", "frost_spawn", "sprout_spawn");
             b.frostTouch = Clips("frost_touch_", "1", "2");
             b.sproutTouch = Clips("sprout_touch_", "1", "2");
-            b.brush = Clips("", "brush");
+            b.brush = Clips("brush_", "1", "2", "3");
             b.brushUp = Clip("brush_up");
             b.brushDown = Clip("brush_down");
             b.loopClose = Clip("loop_close");
