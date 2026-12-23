@@ -30,6 +30,7 @@ namespace Maengnori.UI
 
         PanelSettings _panel;
         Label _notice;
+        VisualElement _noticeBox;
         SheetScreen _open;
         bool _cinema;
         float _titleAlpha = 1, _hudAlpha;
@@ -61,7 +62,9 @@ namespace Maengnori.UI
             Root.Add(Toasts = new ToastList());
             Root.Add(BrushBar = new BrushBar(this));
             Root.Add(Shop = new ShopPanel(this));
-            Root.Add(_notice = Ui.Text("", "notice"));
+            var under = new InkWash(new Color(0.012f, 0.016f, 0.030f, 0.80f));
+            under.AddToClassList("notice__wash");
+            Root.Add(_noticeBox = Ui.Box("notice", under, _notice = Ui.Text("", "notice__text")));
             Root.Add(Story = new StoryOverlay());
             Root.Add(Title = new TitleScreen(this));
             Root.Add(Still = new StillScreen(this));
@@ -71,7 +74,10 @@ namespace Maengnori.UI
             Root.Add(Offline = new OfflineCard(this));
             Root.Add(Ending = new EndingCard(this));
             Root.Add(Tip);
-            _notice.Show(false);
+            _hudGate = new PickGate(Hud);
+            _shopGate = new PickGate(Shop);
+            _titleGate = new PickGate(Title);
+            _noticeBox.Show(false);
             Title.Refresh(host);
             Hud.AddToClassList("hud--off");
             Shop.AddToClassList("shop--away");
@@ -296,10 +302,10 @@ namespace Maengnori.UI
             Title.Show(_titleAlpha > 0);
             if (!started) Title.Tick(dt);
 
-            _notice.Show(still);
+            _noticeBox.Show(still);
             if (still)
-                _notice.Set(G.AfterglowGain >= 1 ? "여운꽃이 필 자리를 길게 누른다  <color=#8C93A3>Esc로 그만둔다</color>"
-                    : "물을 길게 누르면 여운 없이 새 밤이 열린다  <color=#8C93A3>Esc로 그만둔다</color>");
+                _notice.Set(G.AfterglowGain >= 1 ? "여운꽃이 필 자리를 길게 누른다  <color=#B9BECB>Esc로 그만둔다</color>"
+                    : "물을 길게 누르면 여운 없이 새 밤이 열린다  <color=#B9BECB>Esc로 그만둔다</color>");
 
             BrushBar.Show(brush && !_cinema);
             Toasts.EnableInClassList("toasts--high", brush);
