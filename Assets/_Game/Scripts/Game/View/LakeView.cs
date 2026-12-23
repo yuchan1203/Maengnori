@@ -168,8 +168,9 @@ namespace Maengnori
             {
                 case GameEventKind.LayoutChanged: _pathDirty = true; break;
                 case GameEventKind.Tap:
-                    AddRing(new Vector2(e.X, e.Y), 0.1f, _host.Game.TapRadius * 0.8f, 0.55f, 0.10f, 0.5f, Palette.Lin(0xFFF1D2) * 0.8f);
-                    Burst(new Vector3(e.X, 0.05f, e.Y), 10, 1.1f, Palette.Lin(0xFFE7B8) * 1.3f, 0.10f, 0.6f);
+                    AddRing(new Vector2(e.X, e.Y), 0.1f, _host.Game.TapRadius * 0.8f, 0.55f, 0.12f, 0.7f, Palette.Lin(0xFFF1D2) * 1.5f);
+                    Burst(new Vector3(e.X, 0.05f, e.Y), 16, 1.7f, Palette.Lin(0xFFE7B8) * 1.7f, 0.11f, 0.7f);
+                    Flash(new Vector3(e.X, 0.25f, e.Y), 1.15f, Palette.Lin(0xFFF1D2) * 1.3f, 0.24f);
                     break;
                 case GameEventKind.Heavy:
                     AddRing(new Vector2(e.X, e.Y), 0.1f, _host.Game.TapRadius * 1.4f, 0.9f, 0.22f, 1.1f, Palette.Lin(0xFFD98A) * 1.4f);
@@ -326,6 +327,12 @@ namespace Maengnori
             Half = Mathf.Max(11f, g.LakeRadius + 3.2f);
             if (_pathDirty) RebuildPath();
             UpdateLotus(g, sim, dt);
+            // 아직 물을 두드려 보지 않았으면 첫 연꽃으로 고리를 모아 누를 자리를 알린다
+            if (g.Stats.taps < 3 && sim.Count > 0 && _host.Started && !_host.Story.Busy && (_beckon -= dt) <= 0)
+            {
+                _beckon = 1.6f;
+                AddRing(new Vector2(sim.X[0], sim.Y[0]), 1.7f, 0.45f, 1.3f, 0.055f, 0.2f, Palette.Lin(Palette.Gold) * 1.6f);
+            }
             UpdateRings(g, sim, dt);
             UpdateDecals(g);
             UpdateMotes(dt);
