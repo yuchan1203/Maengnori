@@ -82,7 +82,7 @@ namespace Maengnori.Core
                 l => l > 0 ? "켜짐" : "꺼짐", new[] { 0f, 0f }, new int[0], (int)StarId.Cheonseon),
             Star(StarId.Cheongwon, Quarter.Center, "천권", "天權", 5, 12, 4, "침묵석에 더 깊은 금이 간다.",
                 l => Pow(1.6, l), new[] { 0f, 0f }, new int[0], (int)StarId.Cheongi),
-            Star(StarId.Okhyeong, Quarter.Center, "옥형", "玉衡", 4, 60, 5, "고요에서 얻는 여운이 는다.",
+            Star(StarId.Okhyeong, Quarter.Center, "옥형", "玉衡", 4, 60, 5, "남는 여운이 많아진다.",
                 l => "여운 +" + l * 25 + "%", new[] { 0f, 0f }, new int[0], (int)StarId.Cheongwon),
             Star(StarId.Gaeyang, Quarter.Center, "개양", "開陽", 1, 250, 1, "기예와 악기를 저절로 익힌다.",
                 l => l > 0 ? "켜짐" : "꺼짐", new[] { 0f, 0f }, new int[0], (int)StarId.Okhyeong),
@@ -131,7 +131,7 @@ namespace Maengnori.Core
                 l => "여운꽃 " + Pow(3, l), new[] { -.65f, -.4f, 0f, .55f, .6f, -.45f }, Chain(3), (int)StarId.Heo),
             Star(StarId.Sil, Quarter.Turtle, "실수", "室宿", 4, 1200, 4, "맥이 더 빨리 찬다.",
                 l => "맥이 차는 빠르기 +" + l * 30 + "%", new[] { -.05f, .7f, .05f, -.7f }, Chain(2), (int)StarId.WiRoof),
-            Star(StarId.Byeok, Quarter.Turtle, "벽수", "壁宿", 6, 900, 4, "모든 울림이 커진다.",
+            Star(StarId.Byeok, Quarter.Turtle, "벽수", "壁宿", 5, 900, 4, "모든 울림이 커진다.",
                 l => Pow(4, l), new[] { .05f, .7f, -.05f, -.7f }, Chain(2), (int)StarId.Sil),
 
             // ── 동방 청룡 · 목 ──
@@ -145,11 +145,11 @@ namespace Maengnori.Core
                 l => "그때마다 ×" + (2 + 0.15 * l).ToString("0.00"), new[] { -.2f, .8f, .05f, .3f, .1f, -.25f, -.05f, -.8f }, Chain(4), (int)StarId.Jeo),
             Star(StarId.Sim, Quarter.Dragon, "심수", "心宿", 3, 3400, 4, "손님이 더 자주 온다.",
                 l => "간격 " + Num.Percent(Math.Pow(0.82, l)), new[] { -.6f, .35f, 0f, -.05f, .55f, -.4f }, Chain(3), (int)StarId.Bang),
-            Star(StarId.Mi, Quarter.Dragon, "미수", "尾宿", 9, 4000, 3.2, "모든 울림이 커진다.",
+            Star(StarId.Mi, Quarter.Dragon, "미수", "尾宿", 6, 4000, 3.2, "모든 울림이 커진다.",
                 l => Pow(4, l),
                 new[] { -.5f, .9f, -.55f, .55f, -.5f, .2f, -.38f, -.15f, -.15f, -.5f, .2f, -.7f, .55f, -.6f, .72f, -.25f, .5f, -.05f },
                 Chain(9), (int)StarId.Sim),
-            Star(StarId.Gi, Quarter.Dragon, "기수", "箕宿", 3, 5000, 5, "고요에서 얻는 여운이 는다.",
+            Star(StarId.Gi, Quarter.Dragon, "기수", "箕宿", 3, 5000, 3, "남는 여운이 많아진다.",
                 l => "여운 +" + l * 40 + "%", new[] { -.65f, .45f, .65f, .6f, .4f, -.5f, -.4f, -.5f }, Chain(4, true), (int)StarId.Mi),
 
             // ── 남방 주작 · 화 ──
@@ -170,15 +170,15 @@ namespace Maengnori.Core
             Star(StarId.Jang, Quarter.Phoenix, "장수", "張宿", 4, 17000, 4, "상생이 쌓이는 한도가 늘어난다.",
                 l => "한도 +" + l + "단", new[] { -.95f, 0f, -.35f, 0f, 0f, .45f, .35f, 0f, 0f, -.45f, .95f, 0f },
                 new[] { 0, 1, 1, 2, 2, 3, 3, 4, 4, 1, 3, 5 }, (int)StarId.Seong),
-            Star(StarId.Ik, Quarter.Phoenix, "익수", "翼宿", 11, 24000, 2.8, "모든 울림이 커진다.",
+            Star(StarId.Ik, Quarter.Phoenix, "익수", "翼宿", 6, 24000, 2.8, "모든 울림이 커진다.",
                 l => Pow(4, l),
                 new[] { 0f, .9f, -.2f, .62f, .2f, .62f, 0f, .35f, -.45f, .45f, -.75f, .62f, -.98f, .4f, .45f, .45f, .75f, .62f, .98f, .4f,
                         -.3f, .08f, .3f, .08f, 0f, -.12f, -.55f, -.05f, -.85f, -.22f, .55f, -.05f, .85f, -.22f, -.22f, -.42f, .22f, -.42f,
                         0f, -.65f, -.3f, -.88f, .3f, -.88f },
                 new[] { 0, 1, 0, 2, 1, 3, 2, 3, 1, 4, 4, 5, 5, 6, 2, 7, 7, 8, 8, 9, 3, 10, 3, 11, 10, 12, 11, 12, 10, 13, 13, 14, 11, 15, 15, 16,
                         12, 17, 12, 18, 17, 19, 18, 19, 19, 20, 19, 21 }, (int)StarId.Jang),
-            Star(StarId.Jin, Quarter.Phoenix, "진수", "軫宿", 4, 25000, 4, "악기가 더 크게 운다.",
-                l => "악기 " + Pow(5, l), new[] { -.5f, .55f, .5f, .4f, .4f, -.55f, -.45f, -.4f }, Chain(4, true), (int)StarId.Ik)
+            Star(StarId.Jin, Quarter.Phoenix, "진수", "軫宿", 4, 25000, 4, "악기를 한 단 익힐 때마다 붙는 울림이 커진다.",
+                l => "한 단마다 " + Num.Mult(1.15 + 0.02 * l), new[] { -.5f, .55f, .5f, .4f, .4f, -.55f, -.45f, -.4f }, Chain(4, true), (int)StarId.Ik)
         };
 
         /// <summary>별자리의 중심 자리. 남쪽이 위인 전통 천문도의 방위를 쓴다.</summary>

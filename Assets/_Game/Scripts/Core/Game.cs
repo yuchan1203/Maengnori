@@ -373,14 +373,12 @@ namespace Maengnori.Core
             g *= Math.Pow(4, StarLevel(StarId.Ik));
             g *= AchievementMult * Math.Pow(1.6, enlightened) * StoneMult;
             g *= 1 + 0.005 * Run.lotus[0];
-            double instr = Math.Pow(5, StarLevel(StarId.Jin));
             for (int i = 0; i < Run.instruments.Length; i++)
-                if (Run.instruments[i] > 0) g *= Math.Pow(1.15, Run.instruments[i]);
+                if (Run.instruments[i] > 0) g *= Math.Pow(InstrumentStep, Run.instruments[i]);
             if (k == KoanId.Alone) g *= 6;
             if (k == KoanId.NonAction) g *= 2.5;
             if (InFinale) g *= Math.Pow(BellMult, Perm.bell);
             GlobalMult = g;
-            InstrumentPower = instr;
 
             float radius = 1.75f * (1 + 0.06f * ArtLevel(ArtId.Wide) + 0.05f * StarLevel(StarId.WiStomach));
             if (k == KoanId.Wide) radius *= 1.45f;
@@ -443,7 +441,8 @@ namespace Maengnori.Core
         /// <summary>각의 자람. 이번 밤에 울린 각의 횟수로 커진다.</summary>
         public double GrowthMult => 1 + Math.Pow(Run.growth * Math.Pow(3, StarLevel(StarId.Hang)) / 100.0, 0.5);
 
-        public double InstrumentPower { get; private set; } = 1;
+        /// <summary>악기를 한 단 익힐 때마다 모든 울림에 붙는 배율.</summary>
+        public double InstrumentStep => 1.15 + 0.02 * StarLevel(StarId.Jin);
 
         // ─── 배치 ─────────────────────────────────────────────────────
 

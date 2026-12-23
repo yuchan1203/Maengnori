@@ -239,7 +239,7 @@ namespace Maengnori.UI
                 if (!open) return;
                 int l = G.Run.instruments[i];
                 it.Count.Set(l > 0 ? l + "단" : "");
-                it.Sub.Set("모든 울림 " + Num.Mult(Math.Pow(1.15, l)) + " → " + Num.Mult(Math.Pow(1.15, l + 1)));
+                it.Sub.Set("모든 울림 " + Num.Mult(Math.Pow(G.InstrumentStep, l)) + " → " + Num.Mult(Math.Pow(G.InstrumentStep, l + 1)));
                 Price(it, G.InstrumentCost(i), false, false);
             };
             _ui.Tip.Attach(it.Root, Side.Left, tip =>
@@ -247,7 +247,7 @@ namespace Maengnori.UI
                 tip.Title(def.Name).Body(def.Passive + " 익힐수록 더 자주, 더 크게 울린다.");
                 tip.Row("직접 울리기(" + (i + 1) + ")", def.Active);
                 tip.Row("드는 맥", Num.Percent(def.PulseCost));
-                tip.Row("모든 울림", Num.Mult(Math.Pow(1.15, G.Run.instruments[i])));
+                tip.Row("모든 울림", Num.Mult(Math.Pow(G.InstrumentStep, G.Run.instruments[i])));
             });
             return it.Root;
         }

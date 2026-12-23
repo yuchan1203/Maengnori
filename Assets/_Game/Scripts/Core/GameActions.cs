@@ -121,7 +121,7 @@ namespace Maengnori.Core
         public bool CanPlay(int i) =>
             InstrumentUnlocked(i) && InstrumentsAwake && PulseUnlocked && Run.feverLeft <= 0 && Run.pulse >= Content.Instruments[i].PulseCost;
 
-        double InstrumentScale(int i) => InstrumentPower * (1 + 0.5 * Run.instruments[i]);
+        double InstrumentScale(int i) => 1 + 0.5 * Run.instruments[i];
         public bool Raining => _rainLeft > 0;
         public int KoiCount => !InstrumentUnlocked((int)InstrumentId.WoodenFish) || !InstrumentsAwake ? 0
             : 2 + Math.Min(4, Run.instruments[2] / 3) + (_koiLeft > 0 ? 8 : 0);
