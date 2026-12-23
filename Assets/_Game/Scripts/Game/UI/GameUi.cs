@@ -284,7 +284,9 @@ namespace Maengnori.UI
             _hudAlpha = Mathf.MoveTowards(_hudAlpha, tools ? 1 : 0, dt / 0.5f);
             Hud.visible = _hudAlpha > 0;
             Shop.EnableInClassList("shop--away", !hud || still);
-            Host.Cam.PanelShare = hud && !still ? 0.2125f * _panel.scale : 0;
+            // 상점이 실제로 가리는 폭. 화면 비율과 글자 크기에 따라 달라진다
+            float wide = Root.resolvedStyle.width, shop = Shop.resolvedStyle.width;
+            Host.Cam.PanelShare = hud && !still && wide > 1 && shop > 1 ? Mathf.Min(0.4f, shop / wide) : 0;
 
             _titleAlpha = Mathf.MoveTowards(_titleAlpha, started ? 0 : 1, dt / 1.2f);
             Title.EnableInClassList("title--off", started);
