@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Maengnori.Core;
 using Maengnori.UI;
 
@@ -114,6 +115,10 @@ namespace Maengnori
             Application.targetFrameRate = s.vsync ? -1 : 120;
             Lake.QualityChanged();
 #if !UNITY_EDITOR
+            // 「적게」에서는 호수만 성기게 그린다. 글자와 단추는 제 해상도로 남는다
+            var rp = UniversalRenderPipeline.asset;
+            rp.renderScale = s.effects == 0 ? 0.7f : 1;
+            rp.msaaSampleCount = s.effects == 0 ? 2 : 4;
             if (Screen.fullScreen != s.fullscreen)
             {
                 var d = Screen.mainWindowDisplayInfo;
