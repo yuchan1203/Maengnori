@@ -46,7 +46,7 @@ Shader "Maengnori/Lotus"
                 float shut = exp(-d.age * 7);
                 float open = lerp(.16, 1, max(awake, shut)) + shut * .22;
                 open *= 1 - d.mute * .85;
-                float flash = exp(-d.age * 5.5);
+                float flash = exp(-d.age * lerp(5.5, 7.5, _Crowd));
                 float t = SCREEN_TIME + d.seed * 40;
                 open += sin(t * .9) * .02;
 
@@ -122,8 +122,11 @@ Shader "Maengnori/Lotus"
                 n = dot(n, V) < 0 ? -n : n;
                 float open = i.state.x, flash = i.tint.w, mute = i.state.y;
                 float3 tone = i.tint.rgb;
+                // 밭이 차면 가만한 꽃은 색을 거두고 먹빛으로 가라앉는다. 울린 꽃만 제 색으로 터져 물결이 보인다
+                float calm = _Crowd * (1 - saturate(flash * 1.6));
+                tone = lerp(tone, dot(tone, float3(.30, .50, .20)).xxx * float3(.80, .92, 1.10), calm * .42);
                 float awake = smoothstep(.2, .8, open);
-                float glow = lerp(.05, lerp(.92, .40, _Crowd), awake) * (1 - mute) + flash * 1.7;
+                float glow = lerp(.05, lerp(.92, .26, _Crowd), awake) * (1 - mute) + flash * lerp(1.7, 2.0, _Crowd);
 
                 if (i.uv.w > .5)
                 {
@@ -142,7 +145,7 @@ Shader "Maengnori/Lotus"
                 float3 albedo = lerp(tone * .55, pale, saturate(v * .85 + edge * .5));
                 albedo *= 1 - vein * .5;
                 // 쉬는 꽃은 푸른 꽃받침에 싸인 봉오리로 돌아가 연잎에 묻힌다
-                float3 bud = lerp(float3(.020, .052, .044), tone * lerp(.30, .13, _Crowd), smoothstep(.55, 1, v) * .7);
+                float3 bud = lerp(float3(.020, .052, .044), tone * lerp(.30, .09, _Crowd), smoothstep(.55, 1, v) * .7);
                 albedo = lerp(bud, albedo, awake);
                 albedo = lerp(albedo, dot(albedo, .33).xxx * .4, mute);
 
@@ -152,7 +155,7 @@ Shader "Maengnori/Lotus"
                 float back = pow(saturate(dot(-V, n) * .5 + .5), 2) * .35;
                 float3 lantern = lerp(tone, float3(1, .86, .62), .22) * (inner + back) * glow;
                 float rim = pow(1 - saturate(dot(n, V)), 3) * .22;
-                float3 c = lit * lerp(.8, .56, _Crowd * (1 - flash)) + lantern + pale * rim * (.25 + glow * .5) + tone * flash * .8;
+                float3 c = lit * lerp(.8, .42, calm) + lantern + pale * rim * (.25 + glow * .5) + tone * flash * .8;
                 return half4(ApplyMist(c, i.ws), 1);
             }
             ENDHLSL
