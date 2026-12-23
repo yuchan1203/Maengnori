@@ -7,7 +7,7 @@ namespace Maengnori.UI
     /// <summary>탁본 한 장. 먹을 두드린 바탕 둘레로 찢은 종이가 드러나고, 호수 위에 옅은 그늘을 드리운다.</summary>
     public sealed class Takbon : VisualElement
     {
-        const float Step = 7, Tile = 512, Reach = 34;
+        const float Step = 7, Tile = 1024, Reach = 34;
 
         readonly Texture2D _ground;
         readonly int _seed;
