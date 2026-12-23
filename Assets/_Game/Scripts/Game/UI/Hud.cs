@@ -28,7 +28,7 @@ namespace Maengnori.UI
         readonly Chip _chain = new Chip(Sign.Ensemble), _fever = new Chip(Sign.Pulse), _wind = new Chip(Sign.Wind), _koan = new Chip(Sign.Awake), _breath = new Chip(Sign.Hold);
         readonly VisualElement[] _slots = new VisualElement[4];
         VisualElement _toolBrush, _toolSky, _toolStill;
-        float _heat, _slow, _stoneFlash, _pulseFlash, _fresh;
+        float _heat, _slow, _stoneFlash, _pulseFlash, _fresh, _spend;
         int _streak, _act = -1;
         float _streakAge = 99;
 
@@ -169,7 +169,9 @@ namespace Maengnori.UI
                 _slots[i] = Ui.Box("instr__slot", Ui.Box("instr__disc", new SignIcon(Signs.Of((InstrumentId)i), 34)), Ui.Text((i + 1).ToString(), "tool__key"));
                 _slots[i].Press(() => Play(k), () => G.CanPlay(k));
                 _instr.Add(_slots[i]);
-                _ui.Tip.Attach(_slots[i], Side.Above, t => ShopPanel.BandTip(t, G, k));
+                _ui.Tip.Attach(_slots[i], Side.Above, t => ShopPanel.BandTip(t.Row(Sign.Pulse, "-" + Num.Percent(Content.Instruments[k].PulseCost), Palette.Vermilion), G, k));
+                _slots[i].RegisterCallback<PointerEnterEvent>(_ => _spend = (float)Content.Instruments[k].PulseCost);
+                _slots[i].RegisterCallback<PointerLeaveEvent>(_ => _spend = 0);
             }
             var under = new InkWash(Ink.A(Palette.Shade, 0.80f));
             under.AddToClassList("pulse__wash");
@@ -254,7 +256,7 @@ namespace Maengnori.UI
             _pulse.Show(g.PulseUnlocked);
             if (g.PulseUnlocked)
             {
-                _wave.Set((float)g.Run.pulse, fever ? g.Run.feverLeft / g.FeverSeconds : 0, _host.ViewTime);
+                _wave.Set((float)g.Run.pulse, fever ? g.Run.feverLeft / g.FeverSeconds : 0, _host.ViewTime, _spend);
                 _core.EnableInClassList("pulse__core--ready", g.CanRelease);
                 // 맥놀이가 아직 손에 익지 않았으면 숨 쉬듯 밝아져 누를 때임을 알린다
                 _pulseFlash -= dt;

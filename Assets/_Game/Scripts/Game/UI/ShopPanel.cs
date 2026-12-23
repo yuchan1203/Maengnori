@@ -267,7 +267,6 @@ namespace Maengnori.UI
             int l = g.Run.instruments[i];
             tip.Name(def.Name, l > 0 ? l.ToString() : "").Play(Scenes.Of(def.Id));
             tip.Change(Sign.Echo, l == 0 ? "" : Num.Mult(Math.Pow(g.InstrumentStep, l)), Num.Mult(Math.Pow(g.InstrumentStep, l + 1)));
-            if (l > 0) tip.Row(Sign.Pulse, "-" + Num.Percent(def.PulseCost), by: Sign.Hand);
         }
 
         // ─── 새로 고침 ────────────────────────────────────────────────

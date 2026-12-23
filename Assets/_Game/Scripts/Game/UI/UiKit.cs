@@ -537,16 +537,18 @@ namespace Maengnori.UI
     /// <summary>맥 게이지. 세 배까지 모을 수 있어 세 칸이다.</summary>
     public sealed class PulseBar : VisualElement
     {
-        float _v, _fever, _t;
+        float _v, _fever, _t, _spend;
         public PulseBar()
         {
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
         }
 
-        public void Set(float v, float fever, float t)
+        /// <param name="spend">손을 댄 악기가 쓸 맥. 그만큼을 막대 끝에서 붉게 보인다.</param>
+        public void Set(float v, float fever, float t, float spend = 0)
         {
             _v = v;
+            _spend = spend;
             _fever = fever;
             _t = t;
             MarkDirtyRepaint();
@@ -563,23 +565,31 @@ namespace Maengnori.UI
             // 두 소리가 겹쳐 커졌다 작아졌다 하는 맥놀이 파형
             const int N = 90;
             float amp = h * 0.42f;
-            for (int layer = 0; layer < 2; layer++)
+            void Wave(float a0, float a1, Color c, float wide)
             {
-                p.lineWidth = layer == 0 ? 1.4f : 2.4f;
+                int from = Mathf.FloorToInt(N * a0), to = Mathf.FloorToInt(N * a1);
+                if (to - from < 1) return;
+                p.lineWidth = wide;
                 p.lineCap = LineCap.Round;
-                p.strokeColor = layer == 0 ? Ink.A(Palette.Paper, 0.20f) : hot;
+                p.strokeColor = c;
                 p.BeginPath();
-                int to = layer == 0 ? N : Mathf.FloorToInt(N * full);
-                if (to < 1) continue;
-                for (int i = 0; i <= to; i++)
+                for (int i = from; i <= to; i++)
                 {
                     float x = i / (float)N, a = x * 58 - _t * (_fever > 0 ? 9 : 3.2f), b = x * 51 - _t * (_fever > 0 ? 7.4f : 2.7f);
                     float y = (Mathf.Sin(a) + Mathf.Sin(b)) * 0.5f * amp * (0.45f + 0.55f * Mathf.Min(1, Mathf.Sin(x * Mathf.PI) * 1.6f));
                     var q = new Vector2(x * w, mid + y);
-                    if (i == 0) p.MoveTo(q);
+                    if (i == from) p.MoveTo(q);
                     else p.LineTo(q);
                 }
                 p.Stroke();
+            }
+            Wave(0, 1, Ink.A(Palette.Paper, 0.20f), 1.4f);
+            Wave(0, full, hot, 2.4f);
+            if (_spend > 0 && _fever <= 0)
+            {
+                // 모자라면 더 채워야 할 만큼을 옅게 보인다
+                bool can = _v >= _spend;
+                Wave(can ? (_v - _spend) / 3 : full, can ? full : _spend / 3, Ink.A(Palette.Vermilion, can ? 0.75f + 0.25f * Mathf.Sin(_t * 6) : 0.55f), 3.2f);
             }
             p.lineWidth = 1.2f;
             for (int i = 1; i <= 2; i++)

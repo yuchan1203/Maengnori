@@ -108,8 +108,7 @@ namespace Maengnori.UI
             return this;
         }
 
-        /// <summary>그림과 값 한 줄. by는 그 일을 부르는 것으로, 앞에 화살표와 함께 놓인다.</summary>
-        public Tip Row(Sign what, string v, Color? tint = null, bool barred = false, Sign? by = null)
+        public Tip Row(Sign what, string v, Color? tint = null, bool barred = false)
         {
             if (_used == _pool.Count)
             {
@@ -121,7 +120,6 @@ namespace Maengnori.UI
             row.Icon.Sign = what;
             row.Icon.Tint = tint ?? Palette.Paper;
             row.Icon.Barred = barred;
-            row.By(by);
             row.Set(v);
             return this;
         }
