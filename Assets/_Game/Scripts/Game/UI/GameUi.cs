@@ -64,7 +64,7 @@ namespace Maengnori.UI
             Root.Add(Toasts = new ToastList());
             Root.Add(BrushBar = new BrushBar(this));
             Root.Add(Shop = new ShopPanel(this));
-            var under = new InkWash(new Color(0.012f, 0.016f, 0.030f, 0.80f));
+            var under = new InkWash(Ink.A(Palette.Shade, 0.80f));
             under.AddToClassList("notice__wash");
             Root.Add(_noticeBox = Ui.Box("notice", under, _notice = Ui.Text("", "notice__text")));
             Root.Add(Story = new StoryOverlay());

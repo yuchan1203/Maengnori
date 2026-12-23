@@ -136,12 +136,12 @@ namespace Maengnori
 
             float k = 1 - Dim * 0.75f;
             var look = Look;
-            Color warm = new Color(1.0f, 0.55f, 0.22f);
+            Color warm = Palette.FeverWarm;
             Shader.SetGlobalVector(IdMoonDir, MoonDir);
-            Shader.SetGlobalColor(IdMoonColor, Color.Lerp(look.Moon, new Color(1.6f, 0.95f, 0.6f), Dawn) * (k * (0.62f + _flash * 2.2f)));
-            Shader.SetGlobalColor(IdAmbTop, Color.Lerp(look.AmbientTop, new Color(0.75f, 0.5f, 0.42f), Dawn) * (k * (1 + _flash * 3)) + warm * (_fever * 0.035f));
-            Shader.SetGlobalColor(IdAmbBottom, Color.Lerp(look.AmbientBottom, new Color(0.35f, 0.2f, 0.2f), Dawn) * k);
-            Color mist = Color.Lerp(look.Mist, new Color(0.92f, 0.52f, 0.34f), Dawn) * (k * (1.05f + _flash * 1.6f)) + warm * (_fever * 0.020f);
+            Shader.SetGlobalColor(IdMoonColor, Color.Lerp(look.Moon, Palette.DawnMoon, Dawn) * (k * (0.62f + _flash * 2.2f)));
+            Shader.SetGlobalColor(IdAmbTop, Color.Lerp(look.AmbientTop, Palette.DawnAmbientTop, Dawn) * (k * (1 + _flash * 3)) + warm * (_fever * 0.035f));
+            Shader.SetGlobalColor(IdAmbBottom, Color.Lerp(look.AmbientBottom, Palette.DawnAmbientBottom, Dawn) * k);
+            Color mist = Color.Lerp(look.Mist, Palette.DawnMist, Dawn) * (k * (1.05f + _flash * 1.6f)) + warm * (_fever * 0.020f);
             mist.a = look.MistAmount;
             Shader.SetGlobalVector(IdMist, mist);
             Shader.SetGlobalVector(IdLake, new Vector4(_host.ShownLakeRadius, _host.Lake.Half, t, 0));
@@ -153,8 +153,8 @@ namespace Maengnori
             _sky.SetColor(IdCloud, look.Cloud * (k * (0.7f + _flash * 4)));
             _sky.SetVector(IdSky, new Vector4(look.Stars * k * (1 - Dawn), look.Clouds, look.Milky * (1 - Dawn), look.Aurora * (1 - Dawn)));
             _sky.SetVector(IdSun, new Vector3(0.08f, Mathf.Lerp(-0.06f, 0.115f, Dawn), 1).normalized);
-            _sky.SetColor(IdDawnTop, new Color(0.20f, 0.26f, 0.46f));
-            _sky.SetColor(IdDawnLow, new Color(1.05f, 0.50f, 0.30f));
+            _sky.SetColor(IdDawnTop, Palette.DawnTop);
+            _sky.SetColor(IdDawnLow, Palette.DawnLow);
             _m0.SetColor(IdInk, look.Ink * 0.55f);
             _m1.SetColor(IdInk, look.Ink * 0.9f);
             _m2.SetColor(IdInk, look.Ink * 1.4f);

@@ -338,7 +338,7 @@ namespace Maengnori.UI
                 float k = 0.52f + 0.48f * (i / (float)(ang.Length - 1));
                 p.fillColor = new Color(c.r * k, c.g * k, c.b * k, c.a);
                 p.Fill();
-                p.strokeColor = new Color(0.03f, 0.04f, 0.07f, 0.55f);
+                p.strokeColor = Ink.A(Palette.Outline, 0.55f);
                 p.lineWidth = 1f;
                 p.Stroke();
             }
@@ -476,7 +476,7 @@ namespace Maengnori.UI
             {
                 float x = i * (cell + gap);
                 float v = i < _broken ? 1 : i == _broken ? _value : 0;
-                Bar(p, x, 0, cell, h, 1, new Color(0.24f, 0.28f, 0.36f, 0.55f));
+                Bar(p, x, 0, cell, h, 1, Ink.A(Palette.Empty, 0.55f));
                 if (v > 0.001f) Bar(p, x, 0, cell, h, v, i < _broken ? Ink.A(Palette.Gold, 0.55f) : Palette.Gold);
             }
         }
@@ -655,7 +655,7 @@ namespace Maengnori.UI
             for (int i = 0; i < 5; i++)
             {
                 var at = At(i, 58, c);
-                p.fillColor = _on[i] ? Palette.Tones[i] : new Color(0.12f, 0.15f, 0.21f, 0.8f);
+                p.fillColor = _on[i] ? Palette.Tones[i] : Ink.A(Palette.Asleep, 0.8f);
                 p.BeginPath();
                 p.Arc(at, 15, 0, 360);
                 p.Fill();

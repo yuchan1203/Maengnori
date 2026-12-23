@@ -207,7 +207,7 @@ namespace Maengnori
                 _props.SetColor(IdColor, CrackColor());
                 _renderer.SetPropertyBlock(_props);
                 var at = new Vector2(s.x, s.y);
-                _host.Lake.Extra.Add(new LakeView.Decal { At = at, Size = r * 2.6f, Kind = 1, Value = 0, Color = new Color(0.035f, 0.045f, 0.07f), Power = 0.9f * e });
+                _host.Lake.Extra.Add(new LakeView.Decal { At = at, Size = r * 2.6f, Kind = 1, Value = 0, Color = Palette.StoneShade, Power = 0.9f * e });
                 _host.Lake.Extra.Add(new LakeView.Decal { At = at, Size = r * 1.72f, Kind = 2, Value = _hpShown, Color = CrackColor(), Power = (0.8f + _hit) * e });
                 if (_crack > 0.02f)
                     _host.Lake.Extra.Add(new LakeView.Decal { At = at, Size = r * (2.2f + _hit), Kind = 3, Value = 0, Color = CrackColor(), Power = (_crack * 0.35f + _hit * 0.5f) * e });

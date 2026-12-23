@@ -13,6 +13,24 @@ namespace Maengnori
         public static readonly Color Gold = Hex(0xF2B84B);      // 금
         public static readonly Color Vermilion = Hex(0xFF5A3C); // 주홍
 
+        // 그늘과 빈자리
+        public static readonly Color Shade = new Color(0.012f, 0.016f, 0.030f);    // 글 밑에 번지는 먹
+        public static readonly Color DayShade = new Color(0.10f, 0.045f, 0.030f);  // 해돋이의 글 밑에 번지는 먹
+        public static readonly Color Outline = new Color(0.03f, 0.04f, 0.07f);     // 꽃 그림의 테두리
+        public static readonly Color Empty = new Color(0.24f, 0.28f, 0.36f);       // 아직 차지 않은 칸
+        public static readonly Color Asleep = new Color(0.12f, 0.15f, 0.21f);      // 아직 깨지 않은 음
+
+        // 셰이더에 바로 넘기는 선형 색
+        public static readonly Color StoneShade = new Color(0.035f, 0.045f, 0.07f); // 침묵석 둘레의 그늘
+        public static readonly Color Hush = new Color(-0.55f, -0.62f, -0.75f);      // 빛을 거두어 가는 침묵의 물결
+        public static readonly Color FeverWarm = new Color(1.0f, 0.55f, 0.22f);     // 맥놀이가 번지는 하늘
+        public static readonly Color DawnMoon = new Color(1.6f, 0.95f, 0.6f);
+        public static readonly Color DawnAmbientTop = new Color(0.75f, 0.5f, 0.42f);
+        public static readonly Color DawnAmbientBottom = new Color(0.35f, 0.2f, 0.2f);
+        public static readonly Color DawnMist = new Color(0.92f, 0.52f, 0.34f);
+        public static readonly Color DawnTop = new Color(0.20f, 0.26f, 0.46f);
+        public static readonly Color DawnLow = new Color(1.05f, 0.50f, 0.30f);
+
         /// <summary>오방색 다섯과 여운꽃. 순서는 Tone과 같다.</summary>
         public static readonly Color[] Tones =
         {

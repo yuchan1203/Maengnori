@@ -81,7 +81,7 @@ namespace Maengnori.UI
             _dial.pickingMode = PickingMode.Position;
             _ui.Tip.Attach(_dial, Side.Right, DialTip);
             // 달빛이 비친 물 위에서도 글씨가 읽히게 옅은 먹을 깐다
-            var wash = new InkWash(new Color(0.012f, 0.016f, 0.030f, 0.78f));
+            var wash = new InkWash(Ink.A(Palette.Shade, 0.78f));
             wash.AddToClassList("season__wash");
             Add(Ui.Box("season", wash, _season = Ui.Text("", "season__name"), _title = Ui.Text("", "season__title"), _stone, _dial));
         }
@@ -152,7 +152,7 @@ namespace Maengnori.UI
                     t.Row("늘 하는 일", def.Passive);
                 });
             }
-            var under = new InkWash(new Color(0.012f, 0.016f, 0.030f, 0.80f));
+            var under = new InkWash(Ink.A(Palette.Shade, 0.80f));
             under.AddToClassList("pulse__wash");
             _pulse = Ui.Box("pulse", Ui.Box("pulse__inner", under, _core, _instr));
             Add(_pulse);

@@ -413,7 +413,7 @@ namespace Maengnori
                     case RippleKind.Drum: width = 0.30f; power = 0.95f; height = 1.0f; fade = Mathf.Pow(1 - t, 0.6f); break;
                     case RippleKind.Lightning: width = 0.12f; power = 1.5f; height = 0.8f; break;
                     case RippleKind.Bell: width = 0.42f; power = 1.5f; height = 1.5f; fade = Mathf.Pow(1 - t, 0.6f); break;
-                    case RippleKind.Silence: width = 0.24f; power = 1; height = 0.6f; c = new Color(-0.55f, -0.62f, -0.75f); break;
+                    case RippleKind.Silence: width = 0.24f; power = 1; height = 0.6f; c = Palette.Hush; break;
                 }
                 PushRing(new Vector2(r[i].X, r[i].Y), radius, width, c, power * fade, height * fade);
             }
