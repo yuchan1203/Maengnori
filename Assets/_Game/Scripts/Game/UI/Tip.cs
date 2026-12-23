@@ -150,7 +150,7 @@ namespace Maengnori.UI
             var a = _anchor.worldBound;
             var area = parent.worldBound;
             float w = resolvedStyle.width, h = resolvedStyle.height;
-            if (float.IsNaN(w) || h < 2) return;
+            if (!(w > 0) || !(h >= 2)) return;
             float x, y;
             switch (_side)
             {

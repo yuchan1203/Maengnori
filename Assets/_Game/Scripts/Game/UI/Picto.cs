@@ -40,7 +40,7 @@ namespace Maengnori.UI
             generateVisualContent += Draw;
             schedule.Execute(s =>
             {
-                if (contentRect.width < 4) return;
+                if (!(contentRect.width >= 4)) return;
                 _t += Mathf.Min(0.1f, s.deltaTime * 0.001f);
                 MarkDirtyRepaint();
             }).Every(33);

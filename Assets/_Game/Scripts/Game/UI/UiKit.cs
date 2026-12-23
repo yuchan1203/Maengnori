@@ -648,6 +648,7 @@ namespace Maengnori.UI
 
         public void Set(Game g, float t, float heat, int streak)
         {
+            if (!(contentRect.width >= 10)) return;
             _t = t;
             _heat = heat;
             _season = g.Perm.act;
@@ -671,7 +672,7 @@ namespace Maengnori.UI
 
         void Draw(MeshGenerationContext ctx)
         {
-            if (contentRect.width < 10) return;
+            if (!(contentRect.width >= 10)) return;
             var p = ctx.painter2D;
             var c = contentRect.size * 0.5f;
             for (int i = 0; i < 5; i++)

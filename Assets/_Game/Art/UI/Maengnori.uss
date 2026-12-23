@@ -44,9 +44,9 @@ Label { margin: 0; padding: 0; }
 .echo__line { flex-direction: row; align-items: center; height: 70px; }
 .echo__value { font-size: 58px; -unity-font-definition: var(--f-serif); margin-left: 10px; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75); }
 .echo__rate { font-size: 19px; color: var(--paper-soft); margin-top: 2px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
-.chips { flex-direction: row; justify-content: center; margin-top: 7px; height: 36px; }
+.chips { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 7px; }
 .chip {
-    flex-direction: row; align-items: center; height: 36px; padding: 0 10px 0 4px; margin: 0 4px;
+    flex-direction: row; align-items: center; height: 36px; padding: 0 10px 0 4px; margin: 0 4px 6px 4px;
     background-color: rgba(10, 13, 20, 0.72); border-radius: 18px; border-width: 1px; border-color: var(--line);
     font-size: 16px;
 }

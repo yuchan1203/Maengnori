@@ -104,12 +104,16 @@ namespace Maengnori.UI
             for (int i = 0; i < 35; i++) _flash[i] = Mathf.Max(0, _flash[i] - dt * 0.9f);
             _r = Mathf.Min(contentRect.width, contentRect.height) * 0.475f;
             _c = contentRect.size * 0.5f;
+            if (!(_r > 1)) return; // 아직 자리를 잡지 않았다
             var g = _host.Game;
+            // 글자를 키우면 천문도가 작아진다. 그림도 함께 줄여 이웃한 별에 닿지 않게 한다
+            float fit = Mathf.Clamp(_r / 513, 0.74f, 1.2f);
             for (int i = 0; i < 35; i++)
             {
-                var at = Center(i) + new Vector2(0, i < 7 ? 27 : _r * 0.112f);
+                var at = Center(i) + new Vector2(0, _r * (i < 7 ? 0.053f : 0.112f));
                 _signs[i].style.left = at.x;
                 _signs[i].style.top = at.y;
+                _signs[i].style.width = _signs[i].style.height = (i < 7 ? 22 : 24) * fit;
                 bool open = g.StarUnlocked(i), can = open && !g.StarMaxed(i) && g.StarCost(i) <= g.Perm.afterglow, lit = g.Perm.stars[i] > 0;
                 var def = Content.Stars[i];
                 Color c = can ? Palette.Gold : def.Boon == Boon.ToneUp ? Palette.Tones[def.Tone] : Palette.Paper;
@@ -141,7 +145,7 @@ namespace Maengnori.UI
 
         void Draw(MeshGenerationContext ctx)
         {
-            if (_r < 20) return;
+            if (!(_r >= 20)) return;
             var p = ctx.painter2D;
             var g = _host.Game;
             var line = Ink.A(Palette.Paper, 0.16f);

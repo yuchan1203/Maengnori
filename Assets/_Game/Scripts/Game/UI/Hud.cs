@@ -284,9 +284,11 @@ namespace Maengnori.UI
 
         void Slow(Game g, bool fever)
         {
-            // 글자를 키우거나 화면이 좁으면 칩이 왼쪽 침묵석 칸에 닿는다. 그만큼 오른쪽으로 비켜난다
+            // 글자를 키우거나 화면이 좁으면 칩이 왼쪽 침묵석 칸에 닿는다. 그만큼 오른쪽으로 비켜나고, 상점까지 닿으면 줄을 바꾼다
+            const float Left = 344;
             float room = resolvedStyle.width - _ui.Shop.resolvedStyle.width, half = _chips.resolvedStyle.width * 0.5f;
-            if (room > 0 && half > 0) _echoBox.style.left = Mathf.Max(0, 2 * (344 + half) - room);
+            if (room > Left) _chips.style.maxWidth = room - Left - 8;
+            if (room > 0 && half > 0) _echoBox.style.left = Mathf.Max(0, 2 * (Left + half) - room);
             _rate.Set("+" + Num.Format(g.Run.rate) + "/초");
             int chain = g.Sim.Chain;
             _chain.Set(chain >= 3, chain + "  " + Num.Mult(g.Sim.ChainMult), chain >= 100);

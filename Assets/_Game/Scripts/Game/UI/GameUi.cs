@@ -338,8 +338,8 @@ namespace Maengnori.UI
             Hud.visible = _hudAlpha > 0;
             Shop.EnableInClassList("shop--away", !hud || still);
             // 상점이 실제로 가리는 폭. 화면 비율과 글자 크기에 따라 달라진다
-            float wide = Root.resolvedStyle.width, shop = Shop.resolvedStyle.width;
-            Host.Cam.PanelShare = hud && !still && wide > 1 && shop > 1 ? Mathf.Min(0.4f, shop / wide) : 0;
+            float wide = Root.resolvedStyle.width, shop = Shop.resolvedStyle.width, side = hud && !still && wide > 1 && shop > 1 ? shop : 0;
+            Host.Cam.PanelShare = side > 0 ? Mathf.Min(0.4f, side / wide) : 0;
 
             _titleAlpha = Mathf.MoveTowards(_titleAlpha, started ? 0 : 1, dt / 1.2f);
             Title.EnableInClassList("title--off", started);
@@ -368,12 +368,12 @@ namespace Maengnori.UI
                 Guide.Ask(Move.Drag, Lake(Vector2.zero), Lake(new Vector2(0.62f, 0)) + new Vector2(0, Lake(new Vector2(0, -0.62f)).y - Lake(Vector2.zero).y));
             Guide.Animate(dt);
             Toasts.Tick(dt, !hud || AnyScreen);
-            Story.Beside(wide > 1 ? wide * Host.Cam.PanelShare : 0);
+            Story.Beside(side);
             Story.Tick(dt);
             Floats.Tick(dt, Host.MainCamera);
             Floats.Show(hud);
             _marks.Show(hud && !still);
-            if (hud && !still) _marks.Tick(dt, G, Host.MainCamera, wide * (1 - Host.Cam.PanelShare));
+            if (hud && !still) _marks.Tick(dt, G, Host.MainCamera, wide - side);
             _open?.Tick(dt);
             Tip.Tick(dt);
 

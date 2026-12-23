@@ -65,7 +65,7 @@ namespace Maengnori.UI
         {
             if (FloatLayer.Behind(cam, at)) return;
             var p = RuntimePanelUtils.CameraTransformWorldToPanel(panel, at, cam);
-            if (p.x < 0 || p.y < 60 || p.x > right - 24 || p.y > resolvedStyle.height) return;
+            if (p.x < 0 || p.y < Stem + 2 * R + 12 || p.x > right - 24 || p.y > resolvedStyle.height) return;
             int i = _n++;
             if (!ReferenceEquals(_who[i], who)) { _who[i] = who; _age[i] = 0; _was[i] = fill; _kick[i] = 0; }
             _age[i] += dt;
