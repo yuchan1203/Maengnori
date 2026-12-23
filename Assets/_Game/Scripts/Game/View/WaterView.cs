@@ -15,7 +15,6 @@ namespace Maengnori
         GameHost _host;
         Camera _main, _mirror;
         RenderTexture _rt;
-        CommandBuffer _mips;
         Mesh _plane;
         Material _mat;
         MeshRenderer _renderer;
@@ -25,7 +24,6 @@ namespace Maengnori
             _host = host;
             _main = main;
             _mat = new Material(host.Art.water);
-            _mips = new CommandBuffer { name = "Mirror Mips" };
             _plane = MeshKit.WaterPlane(420);
             var go = new GameObject("Water") { layer = WaterLayer };
             go.transform.SetParent(transform, false);
@@ -62,7 +60,6 @@ namespace Maengnori
             RenderPipelineManager.beginCameraRendering -= Begin;
             RenderPipelineManager.endCameraRendering -= End;
             if (_rt != null) { _rt.Release(); Destroy(_rt); }
-            _mips?.Release();
         }
 
         void Begin(ScriptableRenderContext ctx, Camera cam)
@@ -77,10 +74,6 @@ namespace Maengnori
             if (cam != _mirror) return;
             GL.invertCulling = false;
             Shader.SetGlobalFloat(IdPass, 0);
-            // 가까운 물에 비친 꽃을 번지게 하려고 작게 줄인 그림들을 만들어 둔다. 주 카메라보다 먼저 돈다
-            _mips.Clear();
-            _mips.GenerateMips(_rt);
-            ctx.ExecuteCommandBuffer(_mips);
         }
 
         /// <summary>주 카메라가 자리를 잡은 뒤에 부른다.</summary>
@@ -94,8 +87,10 @@ namespace Maengnori
             {
                 _mirror.targetTexture = null;
                 if (_rt != null) { _rt.Release(); Destroy(_rt); }
+                // 가까운 물은 작게 줄인 그림을 읽어 번진다. 줄인 그림은 Unity가 만들게 둔다.
+                // 거울 카메라 뒤에 명령을 이어 붙이면 에디터에서는 돌지만 빌드에서는 사라져 물이 검게 나온다
                 _rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
-                    { name = "Mirror", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = true, autoGenerateMips = false };
+                    { name = "Mirror", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = true, autoGenerateMips = true };
                 _rt.Create();
                 _mirror.targetTexture = _rt;
                 Shader.SetGlobalTexture(IdReflect, _rt);
