@@ -163,7 +163,7 @@ namespace Maengnori.Core
             new ArtDef { Id = ArtId.Wide, Name = "넓은 물결",
                 Max = 10, Cost = 200, Ratio = 40, Stage = 0, Effect = l => "+" + l * 6 + "%" },
             new ArtDef { Id = ArtId.Breath, Name = "빠른 숨결",
-                Max = 14, Cost = 800, Ratio = 40, Stage = 1, Effect = l => Num.Less(Math.Pow(0.93, l)) },
+                Max = 14, Cost = 800, Ratio = 40, Stage = 1, Effect = l => Num.Faster(Math.Pow(0.93, l)) },
             new ArtDef { Id = ArtId.Overlap, Name = "겹물결",
                 Max = 60, Cost = 4000, Ratio = 40, Stage = 1, Effect = l => "+" + (20 + l * 15) + "%" },
             new ArtDef { Id = ArtId.Ensemble, Name = "합주",
@@ -185,8 +185,8 @@ namespace Maengnori.Core
         public static readonly KoanDef[] Koans =
         {
             new KoanDef { Id = KoanId.None, Name = "", Stage = 7 },
-            new KoanDef { Id = KoanId.Wide, Name = "넓게", Gain = Feel.Reach, GainBy = "+45%", Loss = Feel.Rest, LossBy = "+35%", Stage = 7 },
-            new KoanDef { Id = KoanId.Haste, Name = "서둘러", Gain = Feel.Rest, GainBy = "-40%", Loss = Feel.Reach, LossBy = "-25%", Stage = 7 },
+            new KoanDef { Id = KoanId.Wide, Name = "넓게", Gain = Feel.Reach, GainBy = "+45%", Loss = Feel.Rest, LossBy = "-26%", Stage = 7 },
+            new KoanDef { Id = KoanId.Haste, Name = "서둘러", Gain = Feel.Rest, GainBy = "+67%", Loss = Feel.Reach, LossBy = "-25%", Stage = 7 },
             new KoanDef { Id = KoanId.Alone, Name = "홀로", Gain = Feel.Bloom, GainBy = "×6", Loss = Feel.Price, LossBy = "×40", Stage = 9 },
             new KoanDef { Id = KoanId.NonAction, Name = "무위", Gain = Feel.Echo, GainBy = "×2.5", Loss = Feel.Tap, Stage = 11 },
             new KoanDef { Id = KoanId.Dissonance, Name = "파음", Gain = Feel.Overlap, GainBy = "×5", Loss = Feel.Streak, Stage = 13 },

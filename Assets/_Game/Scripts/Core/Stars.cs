@@ -112,7 +112,7 @@ namespace Maengnori.Core
                 new[] { 0, 2, 2, 3, 3, 4, 4, 1, 2, 5, 4, 6, 3, 7, 7, 8, 8, 9 }, (int)StarId.Ja),
 
             // ── 북방 현무 · 수 ──
-            Star(StarId.Du, Quarter.Turtle, "두", 5, 300, 4, Boon.Rest, l => Num.Less(Math.Pow(0.95, l)),
+            Star(StarId.Du, Quarter.Turtle, "두", 5, 300, 4, Boon.Rest, l => Num.Faster(Math.Pow(0.95, l)),
                 new[] { -.9f, .5f, -.5f, .35f, -.1f, .15f, .1f, -.35f, .65f, -.45f, .75f, .1f },
                 new[] { 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 2 }, -1),
             Star(StarId.UOx, Quarter.Turtle, "우", 2, 700, 10, Boon.Layers, l => "+" + l,
@@ -129,7 +129,7 @@ namespace Maengnori.Core
             Star(StarId.Hang, Quarter.Dragon, "항", 5, 1800, 4, Boon.Grow, l => Pow(3, l), new[] { -.45f, .7f, .15f, .3f, .3f, -.25f, -.15f, -.7f }, Chain(4), (int)StarId.GakHorn),
             Star(StarId.Jeo, Quarter.Dragon, "저", 4, 2200, 4, Boon.Cheap, l => "÷" + Num.Format(Math.Pow(5, l)), new[] { -.6f, .35f, .45f, .6f, .6f, -.35f, -.4f, -.55f }, Chain(4, true), (int)StarId.Hang),
             Star(StarId.Bang, Quarter.Dragon, "방", 4, 2800, 5, Boon.Milestone, l => Num.Mult(2 + 0.15 * l), new[] { -.2f, .8f, .05f, .3f, .1f, -.25f, -.05f, -.8f }, Chain(4), (int)StarId.Jeo),
-            Star(StarId.Sim, Quarter.Dragon, "심", 3, 3400, 4, Boon.Guest, l => Num.Less(Math.Pow(0.82, l)), new[] { -.6f, .35f, 0f, -.05f, .55f, -.4f }, Chain(3), (int)StarId.Bang),
+            Star(StarId.Sim, Quarter.Dragon, "심", 3, 3400, 4, Boon.Guest, l => Num.Faster(Math.Pow(0.82, l)), new[] { -.6f, .35f, 0f, -.05f, .55f, -.4f }, Chain(3), (int)StarId.Bang),
             Star(StarId.Mi, Quarter.Dragon, "미", 6, 4000, 3.2, Boon.Echo, l => Pow(4, l),
                 new[] { -.5f, .9f, -.55f, .55f, -.5f, .2f, -.38f, -.15f, -.15f, -.5f, .2f, -.7f, .55f, -.6f, .72f, -.25f, .5f, -.05f },
                 Chain(9), (int)StarId.Sim),

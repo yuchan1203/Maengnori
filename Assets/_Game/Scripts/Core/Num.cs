@@ -66,8 +66,8 @@ namespace Maengnori.Core
 
         public static string Percent(double v, int digits = 0) => (v * 100).ToString(digits == 0 ? "0" : "0.0", Inv) + "%";
 
-        /// <summary>줄어드는 몫. 0.8이면 -20%다.</summary>
-        public static string Less(double v) => v >= 0.9995 ? "0%" : "-" + ((1 - v) * 100).ToString("0", Inv) + "%";
+        /// <summary>걸리는 시간이 줄어 빨라진 몫. 0.8배면 +25%다.</summary>
+        public static string Faster(double time) => "+" + ((1 / time - 1) * 100).ToString("0", Inv) + "%";
 
         /// <summary>짧은 동안.</summary>
         public static string Seconds(double v) => v.ToString("0.#", Inv) + "초";

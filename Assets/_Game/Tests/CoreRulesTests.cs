@@ -654,8 +654,7 @@ namespace Maengnori.Tests
             Assert.AreEqual("×1.15", Num.Mult(1.15));
             Assert.AreEqual("×12.5", Num.Mult(12.5));
             Assert.AreEqual("×3.00", Num.LiveMult(3));
-            Assert.AreEqual("-20%", Num.Less(0.8));
-            Assert.AreEqual("0%", Num.Less(1));
+            Assert.AreEqual("+25%", Num.Faster(0.8));
         }
 
         [Test]
