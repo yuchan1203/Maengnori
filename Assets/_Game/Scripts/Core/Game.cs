@@ -74,7 +74,26 @@ namespace Maengnori.Core
             d.perm.ghosts ??= new List<GhostState>();
             d.perm.strokes ??= new List<Stroke>();
             d.perm.saved ??= new List<PatternSlot>();
+            // 손상되었거나 손으로 고친 저장도 끝까지 이어 갈 수 있게 범위를 벗어난 값을 바로잡는다
+            d.perm.act = Math.Max(0, Math.Min(Content.FinaleAct, d.perm.act));
+            d.perm.stones = Math.Max(0, Math.Min(Content.StonesPerAct, d.perm.stones));
+            d.perm.bell = Math.Max(0, Math.Min(Content.BellCount, d.perm.bell));
+            if (d.perm.act >= Content.FinaleAct || d.run.koan < 0 || d.run.koan >= Content.Koans.Length) d.run.koan = 0;
+            d.run.specials.RemoveAll(g => g == null);
+            d.perm.ghosts.RemoveAll(g => g == null);
+            d.run.targets.RemoveAll(t => t == null || !(t.need > 0) || float.IsInfinity(t.need) || !(t.got >= 0));
+            if (d.run.targets.Count > LakeSim.MaxTargets - 1) d.run.targets.RemoveRange(LakeSim.MaxTargets - 1, d.run.targets.Count - LakeSim.MaxTargets + 1);
+            d.run.echo = Sane(d.run.echo);
+            d.run.calm = Sane(d.run.calm);
+            d.run.rate = Sane(d.run.rate);
+            d.run.echoTotal = Sane(d.run.echoTotal);
+            d.run.growth = Sane(d.run.growth);
+            d.run.pulse = Math.Min(3, Sane(d.run.pulse));
+            d.perm.afterglow = Sane(d.perm.afterglow);
+            d.perm.afterglowTotal = Sane(d.perm.afterglowTotal);
         }
+
+        static double Sane(double v) => v >= 0 && !double.IsInfinity(v) ? v : 0;
 
         static T[] Fit<T>(T[] a, int n)
         {

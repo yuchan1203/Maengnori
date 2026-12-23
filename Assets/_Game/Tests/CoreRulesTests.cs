@@ -475,6 +475,101 @@ namespace Maengnori.Tests
         }
 
         [Test]
+        public void 범위를_벗어난_저장도_이어_갈_수_있다()
+        {
+            var d = At(2, 1);
+            d.perm.act = 9;
+            d.perm.stones = -3;
+            d.perm.bell = 99;
+            d.run.koan = 12;
+            d.run.echo = double.NaN;
+            d.run.pulse = double.PositiveInfinity;
+            d.run.targets.Add(null);
+            d.run.targets.Add(new SeasonTargetState { x = 0.4f, y = 0.2f });
+            for (int i = 0; i < 12; i++) d.run.targets.Add(new SeasonTargetState { x = 0.4f, y = 0.05f * i, need = 100 });
+            var g = new Game(d);
+            Assert.AreEqual(0, g.Run.koan);
+            Assert.AreEqual(0, g.Run.echo);
+            Assert.LessOrEqual(g.Run.pulse, 3);
+            Assert.Less(g.Run.targets.Count, LakeSim.MaxTargets);
+            Assert.IsTrue(g.InFinale);
+            g.Tap(0.4f * g.LakeRadius, 0.2f * g.LakeRadius);
+            Run(g, 5);
+            Assert.IsFalse(double.IsNaN(g.Run.echo));
+            foreach (var e in Drain(g)) Assert.IsFalse(double.IsNaN(e.Value), e.Kind.ToString());
+
+            var low = At(0, 0);
+            low.perm.act = -1;
+            low.run.koan = -1;
+            Run(new Game(low), 1);
+        }
+
+        [Test]
+        public void 새_밤의_첫_타종은_지난_밤의_배율로_받지_않는다()
+        {
+            var d = At(1, 1, 200);
+            d.run.pulse = 3;
+            d.run.arts[(int)ArtId.Overlap] = 5;
+            d.run.arts[(int)ArtId.Clear] = 20;
+            var g = new Game(d);
+            Assert.IsTrue(g.ReleasePulse());
+            Run(g, 3);
+            double before = g.P.TapPay;
+            Assert.IsTrue(g.Still(3, 3));
+            Assert.Less(g.P.TapPay, before / 1000, "지난 밤에 익힌 기예와 맥놀이가 풀렸다");
+            Assert.AreEqual(1, g.P.LiveMult);
+            Assert.IsFalse(g.P.FeverActive);
+        }
+
+        [Test]
+        public void 자리를_비운_몫은_한_번만_받는다()
+        {
+            var d = At(1, 0);
+            d.run.calm = 1000;
+            var g = new Game(d);
+            Assert.Greater(g.ApplyOffline(600), 0);
+            Assert.AreEqual(0, g.ApplyOffline(600));
+        }
+
+        [Test]
+        public void 깨진_저장은_앞_저장본으로_이어지고_그것을_덮지_않는다()
+        {
+            string name = SaveSystem.FileName, dir = Application.persistentDataPath;
+            SaveSystem.FileName = "unittest.json";
+            string main = System.IO.Path.Combine(dir, "unittest.json"), back = main + ".bak";
+            try
+            {
+                SaveSystem.Delete();
+                Assert.IsNull(SaveSystem.Load());
+                var d = At(1, 2);
+                d.run.echo = 11;
+                Assert.IsTrue(SaveSystem.Save(d));
+                d.run.echo = 22;
+                Assert.IsTrue(SaveSystem.Save(d));
+                Assert.AreEqual(22, SaveSystem.Load().run.echo);
+
+                foreach (string broken in new[] { "{}", "", "{\"version\":1,\"run\":{\"ec" })
+                {
+                    System.IO.File.WriteAllText(main, broken);
+                    var kept = SaveSystem.Load();
+                    Assert.IsNotNull(kept, broken);
+                    Assert.AreEqual(11, kept.run.echo, "앞 저장본을 읽는다");
+                    kept.run.echo = 33;
+                    Assert.IsTrue(SaveSystem.Save(kept));
+                    Assert.AreEqual(33, SaveSystem.Load().run.echo);
+                    System.IO.File.Delete(main);
+                    Assert.AreEqual(11, SaveSystem.Load().run.echo, "깨진 파일이 앞 저장본을 밀어내지 않았다");
+                }
+            }
+            finally
+            {
+                SaveSystem.Delete();
+                SaveSystem.FileName = name;
+            }
+            Assert.IsFalse(System.IO.File.Exists(main) || System.IO.File.Exists(back) || System.IO.File.Exists(main + ".tmp"));
+        }
+
+        [Test]
         public void 큰_수는_만_단위로_끊어_적는다()
         {
             Assert.AreEqual("9,999", Num.Format(9999));

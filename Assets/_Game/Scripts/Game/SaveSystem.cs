@@ -17,9 +17,14 @@ namespace Maengnori
 
         public static bool Exists => File.Exists(Path) || File.Exists(Backup);
 
+        // 본 저장이 깨져 앞 저장본으로 이어 가는 중이면, 깨진 것이 앞 저장본을 덮지 않게 한다
+        static bool _broken;
+
         public static SaveData Load()
         {
-            return Read(Path) ?? Read(Backup);
+            var d = Read(Path);
+            _broken = d == null && File.Exists(Path);
+            return d ?? Read(Backup);
         }
 
         static SaveData Read(string path)
@@ -28,7 +33,8 @@ namespace Maengnori
             {
                 if (!File.Exists(path)) return null;
                 var d = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
-                return d == null || d.version <= 0 || d.version > SaveData.CurrentVersion ? null : d;
+                // 알맹이가 빠진 파일은 기본값으로 읽히므로 저장한 시각이 있는지도 본다
+                return d == null || d.version <= 0 || d.version > SaveData.CurrentVersion || d.savedAtUnix <= 0 ? null : d;
             }
             catch (Exception e)
             {
@@ -43,19 +49,35 @@ namespace Maengnori
             {
                 d.savedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 string tmp = Path + ".tmp";
-                File.WriteAllText(tmp, JsonUtility.ToJson(d));
+                Write(tmp, JsonUtility.ToJson(d));
                 if (File.Exists(Path))
                 {
-                    if (File.Exists(Backup)) File.Delete(Backup);
-                    File.Move(Path, Backup);
+                    if (_broken) File.Delete(Path);
+                    else
+                    {
+                        if (File.Exists(Backup)) File.Delete(Backup);
+                        File.Move(Path, Backup);
+                    }
                 }
                 File.Move(tmp, Path);
+                _broken = false;
                 return true;
             }
             catch (Exception e)
             {
                 Debug.LogWarning("저장하지 못했습니다: " + e.Message);
                 return false;
+            }
+        }
+
+        /// <summary>디스크에 다 내려앉은 뒤에 돌아온다. 바꿔 끼우는 사이 전원이 나가도 빈 파일이 남지 않는다.</summary>
+        static void Write(string path, string text)
+        {
+            var bytes = new System.Text.UTF8Encoding(false).GetBytes(text);
+            using (var f = new FileStream(path, FileMode.Create, FileAccess.Write))
+            {
+                f.Write(bytes, 0, bytes.Length);
+                f.Flush(true);
             }
         }
 
@@ -76,7 +98,10 @@ namespace Maengnori
         {
             try
             {
-                File.WriteAllText(SettingsPath, JsonUtility.ToJson(s));
+                string tmp = SettingsPath + ".tmp";
+                Write(tmp, JsonUtility.ToJson(s));
+                if (File.Exists(SettingsPath)) File.Delete(SettingsPath);
+                File.Move(tmp, SettingsPath);
             }
             catch (Exception e)
             {
