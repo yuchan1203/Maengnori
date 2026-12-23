@@ -159,6 +159,8 @@ namespace Maengnori.Core
         public readonly byte[] ToneOf = new byte[MaxLotus];
         public readonly int[] ReadyTick = new int[MaxLotus];
         public readonly int[] LastResTick = new int[MaxLotus];
+        /// <summary>쉬는 시간을 건드리지 않는 가벼운 울림이 마지막으로 닿은 때.</summary>
+        public readonly int[] LastLightTick = new int[MaxLotus];
         public readonly int[] BornTick = new int[MaxLotus];
         public readonly int[] MutedUntil = new int[MaxLotus];
         public readonly byte[] StreakOf = new byte[MaxLotus];
@@ -272,7 +274,7 @@ namespace Maengnori.Core
         void InitLotus(int i, bool instant)
         {
             ReadyTick[i] = instant ? Tick - 2 * TickRate : Tick;
-            LastResTick[i] = Tick - 100000;
+            LastResTick[i] = LastLightTick[i] = Tick - 100000;
             MutedUntil[i] = Tick;
             BornTick[i] = instant ? Tick - 100000 : Tick;
             StreakOf[i] = 0;
@@ -603,7 +605,7 @@ namespace Maengnori.Core
         }
 
         /// <summary>길 위의 두 연꽃 사이 거리. 앞쪽이면 양수, 뒤쪽이면 음수다.</summary>
-        float AlongDelta(int stroke, float from, float to)
+        internal float AlongDelta(int stroke, float from, float to)
         {
             float d = to - from;
             if (!StrokeClosed[stroke]) return d;
@@ -621,6 +623,7 @@ namespace Maengnori.Core
         public int EmitAlongPath(int nearLotus, float x, float y, float radius, float speed, RippleKind kind,
             double pay, float power)
         {
+            RebuildTopologyIfNeeded();
             int stroke = StrokeOf[nearLotus];
             if (stroke < 0 || stroke >= StrokeCount)
                 return EmitAt(x, y, radius, speed, kind, pay, power);
@@ -641,7 +644,7 @@ namespace Maengnori.Core
                 if (ReadyTick[j] <= Tick) ready++;
             }
             if (ready < zone * 0.7f)
-                return EmitAt(x, y, radius, speed, kind, pay, 1f, false, keepsRest: true);
+                return EmitAt(x, y, radius, speed, kind, pay, power, false, keepsRest: true);
 
             int id = BeginFree(x, y, radius, speed, kind, pay, power, false, false, Wild, 0);
             ScheduleDisc(id, stroke);
@@ -768,10 +771,12 @@ namespace Maengnori.Core
                 return;
             }
 
-            int since = Tick - LastResTick[j];
+            int since = Tick - LastResTick[j], quiet = Tick - Math.Max(LastResTick[j], LastLightTick[j]);
             // 가볍게 울린 연꽃은 절반쯤 쉬어야 다시 가볍게 울린다
-            if (r.Kind == RippleKind.Tap && r.KeepsRest && since < (int)(P.Recharge[ToneOf[j]] * 0.5f * TickRate)) return;
-            if (ReadyTick[j] <= Tick || (r.Piercing && since >= PierceGapTicks && MutedUntil[j] <= Tick))
+            if (r.KeepsRest && (r.Kind == RippleKind.Tap || r.Kind == RippleKind.Wind)
+                && quiet < (int)(P.Recharge[ToneOf[j]] * 0.5f * TickRate)) return;
+            bool ready = ReadyTick[j] <= Tick, apart = quiet >= PierceGapTicks;
+            if (ready && (apart || !r.KeepsRest) || r.Piercing && apart && MutedUntil[j] <= Tick)
             {
                 Resonate(j, r);
                 return;
@@ -860,7 +865,7 @@ namespace Maengnori.Core
             {
                 // 북과 종은 울리기만 하고 돌고 있는 물결을 건드리지 않는다
                 PushNote(j, r, false, false);
-                if (LastResTick[j] < Tick - TickRate / 4) LastResTick[j] = Tick - TickRate / 6;
+                LastLightTick[j] = Tick;
                 return;
             }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Maengnori.Core
 {
@@ -100,7 +101,7 @@ namespace Maengnori.Core
                 if (_secondPulseIn <= 0)
                 {
                     int near = Sim.Nearest(_secondX, _secondY, TapRadius, onPathOnly: true);
-                    if (near >= 0) Sim.EmitAlongPath(near, _secondX, _secondY, TapRadius, TapSpeed, RippleKind.Tap, P.TapPay, 1f);
+                    if (near >= 0) Sim.EmitAlongPath(near, _secondX, _secondY, TapRadius, TapSpeed, RippleKind.Tap, P.TapPay, (float)TapMult);
                 }
             }
             if (Run.feverLeft <= 0) return;
@@ -149,7 +150,7 @@ namespace Maengnori.Core
                 if (_windTimer <= 0)
                 {
                     _windTimer = Math.Max(0.6f, 4.5f * (float)Math.Pow(0.88, Run.instruments[0]));
-                    Gust(1);
+                    Gust();
                 }
             }
 
@@ -207,21 +208,57 @@ namespace Maengnori.Core
 
         int _koiNext;
 
-        void Gust(int count)
+        void Gust()
         {
-            for (int c = 0; c < count; c++)
+            int best = -1, bestRest = -1;
+            for (int k = 0; k < 14; k++)
             {
-                int best = -1, bestRest = -1;
-                for (int k = 0; k < 14; k++)
+                int j = _rng.Range(Sim.Count);
+                int rest = Sim.Tick - Sim.ReadyTick[j];
+                if (rest > bestRest && rest >= 0) { bestRest = rest; best = j; }
+            }
+            if (best >= 0) GustAt(best);
+        }
+
+        void GustAt(int j)
+        {
+            float x = Sim.X[j], y = Sim.Y[j];
+            Sim.EmitAlongPath(j, x, y, TapRadius, TapSpeed, RippleKind.Wind, AverageValue * P.LiveMult, 1f);
+            Events.Push(GameEventKind.WindGust, x, y);
+        }
+
+        readonly List<int> _gusts = new List<int>();
+
+        /// <summary>길마다 물결을 더 띄운다. 오래 쉰 자리를 고르되, 방금 띄운 자리 곁은 피해 서로 지우지 않게 한다.</summary>
+        void GustEveryPath()
+        {
+            int strokes = Sim.StrokeCount;
+            if (strokes == 0)
+            {
+                for (int k = 0; k < 6; k++) Gust();
+                return;
+            }
+            int each = strokes <= 6 ? 3 : strokes <= 14 ? 2 : 1;
+            for (int s = 0; s < strokes; s++)
+            {
+                _gusts.Clear();
+                for (int k = 0; k < each; k++)
                 {
-                    int j = _rng.Range(Sim.Count);
-                    int rest = Sim.Tick - Sim.ReadyTick[j];
-                    if (rest > bestRest && rest >= 0) { bestRest = rest; best = j; }
+                    int best = -1;
+                    float score = -1;
+                    for (int j = 0; j < Sim.Count; j++)
+                    {
+                        if (Sim.StrokeOf[j] != s || !Sim.IsReady(j)) continue;
+                        bool near = false;
+                        foreach (int g in _gusts) near |= Math.Abs(Sim.AlongDelta(s, Sim.AlongOf[g], Sim.AlongOf[j])) < TapRadius * 3;
+                        if (near) continue;
+                        float v = Math.Min(600, Sim.Tick - Sim.ReadyTick[j]) * _rng.Range(0.5f, 1f);
+                        if (v > score) { score = v; best = j; }
+                    }
+                    if (best < 0) break;
+                    _gusts.Add(best);
+                    GustAt(best);
                 }
-                if (best < 0) return;
-                float x = Sim.X[best], y = Sim.Y[best];
-                Sim.EmitAlongPath(best, x, y, TapRadius, TapSpeed, RippleKind.Wind, AverageValue * P.LiveMult, 1f);
-                Events.Push(GameEventKind.WindGust, x, y);
             }
         }
 
@@ -247,7 +284,7 @@ namespace Maengnori.Core
             Run.pulse -= Content.Instruments[i].PulseCost;
             switch ((InstrumentId)i)
             {
-                case InstrumentId.WindBell: Gust(Math.Max(4, Layout.StrokeCount * 3)); break;
+                case InstrumentId.WindBell: GustEveryPath(); break;
                 case InstrumentId.CloudGong: StartRain(8, true); break;
                 case InstrumentId.WoodenFish:
                     _koiLeft = 14;

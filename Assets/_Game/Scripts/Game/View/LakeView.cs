@@ -348,7 +348,7 @@ namespace Maengnori
                 d.Pos = new Vector2(_px[i], _py[i]);
                 d.Tone = sim.ToneOf[i];
                 d.Seed = Frac(i * 0.61803399f + 0.137f);
-                d.Age = Mathf.Min(1000, (tick - sim.LastResTick[i] + alpha) * LakeSim.Dt);
+                d.Age = Mathf.Min(1000, (tick - Mathf.Max(sim.LastResTick[i], sim.LastLightTick[i]) + alpha) * LakeSim.Dt);
                 d.Ready = Mathf.Min(1000, (tick - sim.ReadyTick[i] + alpha) * LakeSim.Dt);
                 d.Born = born;
                 d.Streak = sim.StreakOf[i];

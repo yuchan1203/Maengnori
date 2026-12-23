@@ -162,18 +162,38 @@ namespace Maengnori.Core
             RebuildLayout();
         }
 
-        /// <summary>물결은 저장하지 않는다. 불러온 호수를 길마다 한 번씩 깨워 다시 돌게 한다.</summary>
+        /// <summary>물결은 저장하지 않는다. 불러온 호수를 길마다 깨워 떠나던 때처럼 다시 돌게 한다.</summary>
         void Rouse()
         {
             if (Sim.Count == 0) return;
+            float reach = 0, rest = LakeSim.MinRecharge;
+            for (int t = 0; t < LakeParams.Tones; t++)
+            {
+                if (Run.lotus[t] == 0) continue;
+                reach = Math.Max(reach, P.Radius[t]);
+                rest = Math.Max(rest, P.Recharge[t]);
+            }
+            // 고리에는 연꽃이 쉬고 깨어나는 간격만큼 떨어뜨려 여러 줄을 띄운다
+            float apart = Math.Max(P.WaveSpeed * rest * 1.2f, TapRadius * 2 + reach);
             for (int s = 0; s < Layout.StrokeCount; s++)
             {
-                int first = -1;
-                for (int j = 0; j < Sim.Count; j++)
-                    if (Sim.StrokeOf[j] == s && (first < 0 || Sim.AlongOf[j] < Sim.AlongOf[first])) first = j;
-                if (first >= 0) Sim.EmitAlongPath(first, Sim.X[first], Sim.Y[first], TapRadius, TapSpeed, RippleKind.Wind, 0, 1f);
+                float length = Sim.StrokeLength[s];
+                int waves = Sim.StrokeClosed[s] ? Math.Max(1, (int)(length / apart)) : 1;
+                for (int w = 0; w < waves; w++)
+                {
+                    int at = -1;
+                    float near = float.MaxValue;
+                    for (int j = 0; j < Sim.Count; j++)
+                    {
+                        if (Sim.StrokeOf[j] != s) continue;
+                        float d = Math.Abs(Sim.AlongDelta(s, length * w / waves, Sim.AlongOf[j]));
+                        if (d < near) { near = d; at = j; }
+                    }
+                    if (at >= 0) Sim.EmitAlongPath(at, Sim.X[at], Sim.Y[at], TapRadius, TapSpeed, RippleKind.Wind, 0, 1f);
+                }
             }
-            for (int k = 0; k < (Layout.StrokeCount > 0 ? 1 : 3); k++)
+            // 길이 없는 호수는 아무 데나 몇 번 두드려 깨운다
+            for (int k = 0; k < 3 && Layout.StrokeCount == 0; k++)
             {
                 int j = _rng.Range(Sim.Count);
                 Sim.EmitAt(Sim.X[j], Sim.Y[j], TapRadius, TapSpeed, RippleKind.Wind);
@@ -928,7 +948,7 @@ namespace Maengnori.Core
             if (_windTimer <= 0 && Sim.Count > 0)
             {
                 _windTimer = 1.4f;
-                Gust(1);
+                Gust();
             }
             Sim.Step();
             Sim.Earned = 0;
