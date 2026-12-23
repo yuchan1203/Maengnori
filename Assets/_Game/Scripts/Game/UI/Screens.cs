@@ -213,6 +213,7 @@ namespace Maengnori.UI
         void Refresh()
         {
             _glow.Set(Num.Format(G.Perm.afterglow));
+            _map.Chosen = _pick;
             if (_pick < 0) return;
             var d = Content.Stars[_pick];
             int l = G.Perm.stars[_pick];

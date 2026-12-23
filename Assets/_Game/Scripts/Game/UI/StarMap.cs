@@ -17,6 +17,8 @@ namespace Maengnori.UI
 
         GameHost _host;
         public int Hover = -1;
+        /// <summary>오른쪽 칸이 설명하고 있는 별.</summary>
+        public int Chosen = -1;
         public Action<int> Hovered, Clicked;
         float _t;
         readonly float[] _flash = new float[35];
@@ -222,6 +224,18 @@ namespace Maengnori.UI
                     p.BeginPath();
                     p.Arc(P(k), r, 0, 360);
                     p.Fill();
+                }
+                if (i == Chosen)
+                {
+                    // 이름을 가리지 않게 네 귀퉁이만 두른다
+                    p.lineWidth = 1.4f;
+                    p.strokeColor = Ink.A(Palette.Paper, 0.75f);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        p.BeginPath();
+                        p.Arc(c, i < 7 ? _r * 0.036f : size * 1.42f, 45 + k * 90 - 17, 45 + k * 90 + 17);
+                        p.Stroke();
+                    }
                 }
                 if (_flash[i] > 0)
                 {
