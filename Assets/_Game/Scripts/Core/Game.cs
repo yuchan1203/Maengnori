@@ -49,6 +49,7 @@ namespace Maengnori.Core
             if (Perm.stoneHp < 0 && Perm.act < Content.SeasonActs) Perm.stoneHp = StoneMaxHp;
             // 막을 마친 연출 도중에 꺼졌다면 그 자리부터 다시 잇는다
             ActClearPending = Perm.act < Content.SeasonActs && Perm.stones >= Content.StonesPerAct;
+            _selfRinging = Stats.longestHandsOff >= 30;
             bool fresh = Run.echoTotal <= 0 && Run.seconds <= 0;
             StartNight(fresh);
             if (!fresh) Rouse();
@@ -883,7 +884,8 @@ namespace Maengnori.Core
             _handsOff += dt;
             if (Sim.Tick - Sim.LastAnyResTick > LakeSim.TickRate * 2) _handsOff = 0;
             if (_handsOff > Stats.longestHandsOff) Stats.longestHandsOff = _handsOff;
-            if (!_selfRinging && _handsOff > 30 && Stats.longestHandsOff >= 30)
+            // 처음 해냈을 때 한 번만 알린다
+            if (!_selfRinging && _handsOff > 30)
             {
                 _selfRinging = true;
                 Events.Push(GameEventKind.SelfRinging);
