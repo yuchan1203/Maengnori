@@ -55,6 +55,25 @@ namespace Maengnori.UI
             });
         }
 
+        /// <summary>별의 상태를 읽는 법 한 줄. 지도와 같은 그림을 쓴다.</summary>
+        public static VisualElement Key(int state, string text)
+        {
+            var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+            dot.AddToClassList("sky__dot");
+            dot.generateVisualContent += ctx =>
+            {
+                var c = dot.contentRect.size * 0.5f;
+                if (state == 0) Glow(ctx, c, 13, QuarterColor[0], 0.42f, 14);
+                if (state == 1) Glow(ctx, c, 17, Deep(Palette.Gold), 0.75f, 20);
+                var p = ctx.painter2D;
+                p.fillColor = state == 0 ? Color.Lerp(QuarterColor[0], Color.white, 0.45f) : Ink.A(Palette.Paper, state == 3 ? 0.22f : 0.62f);
+                p.BeginPath();
+                p.Arc(c, state == 0 ? 4 : 3, 0, 360);
+                p.Fill();
+            };
+            return Ui.Box("sky__keyrow", dot, Ui.Text(text));
+        }
+
         void SetHover(int i)
         {
             if (i == Hover) return;

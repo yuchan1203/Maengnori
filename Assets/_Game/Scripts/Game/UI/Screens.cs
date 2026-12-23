@@ -177,7 +177,7 @@ namespace Maengnori.UI
     public sealed class SkyScreen : SheetScreen
     {
         readonly StarMap _map;
-        readonly Label _glow, _name, _hanja, _desc, _now, _next, _cost, _state;
+        readonly Label _glow, _lit, _name, _hanja, _desc, _now, _next, _cost, _state;
         readonly VisualElement _buy;
         int _pick = -1;
         public override bool Covers => true;
@@ -189,13 +189,14 @@ namespace Maengnori.UI
             _map.Clicked = Buy;
             var side = Ui.Box("sky__side",
                 Ui.Box("sheet__head", Ui.Text("천문도", "sheet__title"), Ui.Text("天象列次分野之圖", "sheet__hanja sky__small"), Ui.Text("닫기", "link").Press(() => UI.Close())),
-                Ui.Text("여운", "soft"), _glow = Ui.Text("", "sky__glow"),
-                Ui.Box("sky__card",
+                Ui.Box("sky__sum", Ui.Text("여운", "soft"), _lit = Ui.Text("", "soft")), _glow = Ui.Text("", "sky__glow"),
+                Ui.Box("sky__card", new BrushFrame(Ink.A(Palette.Tones[5], 0.42f)),
                     Ui.Box("row", _name = Ui.Text("", "sky__name"), _hanja = Ui.Text("", "item__hanja")),
                     _desc = Ui.Text("", "sky__desc"), _now = Ui.Text("", "sky__line"), _next = Ui.Text("", "sky__line"),
                     _cost = Ui.Text("", "sky__cost"), _state = Ui.Text("", "sky__line soft")),
                 _buy = Ui.Button("별자리를 켠다", "btn--gold sky__buy", () => Buy(_pick), () => _pick >= 0 && CanBuy(_pick)),
-                Ui.Text("별을 누르면 바로 켜진다. 옅은 별은 이웃한 별을 먼저 켜야 한다.", "still__p"));
+                Ui.Text("별을 누르거나 위의 단추로 켠다.", "still__p"),
+                Ui.Box("sky__key", StarMap.Key(0, "켠 별"), StarMap.Key(1, "지금 켤 수 있는 별"), StarMap.Key(2, "여운이 모자란 별"), StarMap.Key(3, "이웃한 별이나 계절을 기다리는 별")));
             // 설명 쪽지를 눌렀다고 천문도가 닫히지 않게 한다
             side.pickingMode = PickingMode.Position;
             Add(side);
@@ -227,6 +228,7 @@ namespace Maengnori.UI
         void Refresh()
         {
             _glow.Set(Num.Format(G.Perm.afterglow));
+            _lit.Set("켠 별자리 " + Content.LitStars(G) + " / " + Content.Stars.Length);
             _map.Chosen = _pick;
             if (_pick < 0) return;
             var d = Content.Stars[_pick];

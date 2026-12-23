@@ -283,6 +283,10 @@ Label { margin: 0; padding: 0; }
 .sky__card { margin-top: 24px; margin-bottom: 8px; padding: 22px 24px; background-color: rgba(19, 28, 46, 0.72); min-height: 250px; }
 .sky__name { font-size: 28px; -unity-font-definition: var(--f-serif); }
 .sky__cost { font-size: 20px; margin-top: 12px; }
+.sky__sum { flex-direction: row; justify-content: space-between; }
+.sky__key { position: absolute; left: 0; right: 0; bottom: 0; }
+.sky__keyrow { flex-direction: row; align-items: center; height: 30px; font-size: 14px; color: var(--paper-soft); }
+.sky__dot { width: 34px; height: 30px; margin-right: 8px; }
 
 /* 업적 */
 .feats { width: 1240px; height: 860px; }
