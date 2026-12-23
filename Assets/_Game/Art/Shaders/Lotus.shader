@@ -16,7 +16,6 @@ Shader "Maengnori/Lotus"
 
             StructuredBuffer<LotusData> _Lotus;
             float _LotusSize;
-            float _Crowd;                    // 밭이 찬 정도. 찰수록 가만한 꽃은 여려지고 울린 꽃만 빛난다
 
             struct Attributes
             {
@@ -32,7 +31,7 @@ Shader "Maengnori/Lotus"
                 float3 n : TEXCOORD1;
                 float4 uv : TEXCOORD2;       // u, v, 층, 종류
                 nointerpolation float4 tint : TEXCOORD3; // 음의 색, 번쩍임
-                nointerpolation float4 state : TEXCOORD4; // 벌어짐, 침묵, 난수, 물러남
+                nointerpolation float4 state : TEXCOORD4; // 벌어짐, 침묵, 구름 그늘, 물러남
             };
 
             Varyings Vert(Attributes a, uint id : SV_InstanceID)
@@ -114,7 +113,7 @@ Shader "Maengnori/Lotus"
                 o.n = n;
                 o.uv = float4(a.pos.xy, layer, a.extra.z);
                 o.tint = float4(_ToneColor[tone].rgb, flash * d.loud);
-                o.state = float4(saturate(open), d.mute, d.seed, yield);
+                o.state = float4(saturate(open), d.mute, CloudShade(d.pos), yield);
                 return o;
             }
 
@@ -132,7 +131,7 @@ Shader "Maengnori/Lotus"
                 float calm = crowd * (1 - saturate(flash * 1.6));
                 tone = lerp(tone, dot(tone, float3(.30, .50, .20)).xxx * float3(.80, .92, 1.10), calm * .42);
                 float awake = smoothstep(.2, .8, open);
-                float glow = lerp(.05, lerp(lerp(.92, .20, crowd), .48, _Dawn), awake) * (1 - mute) + flash * lerp(1.7, 2.0, crowd);
+                float glow = lerp(.05, lerp(lerp(.92, .20, crowd), .48, _Dawn), awake) * (1 - mute) * i.state.z + flash * lerp(1.7, 2.0, crowd);
 
                 if (i.uv.w > .5)
                 {
@@ -161,7 +160,7 @@ Shader "Maengnori/Lotus"
                 float back = pow(saturate(dot(-V, n) * .5 + .5), 2) * .35;
                 float3 lantern = lerp(tone, float3(1, .86, .62), .22) * (inner + back) * glow;
                 float rim = pow(1 - saturate(dot(n, V)), 3) * .22;
-                float3 c = lit * lerp(.8, .42, calm) + lantern + pale * rim * (.25 + glow * .5) + tone * flash * .8;
+                float3 c = lit * lerp(.8, .42, calm) * i.state.z + lantern + pale * rim * (.25 + glow * .5) + tone * flash * .8;
                 c *= yield;
                 return half4(ApplyMist(Aerial(c, i.ws), i.ws), 1);
             }

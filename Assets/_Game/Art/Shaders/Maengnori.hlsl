@@ -17,6 +17,7 @@ float _Dawn;               // 0 밤, 1 해돋이
 float _Fever;              // 맥놀이의 세기
 float4 _Focus[4];          // 또렷이 보일 자리. xy 자리, z 반지름, w 세기
 float _FieldDim;           // 붓을 든 동안 밭 전체가 물러난 정도
+float _Crowd;              // 밭이 찬 정도. 찰수록 가만한 꽃은 여려지고 울린 꽃만 빛난다
 
 TEXTURE2D(_SurfaceTex); SAMPLER(sampler_SurfaceTex); // rgb 물결 빛, a 높이
 TEXTURE2D(_GlowTex);    SAMPLER(sampler_GlowTex);    // 연꽃이 물에 드리운 빛
@@ -183,6 +184,14 @@ float Yield(float2 xz)
 }
 
 // ─── 빛과 안개 ───────────────────────────────────────────────────
+
+// 구름 그늘이 꽃밭을 천천히 지나간다. 가만한 꽃과 잎이 덩어리로 밝고 어두워져 넓은 밭이 납작해 보이지 않는다
+float CloudShade(float2 xz)
+{
+    float2 p = xz * .15 + float2(SCREEN_TIME * .035, SCREEN_TIME * .016);
+    float k = ValueNoise(p) * .68 + ValueNoise(p * 2.3 + 7.1) * .32;
+    return lerp(1, lerp(.42, 1.22, smoothstep(.30, .68, k)), _Crowd * (1 - _Dawn));
+}
 
 float3 NightLight(float3 albedo, float3 n, float3 ws, float wrap)
 {
