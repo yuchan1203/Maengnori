@@ -109,7 +109,7 @@ namespace Maengnori.UI
             t.Title("침묵석").Body(G.Act.StoneHint);
             if (!G.StoneActive) return;
             t.Row("남은 힘", Num.Format(G.Perm.stoneHp) + " / " + Num.Format(G.StoneMaxHp));
-            if (G.StonePowerRate > 0) t.Row("이대로면", Num.Time(G.Perm.stoneHp / G.StonePowerRate));
+            if (G.StonePowerRate > 0) t.Row("이대로면", Num.Wait(G.Perm.stoneHp / G.StonePowerRate));
             t.Row("깨면", "모든 울림이 영구히 " + Num.Mult(G.Act.StoneMult));
             t.Row("지금까지 푼 소리", Num.Mult(G.StoneMult));
         }
@@ -264,7 +264,7 @@ namespace Maengnori.UI
                 _bell.EnableInClassList("bellbtn--can", can);
                 _bellFill.style.width = Length.Percent((float)Math.Min(100, 100 * g.Run.echo / g.BellCost));
                 _bellTitle.Set(Ui.Ordinal(g.Perm.bell + 1) + " 종을 친다");
-                _bellCost.Set(can ? "Enter" : Num.Format(g.BellCost) + " 울림" + (g.Run.rate > 0 ? " · " + Num.Time((g.BellCost - g.Run.echo) / g.Run.rate) : ""));
+                _bellCost.Set(can ? "Enter" : Num.Format(g.BellCost) + " 울림" + (g.Run.rate > 0 ? " · " + Num.Wait((g.BellCost - g.Run.echo) / g.Run.rate) : ""));
             }
             else
             {

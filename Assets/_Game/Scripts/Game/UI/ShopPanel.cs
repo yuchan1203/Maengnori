@@ -113,7 +113,7 @@ namespace Maengnori.UI
             it.Cost.Set(maxed ? "다 익힘" : locked ? "" : Num.Format(cost));
             it.Fill.style.width = Length.Percent(maxed || locked || can ? 0 : (float)Math.Min(100, 100 * have / Math.Max(1, cost)));
             string wait = "";
-            if (!can && !locked && !maxed && G.Run.rate > 0) wait = Num.Time((cost - have) / G.Run.rate);
+            if (!can && !locked && !maxed && G.Run.rate > 0) wait = Num.Wait((cost - have) / G.Run.rate);
             it.Times.Set(wait);
         }
 

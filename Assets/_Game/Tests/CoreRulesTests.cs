@@ -451,6 +451,9 @@ namespace Maengnori.Tests
             Assert.AreEqual("1시간 30분", Num.Time(5400));
             Assert.AreEqual("2시간", Num.Time(7230));
             Assert.AreEqual("1분 5초", Num.Time(65));
+            Assert.AreEqual("9시간", Num.Wait(32400));
+            Assert.AreEqual("아주 오래", Num.Wait(36001));
+            Assert.AreEqual("120시간", Num.Time(432000), "지새운 시간은 길어도 그대로 센다");
         }
 
         [Test]
