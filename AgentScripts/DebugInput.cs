@@ -69,7 +69,8 @@ public static class DebugInput
     }
 
     // ─── 누른 채 끌기 ─────────────────────────────────────────────
-    // CLI의 simulate_pointer move는 버튼을 뗀 상태로 보내므로, 끌기는 상태 이벤트를 직접 넣는다
+    // CLI의 simulate_pointer move는 버튼을 뗀 상태로 보내므로, 끌기는 상태 이벤트를 직접 넣는다.
+    // 플레이를 시작한 뒤 simulate_pointer를 한 번은 보내야 게임 뷰가 이 입력을 받는다
 
     static Vector2[] _path;
     static int _at;
