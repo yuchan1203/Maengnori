@@ -271,7 +271,7 @@ namespace Maengnori.UI
             }
             var s = G.Stats;
             _sum.Set(got + " / " + _cells.Count + "  ·  모든 울림 +" + got * 5 + "%");
-            _stats.Set("흐른 시간 " + Num.Time(s.playSeconds) + "   울린 연꽃 " + Num.Format(s.resonances) + "번   가장 긴 연쇄 " + Num.Format(s.bestChain) + "송이   보낸 밤 " + G.Perm.nights);
+            _stats.Set("흐른 시간 " + Num.Time(s.playSeconds) + "   울린 연꽃 " + Num.Format(s.resonances) + " 번   가장 긴 연쇄 " + Num.Format(s.bestChain) + "송이   보낸 밤 " + G.Perm.nights);
         }
     }
 
@@ -407,6 +407,8 @@ namespace Maengnori.UI
                 Ui.Text("한 번에 한 사람씩, 서른세 번.\n마지막은 종지기의 이름이었다.", "credits__line"),
                 Ui.Text("글꼴 고운바탕 · 동해독도 · IBM Plex Sans KR · Noto Serif KR (SIL OFL 1.1)\n만든 엔진 Unity", "credits__small"),
                 Ui.Box("sheet__foot", _again, Ui.Box("grow"),
+                    Ui.Button("설정", "minibtn", () => UI.Open(UI.Settings)),
+                    Ui.Button("끝내기", "minibtn", ui.Quit),
                     Ui.Button("해돋이를 본다", "btn--gold minibtn", () => UI.Close())));
             _card.pickingMode = PickingMode.Position;
             Add(_card);
@@ -433,7 +435,7 @@ namespace Maengnori.UI
             var s = G.Stats;
             Row("밤을 지새운 시간", Num.Time(s.playSeconds));
             Row("보낸 밤", G.Perm.nights + "");
-            Row("울린 연꽃", Num.Format(s.resonances) + "번");
+            Row("울린 연꽃", Num.Format(s.resonances) + " 번");
             Row("가장 긴 연쇄", Num.Format(s.bestChain) + "송이");
             Row("가장 길게 이은 상생", s.bestStreak + "단");
             Row("남긴 여운꽃", G.Perm.ghosts.Count + "송이");
