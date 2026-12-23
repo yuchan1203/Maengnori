@@ -54,7 +54,7 @@ namespace Maengnori.UI
                 float left = 1 - v.Age / v.Life;
                 // 곧 떠날 때는 깜박인다
                 float a = Mathf.Clamp01(v.Age * 2) * (left < 0.3f ? 0.65f + 0.35f * Mathf.Sin(_t * 11) : 1);
-                Put(dt, Visitors[(int)v.Kind], new Vector3(v.X, 1.55f, v.Y), left, a, Palette.Gold, 2, cam, right);
+                Put(dt, Visitors[(int)v.Kind], new Vector3(v.X, 1.55f, v.Y), left, a, Palette.Mark, 2, cam, right);
             }
             for (int i = _n; i < Max; i++) _who[i] = null;
             if (_n > 0 || _drawn > 0) MarkDirtyRepaint();
@@ -94,11 +94,12 @@ namespace Maengnori.UI
                 if (m.Call > 0)
                 {
                     var pen = new Pen(ctx, m.At, 1, m.Alpha * (1 - m.Call));
-                    pen.Oval(m.C, 2, 0, 0, 14 + 46 * m.Call, (14 + 46 * m.Call) * Pen.Flat);
+                    pen.Oval(Palette.Seal, 2.4f, 0, 0, 14 + 46 * m.Call, (14 + 46 * m.Call) * Pen.Flat);
                     p.lineWidth = 1.4f;
                 }
-                p.fillColor = Ink.A(Palette.Shade, 0.90f * m.Alpha);
-                p.strokeColor = Ink.A(Palette.Paper, 0.80f * m.Alpha);
+                p.lineWidth = 2;
+                p.fillColor = Ink.A(Palette.Ground, 0.94f * m.Alpha);
+                p.strokeColor = Ink.A(Palette.Seal, m.Alpha);
                 p.BeginPath();
                 p.Arc(c, (R + 3.5f) * m.Size, 0, 360);
                 p.Fill();

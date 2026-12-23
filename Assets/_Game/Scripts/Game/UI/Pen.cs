@@ -413,15 +413,14 @@ namespace Maengnori.UI
         {
             var q = At(x, y, s * (1 - 0.06f * press), 1, -34);
             float lift = 5 * (1 - press);
-            var skin = new Color(0.97f, 0.91f, 0.80f);
-            var line = new Color(0.10f, 0.09f, 0.12f, 0.95f);
+            Color skin = Palette.Mark, line = Palette.Ground;
             var arm = q.At(0, lift);
-            arm.Disc(new Color(0.07f, 0.08f, 0.13f), 7, 45.6f, 15.4f, 3.8f);
+            arm.Disc(line, 7, 45.6f, 15.4f, 3.8f);
             arm.HandShape(skin, line);
-            // 저고리 소매. 품이 넉넉하고 아래 배래가 둥글게 처지며, 끝에는 남빛 끝동을 두른다
-            arm.Blob(new Color(0.60f, 0.60f, 0.63f), SleeveUnder);
-            arm.Blob(new Color(0.80f, 0.79f, 0.76f), SleeveOver);
-            arm.Area(new Color(0.23f, 0.35f, 0.62f), SleeveBand);
+            // 저고리 소매. 품이 넉넉하고 아래 배래가 둥글게 처지며, 끝에는 먹빛 끝동을 두른다
+            arm.Blob(Palette.MarkFaint, SleeveUnder);
+            arm.Blob(Palette.MarkDim, SleeveOver);
+            arm.Area(line, SleeveBand);
             arm.Curve(Ink.A(Palette.Paper, 0.55f), 0.9f, -8.4f, 45.6f, 0, 48.6f, 8, 49.3f, 16, 48.0f, 22.4f, 45.2f);
         }
 

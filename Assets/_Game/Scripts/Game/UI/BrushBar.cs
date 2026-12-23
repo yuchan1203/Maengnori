@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -5,19 +6,19 @@ using Maengnori.Core;
 
 namespace Maengnori.UI
 {
-    /// <summary>붓을 든 동안 아래에 뜨는 도안 모음. 도안은 그 모양 그대로가 이름이다.</summary>
+    /// <summary>붓을 든 동안 아래에 뜨는 표. 도안은 그 모양 그대로가 이름이고, 고른 칸은 흑백이 뒤집힌다.</summary>
     public sealed class BrushBar : VisualElement
     {
         const int Slots = 3;
+        const float Cell = 74, High = 80, KeyHigh = 26;
 
         readonly GameUi _ui;
         readonly GameHost _host;
-        readonly VisualElement[] _pats = new VisualElement[Content.PatternList.Length];
-        readonly PatternIcon[] _icons = new PatternIcon[Content.PatternList.Length];
-        readonly VisualElement[] _saves = new VisualElement[Slots];
-        readonly PatternIcon[] _saveIcons = new PatternIcon[Slots];
+        readonly VisualElement[] _pats = new VisualElement[Content.PatternList.Length], _saves = new VisualElement[Slots];
+        readonly PatternIcon[] _icons = new PatternIcon[Content.PatternList.Length], _saveIcons = new PatternIcon[Slots];
+        readonly Jeonggan _paths, _kept;
         readonly VisualElement _undo, _keep, _hint;
-        readonly Worth _short, _loop;
+        readonly Label _say;
         Game G => _host.Game;
 
         public BrushBar(GameUi ui)
@@ -26,12 +27,11 @@ namespace Maengnori.UI
             _host = ui.Host;
             pickingMode = PickingMode.Ignore;
             AddToClassList("brushbar");
-            var row = Ui.Box("brushbar__row");
+            _paths = new Jeonggan(81, Jeonggan.Even(_pats.Length, Cell), new[] { High }, false);
             for (int i = 0; i < _pats.Length; i++)
             {
                 var id = Content.PatternList[i].id;
-                _icons[i] = new PatternIcon();
-                _pats[i] = Ui.Box("pat", _icons[i]);
+                _pats[i] = _paths.Put(Ui.Box("path", _icons[i] = new PatternIcon()));
                 _pats[i].Press(() =>
                 {
                     UiSound.Play?.Invoke("brush");
@@ -39,46 +39,36 @@ namespace Maengnori.UI
                     G.ChoosePattern(id);
                     Refresh();
                 });
-                row.Add(_pats[i]);
             }
-            row.Add(Ui.Box("brushbar__gap"));
+            _kept = new Jeonggan(82, Jeonggan.Even(Slots, Cell), new[] { High }, false);
             for (int i = 0; i < Slots; i++)
             {
                 int k = i;
-                _saveIcons[i] = new PatternIcon();
-                _saves[i] = Ui.Box("pat", _saveIcons[i]);
+                _saves[i] = _kept.Put(Ui.Box("path", _saveIcons[i] = new PatternIcon()));
                 _saves[i].Press(() => { if (Has(k)) LoadSlot(k); else Keep(); }, () => Has(k) || CanKeep);
                 _ui.Tip.Attach(_saves[i], Side.Above, t => { if (Has(k)) t.Name("간직한 길"); else KeepTip(t); });
-                row.Add(_saves[i]);
             }
-            row.Add(Ui.Box("brushbar__gap"));
-            _undo = Ui.Icon(Sign.Undo, "brushbar__b", () => { UiSound.Click(); _ui.Input.Brush.Undo(); }, () => _ui.Input.Brush.CanUndo, 26);
-            _undo.Add(Ui.Text("Z", "tool__key"));
-            _keep = Ui.Icon(Sign.Keep, "brushbar__b", Keep, () => CanKeep, 26);
+            var tools = new Jeonggan(83, Jeonggan.Even(3, 84), new[] { KeyHigh, High - KeyHigh });
+            _undo = Tool(tools, "Z", "되돌리기", () => { UiSound.Click(); _ui.Input.Brush.Undo(); }, () => _ui.Input.Brush.CanUndo);
+            _keep = Tool(tools, "", "간직하기", Keep, () => CanKeep);
             _ui.Tip.Attach(_keep, Side.Above, KeepTip);
-            var done = Ui.Icon(Sign.Close, "brushbar__b", () => _ui.Input.ToggleBrush(), null, 24);
-            done.Add(Ui.Text("B", "tool__key"));
-            row.Add(_undo);
-            row.Add(_keep);
-            row.Add(done);
+            Tool(tools, "B", "마치기", () => _ui.Input.ToggleBrush(), null);
+
             // 그은 길이 울리지 않을 때 무엇이 모자란지 알려 준다
-            _hint = Ui.Box("brushbar__hint", _short = new Worth(Sign.Flower, "brushbar__need", 28).Of(Palette.Gold), _loop = new Worth(Sign.Loop, "brushbar__need", 28));
-            var also = new SignIcon(Sign.Next, 16).Of(Ink.A(Palette.Paper, 0.6f));
-            _loop.Icon.Barred = true;
-            _loop.Add(also);
-            // 더 큰 고리를 긋거나 빠른 숨결을 익히면 된다
-            _loop.Add(new SignIcon(Sign.Loop, 40).Of(Palette.Gold));
-            _loop.Add(new SignIcon(Sign.Breath, 28).Of(Palette.Gold));
-            var box = Ui.Box("brushbar__in", _hint, row);
+            _hint = Ui.Box("brushbar__hint", _say = Ui.Text("", "brushbar__say")).Rubbed(Rub.Small, 84);
+            var box = Ui.Box("brushbar__in", new Takbon(_host.Art.rubbing, 12, 6), _hint, Ui.Box("brushbar__row", _paths, _kept, tools));
             box.pickingMode = PickingMode.Position;
             Add(box);
             this.Show(false);
         }
 
+        static VisualElement Tool(Jeonggan table, string key, string word, Action act, Func<bool> can) =>
+            table.Put(Ui.Box("key-cell", Ui.Text(key, "key-cell__k")), Ui.Box("tool", Ui.Text(word, "tool__word"))).Press(act, can);
+
         bool Has(int k) => k < G.Perm.saved.Count && G.Perm.saved[k].strokes.Count > 0;
         bool CanKeep => G.Pattern == PatternId.Free && G.Perm.strokes.Count > 0;
 
-        static void KeepTip(Tip t) => t.Name("길 간직하기");
+        static void KeepTip(Tip t) => t.Name("간직하기").Note("그은 길을 두었다가 다시 쓴다");
 
         void LoadSlot(int k)
         {
@@ -103,31 +93,33 @@ namespace Maengnori.UI
         public void Refresh()
         {
             var ctx = G.PatternContext();
+            int paths = 0, kept = 0;
             for (int i = 0; i < _pats.Length; i++)
             {
                 bool on = G.PatternUnlocked(i);
                 _pats[i].Show(on);
                 if (!on) continue;
+                paths++;
                 bool chosen = G.Pattern == Content.PatternList[i].id;
-                _pats[i].EnableInClassList("pat--on", chosen);
+                _pats[i][0].EnableInClassList("cell--on", chosen);
                 _icons[i].Set(Patterns.Build(Content.PatternList[i].id, ctx), chosen);
             }
             for (int i = 0; i < Slots; i++)
             {
-                bool has = Has(i);
-                _saves[i].Show(has || i == G.Perm.saved.Count);
-                _saves[i].EnableInClassList("item--locked", !has && !CanKeep);
+                bool has = Has(i), on = has || i == G.Perm.saved.Count;
+                _saves[i].Show(on);
+                if (on) kept++;
+                _saves[i].EnableInClassList("col--off", !has && !CanKeep);
                 _saveIcons[i].Vacant = !has;
                 _saveIcons[i].Set(has ? G.Perm.saved[i].strokes : null, false);
             }
+            _paths.Fit(paths);
+            _kept.Fit(kept);
             int need = G.LotusShort;
-            bool loop = need <= 0 && G.LoopTooShort;
-            _short.Show(need > 0);
-            _short.Set("+" + need);
-            _loop.Show(loop);
-            _hint.Show(need > 0 || loop);
-            _undo.EnableInClassList("btn--off", !_ui.Input.Brush.CanUndo);
-            _keep.EnableInClassList("btn--off", !CanKeep);
+            _say.Set(need > 0 ? Words.Short(need) : G.LoopTooShort ? Words.SmallLoop : "");
+            _hint.Show(_say.text != "");
+            _undo.EnableInClassList("col--off", !_ui.Input.Brush.CanUndo);
+            _keep.EnableInClassList("col--off", !CanKeep);
         }
 
         float _t;

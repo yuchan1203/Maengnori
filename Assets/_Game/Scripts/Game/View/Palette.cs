@@ -15,6 +15,14 @@ namespace Maengnori
         public static readonly Color DayInk = Hex(0x5A3426);   // 해돋이의 한지에 긋는 먹
         public static readonly Color Vermilion = Hex(0xFF5A3C); // 주홍
 
+        // 탁본. 놀이 화면의 글과 표는 이 여섯으로만 적는다
+        public static readonly Color Mark = Hex(0xECEAE4);      // 먹이 닿지 않아 남은 흰 자국
+        public static readonly Color MarkDim = Hex(0xB2B0AA);   // 곁들이는 글
+        public static readonly Color MarkFaint = Hex(0x74736F); // 아직 할 수 없는 것
+        public static readonly Color Ground = Hex(0x101114);    // 두드려 올린 먹
+        public static readonly Color Torn = Hex(0xBFBBB0);      // 찢은 종이의 가장자리
+        public static readonly Color Seal = Hex(0xE2452F);      // 인주. 지금 누를 수 있다
+
         // 그늘과 빈자리
         public static readonly Color Shade = new Color(0.012f, 0.016f, 0.030f);    // 글 밑에 번지는 먹
         public static readonly Color DayPaper = new Color(1.0f, 0.90f, 0.76f);     // 해돋이의 글 밑에 번지는 종이

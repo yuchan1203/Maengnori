@@ -5,31 +5,31 @@ using UnityEngine.UIElements;
 
 namespace Maengnori.UI
 {
-    /// <summary>왼쪽 아래에 쌓이는 알림. 그림 한두 개와 수로 적는다. 세 개까지만 보이고 나머지는 기다린다.</summary>
+    /// <summary>왼쪽 아래에 쌓이는 알림. 한 줄 글로 적는다. 세 줄까지만 보이고 나머지는 기다린다.</summary>
     public sealed class ToastList : VisualElement
     {
-        struct Item { public Color Color; public VisualElement[] Bits; }
-
-        readonly Queue<Item> _wait = new Queue<Item>();
+        readonly Queue<VisualElement> _wait = new Queue<VisualElement>();
         readonly List<(VisualElement e, float until)> _live = new List<(VisualElement, float)>();
         float _t, _gap;
+        int _seed;
 
         public ToastList()
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("toasts");
+            // 먹은 줄마다 깔지 않고 한 장으로 깐다. 아랫줄의 먹이 윗줄의 글을 덮지 않는다
+            var wash = new InkWash(Ink.A(Palette.Shade, 0.86f));
+            wash.AddToClassList("toasts__wash");
+            Add(wash);
         }
 
-        public void Push(Color color, params VisualElement[] bits)
+        /// <param name="mark">글 앞에 놓는 그림. 어느 음의 일인지 알릴 때 쓴다.</param>
+        public void Push(string text, VisualElement mark = null)
         {
             if (_wait.Count > 12) return;
-            _wait.Enqueue(new Item { Color = color, Bits = bits });
+            mark?.AddToClassList("toast__mark");
+            _wait.Enqueue(Ui.Box("toast", Ui.Box("toast__in", mark, Ui.Text(text, "toast__text")).Rubbed(Rub.Small, 70 + _seed++ % 5)));
         }
-
-        /// <summary>알림에 넣는 그림 하나.</summary>
-        public static VisualElement Pic(VisualElement icon) => Ui.Box("toast__pic", icon);
-        public static VisualElement Pic(Sign sign, Color c, bool barred = false) => Pic(new SignIcon(sign) { Barred = barred }.Of(c));
-        public static VisualElement Num(string v) => Ui.Text(v, "toast__v");
 
         public void ClearAll()
         {
@@ -40,6 +40,7 @@ namespace Maengnori.UI
 
         public void Tick(float dt, bool hold)
         {
+            EnableInClassList("toasts--any", _live.Count > 1 || _live.Count == 1 && _live[0].until - _t > 0.4f);
             _t += dt;
             _gap -= dt;
             for (int i = _live.Count - 1; i >= 0; i--)
@@ -52,16 +53,14 @@ namespace Maengnori.UI
             }
             if (hold || _wait.Count == 0 || _live.Count >= 3 || _gap > 0) return;
             _gap = 0.28f;
-            var it = _wait.Dequeue();
-            var e = Ui.Box("toast", it.Bits);
-            e.style.borderLeftColor = it.Color;
+            var e = _wait.Dequeue();
             Add(e);
             e.schedule.Execute(() => e.AddToClassList("toast--in")).StartingIn(16);
-            _live.Add((e, _t + (_wait.Count > 3 ? 2.8f : 4.4f)));
+            _live.Add((e, _t + (_wait.Count > 3 ? 3.2f : 5.2f)));
         }
     }
 
-    /// <summary>호수 위에서 떠오르는 그림과 수.</summary>
+    /// <summary>호수 위에서 떠오르는 짧은 글.</summary>
     public sealed class FloatLayer : VisualElement
     {
         /// <summary>카메라 뒤의 점은 화면 반대편에 뒤집혀 나오므로 그리지 않는다.</summary>
@@ -70,7 +69,6 @@ namespace Maengnori.UI
         sealed class F
         {
             public VisualElement Box, Wash;
-            public SignIcon Icon;
             public Label L;
             public Vector3 At;
             public string Key;
@@ -86,17 +84,15 @@ namespace Maengnori.UI
             AddToClassList("fill");
             for (int i = 0; i < _all.Length; i++)
             {
-                var f = _all[i] = new F { L = Ui.Text("", "float__text"), Icon = new SignIcon(Sign.Echo, 20), Wash = new InkWash(Ink.A(Palette.Shade, 0.72f)) };
+                var f = _all[i] = new F { L = Ui.Text("", "float__text"), Wash = new InkWash(Ink.A(Palette.Shade, 0.72f)) };
                 f.Wash.AddToClassList("float__wash");
-                Add(f.Box = Ui.Box("float", Ui.Box("float__in", f.Wash, f.Icon, f.L)));
+                Add(f.Box = Ui.Box("float", Ui.Box("float__in", f.Wash, f.L)));
                 f.Box.Show(false);
             }
         }
 
-        public void Pop(Vector3 at, string text, Color c, float size = 19, float life = 1.1f) => Pop(at, null, text, c, size, life);
-
         /// <param name="key">같은 이름의 것이 아직 떠 있으면 새로 띄우지 않고 그것을 바꾼다. 잇달아 나와도 겹쳐 쓰이지 않는다.</param>
-        public void Pop(Vector3 at, Sign? sign, string text, Color c, float size = 19, float life = 1.1f, string key = null, bool barred = false)
+        public void Pop(Vector3 at, string text, float size = 20, float life = 1.1f, string key = null)
         {
             var f = key == null ? null : Array.Find(_all, o => o.Key == key && o.Age < o.Life);
             if (f == null)
@@ -110,17 +106,7 @@ namespace Maengnori.UI
             f.Life = life;
             f.Rise = 46 + size;
             f.L.text = text;
-            f.L.style.color = c;
             f.L.style.fontSize = size;
-            f.L.Show(text != "");
-            f.Icon.Show(sign.HasValue);
-            if (sign.HasValue)
-            {
-                f.Icon.Sign = sign.Value;
-                f.Icon.Tint = c;
-                f.Icon.Barred = barred;
-                f.Icon.style.width = f.Icon.style.height = size * 1.25f;
-            }
             f.Wash.Show(size >= 22);
             f.Box.Show(true);
         }

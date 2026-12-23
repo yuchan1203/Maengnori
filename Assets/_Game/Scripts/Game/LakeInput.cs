@@ -172,7 +172,7 @@ namespace Maengnori
                 if (!can)
                 {
                     UiSound.Deny();
-                    if (G.Koan == KoanId.NonAction) _ui.Floats.Pop(new Vector3(_lake.x, 0.3f, _lake.y), Sign.Hand, "", Palette.Paper, 26, 1, "hand", true);
+                    if (G.Koan == KoanId.NonAction) _ui.Floats.Pop(new Vector3(_lake.x, 0.3f, _lake.y), Words.NoTap, 22, 1.2f, "hand");
                     return;
                 }
                 G.Tap(_lake.x, _lake.y);

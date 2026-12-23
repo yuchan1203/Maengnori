@@ -287,92 +287,6 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>음마다 색과 모양이 다른 연꽃.</summary>
-    public sealed class LotusIcon : VisualElement
-    {
-        readonly int _tone;
-        bool _lit = true;
-
-        public LotusIcon(int tone)
-        {
-            _tone = tone;
-            pickingMode = PickingMode.Ignore;
-            AddToClassList("fill");
-            generateVisualContent += Draw;
-        }
-
-        public bool Lit
-        {
-            get => _lit;
-            set { if (_lit != value) { _lit = value; MarkDirtyRepaint(); } }
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            float s = Mathf.Min(contentRect.width, contentRect.height);
-            if (s < 4) return;
-            var p = ctx.painter2D;
-            var shape = Palette.ToneShapes[_tone];
-            Color c = _lit ? Palette.Tones[_tone] : Ink.A(Palette.Paper, 0.25f);
-            var root = new Vector2(contentRect.width * 0.5f, contentRect.height * 0.80f);
-            float len = s * 0.62f * shape.x, wid = s * 0.155f * shape.y;
-            float[] ang = { -74, 74, -46, 46, -21, 21, 0 };
-            for (int i = 0; i < ang.Length; i++)
-            {
-                float a = ang[i] * Mathf.Deg2Rad * Mathf.Lerp(0.75f, 1.05f, shape.z);
-                float l = len * (Mathf.Abs(ang[i]) > 60 ? 0.80f : Mathf.Abs(ang[i]) > 30 ? 0.94f : 1);
-                var dir = new Vector2(Mathf.Sin(a), -Mathf.Cos(a));
-                var side = new Vector2(-dir.y, dir.x) * wid;
-                var tip = root + dir * l;
-                float bulge = Mathf.Lerp(0.62f, 0.42f, shape.w);
-                p.BeginPath();
-                p.MoveTo(root);
-                p.BezierCurveTo(root + dir * l * 0.25f + side * 1.15f, root + dir * l * bulge + side * 1.25f, tip);
-                p.BezierCurveTo(root + dir * l * bulge - side * 1.25f, root + dir * l * 0.25f - side * 1.15f, root);
-                p.ClosePath();
-                float k = 0.52f + 0.48f * (i / (float)(ang.Length - 1));
-                p.fillColor = new Color(c.r * k, c.g * k, c.b * k, c.a);
-                p.Fill();
-                p.strokeColor = Ink.A(Palette.Outline, 0.55f);
-                p.lineWidth = 1f;
-                p.Stroke();
-            }
-        }
-    }
-
-    /// <summary>값이 적힌 쪽에서 스며 나오는 금빛. 지금 살 수 있다는 표시다.</summary>
-    public sealed class Sheen : VisualElement
-    {
-        const int N = 10;
-
-        public Sheen()
-        {
-            pickingMode = PickingMode.Ignore;
-            AddToClassList("sheen");
-            generateVisualContent += Draw;
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            float w = contentRect.width, h = contentRect.height;
-            if (w < 2 || h < 2) return;
-            var m = ctx.Allocate((N + 1) * 2, N * 6);
-            for (int i = 0; i <= N; i++)
-            {
-                float x = i / (float)N;
-                var c = Ink.A(Palette.GoldDeep, 0.05f + 0.55f * x * x);
-                m.SetNextVertex(new Vertex { position = new Vector3(x * w, 0, Vertex.nearZ), tint = c });
-                m.SetNextVertex(new Vertex { position = new Vector3(x * w, h, Vertex.nearZ), tint = c });
-            }
-            for (int i = 0; i < N; i++)
-            {
-                int k = i * 2;
-                m.SetNextIndex((ushort)k); m.SetNextIndex((ushort)(k + 2)); m.SetNextIndex((ushort)(k + 1));
-                m.SetNextIndex((ushort)(k + 2)); m.SetNextIndex((ushort)(k + 3)); m.SetNextIndex((ushort)(k + 1));
-            }
-        }
-    }
-
     /// <summary>옛 책의 겹줄 테두리. 바깥 줄은 붓으로 굵게, 안쪽 줄은 가늘게 긋는다.</summary>
     public sealed class BrushFrame : VisualElement
     {
@@ -464,7 +378,7 @@ namespace Maengnori.UI
             {
                 float y = i / (float)N;
                 // 반쯤 잘린 칸이 화살표와 겹쳐 읽히지 않게 아래 절반은 거의 덮는다
-                var c = Ink.A(Palette.Shade, 0.985f * Mathf.SmoothStep(0, 1, y * 1.7f));
+                var c = Ink.A(Palette.Ground, 0.985f * Mathf.SmoothStep(0, 1, y * 1.7f));
                 m.SetNextVertex(new Vertex { position = new Vector3(0, y * h, Vertex.nearZ), tint = c });
                 m.SetNextVertex(new Vertex { position = new Vector3(w, y * h, Vertex.nearZ), tint = c });
             }
@@ -478,7 +392,7 @@ namespace Maengnori.UI
             p.lineWidth = 2;
             p.lineCap = LineCap.Round;
             p.lineJoin = LineJoin.Round;
-            p.strokeColor = Ink.A(Palette.Paper, 0.7f);
+            p.strokeColor = Palette.Mark;
             p.BeginPath();
             p.MoveTo(new Vector2(w * 0.5f - 7, h - 17));
             p.LineTo(new Vector2(w * 0.5f, h - 11));
@@ -487,65 +401,20 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>돌 네 개의 진행과 지금 돌의 남은 힘.</summary>
-    public sealed class StoneBar : VisualElement
+    /// <summary>맥. 두 소리가 겹쳐 커졌다 작아졌다 하는 맥놀이의 파형 그대로다. 모인 만큼 굵게 긋고, 세 배까지 모을 수 있어 세 마디다.</summary>
+    public sealed class PulseWave : VisualElement
     {
-        float _value;
-        int _broken;
-        public StoneBar()
-        {
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
-        }
-
-        public void Set(int broken, float value)
-        {
-            if (_broken == broken && Mathf.Abs(_value - value) < 0.0008f) return;
-            _broken = broken;
-            _value = value;
-            MarkDirtyRepaint();
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            float w = contentRect.width, h = contentRect.height, gap = 6, cell = (w - gap * 3) / 4;
-            if (w < 8) return;
-            var p = ctx.painter2D;
-            for (int i = 0; i < 4; i++)
-            {
-                float x = i * (cell + gap);
-                float v = i < _broken ? 1 : i == _broken ? _value : 0;
-                Bar(p, x, 0, cell, h, 1, Ink.A(Palette.Empty, 0.55f));
-                if (v > 0.001f) Bar(p, x, 0, cell, h, v, i < _broken ? Ink.A(Palette.Gold, 0.55f) : Palette.Gold);
-            }
-        }
-
-        // 깨진 돌처럼 비스듬한 칸
-        static void Bar(Painter2D p, float x, float y, float w, float h, float v, Color c)
-        {
-            float cut = h * 0.45f;
-            p.fillColor = c;
-            p.BeginPath();
-            p.MoveTo(new Vector2(x + cut, y));
-            p.LineTo(new Vector2(x + cut + (w - cut) * v, y));
-            p.LineTo(new Vector2(x + (w - cut) * v, y + h));
-            p.LineTo(new Vector2(x, y + h));
-            p.ClosePath();
-            p.Fill();
-        }
-    }
-
-    /// <summary>맥 게이지. 세 배까지 모을 수 있어 세 칸이다.</summary>
-    public sealed class PulseBar : VisualElement
-    {
+        const float Pad = 6;
+        static readonly Vector2[] Line = new Vector2[420];
         float _v, _fever, _t, _spend;
-        public PulseBar()
+
+        public PulseWave()
         {
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
         }
 
-        /// <param name="spend">손을 댄 악기가 쓸 맥. 그만큼을 막대 끝에서 붉게 보인다.</param>
+        /// <param name="spend">손을 댄 악기가 쓸 맥. 그만큼이 끝에서 가늘게 깜박인다.</param>
         public void Set(float v, float fever, float t, float spend = 0)
         {
             _v = v;
@@ -557,167 +426,52 @@ namespace Maengnori.UI
 
         void Draw(MeshGenerationContext ctx)
         {
-            float w = contentRect.width, h = contentRect.height;
-            if (w < 8) return;
+            float w = contentRect.width - Pad * 2, h = contentRect.height;
+            if (w < 40) return;
             var p = ctx.painter2D;
-            float mid = h * 0.5f;
-            float full = _fever > 0 ? _fever : _v / 3f;
-            Color hot = _fever > 0 ? Palette.Vermilion : _v >= 1 ? Palette.Gold : Ink.A(Palette.Paper, 0.75f);
-            // 두 소리가 겹쳐 커졌다 작아졌다 하는 맥놀이 파형
-            const int N = 90;
-            float amp = h * 0.42f;
-            void Wave(float a0, float a1, Color c, float wide)
+            bool hot = _fever > 0;
+            float mid = h * 0.5f, amp = h * (hot ? 0.46f : 0.39f), full = hot ? _fever : Mathf.Clamp01(_v / 3f);
+            // 폭이 달라져도 물결의 촘촘함은 같다
+            float turns = Mathf.PI * 2 * w / 36, apart = Mathf.PI * 6;
+            int n = Mathf.Min(Line.Length - 1, Mathf.CeilToInt(w / 2f));
+            float a0 = _t * (hot ? 9 : 2.6f), b0 = _t * (hot ? 7 : 2.0f);
+            for (int i = 0; i <= n; i++)
             {
-                int from = Mathf.FloorToInt(N * a0), to = Mathf.FloorToInt(N * a1);
-                if (to - from < 1) return;
+                float x = i / (float)n, y = (Mathf.Sin(x * (turns + apart * 0.5f) - a0) + Mathf.Sin(x * (turns - apart * 0.5f) - b0)) * 0.5f;
+                Line[i] = new Vector2(Pad + x * w, mid + y * amp * Mathf.Min(1, 0.35f + 6 * Mathf.Min(x, 1 - x)));
+            }
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            void Wave(float from, float to, Color c, float wide)
+            {
+                int a = Mathf.RoundToInt(from * n), b = Mathf.RoundToInt(to * n);
+                if (b - a < 1) return;
                 p.lineWidth = wide;
-                p.lineCap = LineCap.Round;
                 p.strokeColor = c;
                 p.BeginPath();
-                for (int i = from; i <= to; i++)
-                {
-                    float x = i / (float)N, a = x * 58 - _t * (_fever > 0 ? 9 : 3.2f), b = x * 51 - _t * (_fever > 0 ? 7.4f : 2.7f);
-                    float y = (Mathf.Sin(a) + Mathf.Sin(b)) * 0.5f * amp * (0.45f + 0.55f * Mathf.Min(1, Mathf.Sin(x * Mathf.PI) * 1.6f));
-                    var q = new Vector2(x * w, mid + y);
-                    if (i == from) p.MoveTo(q);
-                    else p.LineTo(q);
-                }
+                p.MoveTo(Line[a]);
+                for (int i = a + 1; i <= b; i++) p.LineTo(Line[i]);
                 p.Stroke();
             }
-            Wave(0, 1, Ink.A(Palette.Paper, 0.20f), 1.4f);
-            Wave(0, full, hot, 2.4f);
-            if (_spend > 0 && _fever <= 0)
+            float keep = full;
+            if (_spend > 0 && !hot)
             {
-                // 모자라면 더 채워야 할 만큼을 옅게 보인다
-                bool can = _v >= _spend;
-                Wave(can ? (_v - _spend) / 3 : full, can ? full : _spend / 3, Ink.A(Palette.Vermilion, can ? 0.75f + 0.25f * Mathf.Sin(_t * 6) : 0.55f), 3.2f);
+                // 모자라면 더 채워야 할 만큼까지 보인다
+                keep = _v >= _spend ? (_v - _spend) / 3 : full;
+                float blink = 0.5f + 0.5f * Mathf.Sin(_t * 7);
+                Wave(keep, Mathf.Max(full, _spend / 3), Color.Lerp(Palette.MarkFaint, Palette.Mark, blink), 2);
             }
-            p.lineWidth = 1.2f;
-            for (int i = 1; i <= 2; i++)
+            Wave(0, keep, Palette.Mark, 3.6f);
+            Wave(Mathf.Max(full, _spend > 0 && !hot ? _spend / 3 : 0), 1, Palette.MarkFaint, 1.5f);
+            for (int i = 1; i <= 3; i++)
             {
-                float x = w * i / 3f;
-                p.strokeColor = _v >= i ? Palette.Gold : Ink.A(Palette.Paper, 0.35f);
+                bool on = _v >= i - 0.001f;
+                p.lineWidth = on ? 2.6f : 1.6f;
+                p.strokeColor = on ? Palette.Mark : Palette.MarkFaint;
                 p.BeginPath();
-                p.MoveTo(new Vector2(x, 1));
-                p.LineTo(new Vector2(x, h - 1));
+                p.MoveTo(new Vector2(Pad + w * i / 3f, 2));
+                p.LineTo(new Vector2(Pad + w * i / 3f, h - 2));
                 p.Stroke();
-            }
-        }
-    }
-
-    /// <summary>오행 상생도. 열린 음이 켜지고, 낳는 순서로 화살이 돈다.</summary>
-    public sealed class WuxingDial : VisualElement
-    {
-        readonly bool[] _on = new bool[5];
-        readonly Label[] _names = new Label[5];
-        readonly Label _center;
-        float _t, _heat;
-        int _season, _streak = -1;
-
-        public WuxingDial()
-        {
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
-            for (int i = 0; i < 5; i++)
-            {
-                _names[i] = Ui.Text(Content.Tones[i].Name);
-                _names[i].style.position = Position.Absolute;
-                _names[i].style.width = 30;
-                _names[i].style.height = 24;
-                _names[i].style.unityTextAlign = TextAnchor.MiddleCenter;
-                _names[i].style.fontSize = 14;
-                _names[i].AddToClassList("serif");
-                Add(_names[i]);
-            }
-            _center = Ui.Text("", "serif");
-            _center.style.position = Position.Absolute;
-            _center.style.left = 0;
-            _center.style.right = 0;
-            _center.style.top = 0;
-            _center.style.bottom = 0;
-            _center.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _center.style.fontSize = 34;
-            Add(_center);
-        }
-
-        static Vector2 At(int i, float r, Vector2 c)
-        {
-            float a = (-90 + i * 72) * Mathf.Deg2Rad;
-            return c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
-        }
-
-        public void Set(Game g, float t, float heat, int streak)
-        {
-            if (!(contentRect.width >= 10)) return;
-            _t = t;
-            _heat = heat;
-            _season = g.Perm.act;
-            var c = new Vector2(contentRect.width, contentRect.height) * 0.5f;
-            for (int i = 0; i < 5; i++)
-            {
-                _on[i] = g.ToneUnlocked(i);
-                var at = At(i, 58, c);
-                _names[i].style.left = at.x - 15;
-                _names[i].style.top = at.y - 12;
-                _names[i].style.color = _on[i] ? Palette.Ink : Ink.A(Palette.Paper, 0.25f);
-            }
-            if (streak != _streak)
-            {
-                _streak = streak;
-                _center.Set(streak > 0 ? streak.ToString() : "");
-                _center.style.color = Palette.Gold;
-            }
-            MarkDirtyRepaint();
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            if (!(contentRect.width >= 10)) return;
-            var p = ctx.painter2D;
-            var c = contentRect.size * 0.5f;
-            for (int i = 0; i < 5; i++)
-            {
-                int j = (i + 1) % 5;
-                bool on = _on[i] && _on[j];
-                Vector2 a = At(i, 58, c), b = At(j, 58, c), d = (b - a).normalized;
-                a += d * 19;
-                b -= d * 20;
-                p.lineWidth = on ? 2f : 1f;
-                p.strokeColor = on ? Ink.A(Palette.Tones[j], 0.45f + 0.4f * _heat) : Ink.A(Palette.Paper, 0.12f);
-                p.BeginPath();
-                p.MoveTo(a);
-                p.LineTo(b);
-                p.Stroke();
-                if (!on) continue;
-                var n = new Vector2(-d.y, d.x);
-                p.fillColor = Ink.A(Palette.Tones[j], 0.9f);
-                p.BeginPath();
-                p.MoveTo(b + d * 3);
-                p.LineTo(b - d * 5 + n * 4);
-                p.LineTo(b - d * 5 - n * 4);
-                p.ClosePath();
-                p.Fill();
-                float run = Mathf.Repeat(_t * 0.8f - i * 0.2f, 1);
-                p.fillColor = Ink.A(Palette.Paper, 0.25f + 0.75f * _heat);
-                p.BeginPath();
-                p.Arc(Vector2.Lerp(a, b, run), 2.2f, 0, 360);
-                p.Fill();
-            }
-            for (int i = 0; i < 5; i++)
-            {
-                var at = At(i, 58, c);
-                p.fillColor = _on[i] ? Palette.Tones[i] : Ink.A(Palette.Asleep, 0.8f);
-                p.BeginPath();
-                p.Arc(at, 15, 0, 360);
-                p.Fill();
-                if (i == _season && _on[i])
-                {
-                    p.strokeColor = Palette.Paper;
-                    p.lineWidth = 1.6f;
-                    p.BeginPath();
-                    p.Arc(at, 18.5f, 0, 360);
-                    p.Stroke();
-                }
             }
         }
     }
@@ -755,7 +509,7 @@ namespace Maengnori.UI
             {
                 p.lineCap = LineCap.Round;
                 p.lineWidth = 1.4f;
-                p.strokeColor = Ink.A(Palette.Paper, 0.6f);
+                p.strokeColor = Palette.MarkDim;
                 for (int i = 0; i < 14; i++)
                 {
                     float a = i * 360f / 14;
@@ -773,11 +527,11 @@ namespace Maengnori.UI
                 return;
             }
             p.lineWidth = 1f;
-            p.strokeColor = Ink.A(Palette.Paper, 0.22f);
+            p.strokeColor = On ? Palette.MarkDim : Palette.MarkFaint;
             p.BeginPath();
             p.Arc(c, r, 0, 360);
             p.Stroke();
-            Color ink = On ? Palette.Gold : Palette.Paper;
+            Color ink = On ? Palette.Ground : Palette.Mark;
             if (_strokes == null || _strokes.Count == 0)
             {
                 p.fillColor = Ink.A(ink, 0.8f);
@@ -793,7 +547,7 @@ namespace Maengnori.UI
             }
             p.lineCap = LineCap.Round;
             p.lineJoin = LineJoin.Round;
-            p.lineWidth = _strokes.Count > 9 ? 1.4f : 2.1f;
+            p.lineWidth = _strokes.Count > 9 ? 1.6f : 2.6f;
             p.strokeColor = ink;
             foreach (var k in _strokes)
             {

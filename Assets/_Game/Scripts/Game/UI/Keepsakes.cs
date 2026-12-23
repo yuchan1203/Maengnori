@@ -33,10 +33,11 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>서른세 칸. 종이 울릴 때마다 한 사람의 그림에 불이 켜진다.</summary>
+    /// <summary>서른세 칸. 종이 울릴 때마다 한 사람의 그림이 새겨진다. 아직 부르지 않은 이름은 빈 칸이다.</summary>
     public sealed class KeepsakeGrid : VisualElement
     {
-        const int Cols = 11, Rows = 3;
+        public const int Cols = 11, Rows = 3;
+        public const float Cell = 27;
         int _n = -1;
 
         public KeepsakeGrid()
@@ -60,10 +61,8 @@ namespace Maengnori.UI
             for (int i = 0; i < Cols * Rows; i++)
             {
                 var p = new Pen(ctx, new Vector2((i % Cols + 0.5f) * w - s * 0.5f, (i / Cols + 0.5f) * h - s * 0.5f), s / 30f);
-                if (i < _n) Keepsakes.Draw(p, i, Palette.Gold);
-                else if (i == _n) Keepsakes.Draw(p, i, Ink.A(Palette.Paper, 0.75f));
-                // 아직 부르지 않은 이름은 자리만 있다
-                else p.Dot(Ink.A(Palette.Paper, 0.20f), 15, 15, 2.6f);
+                if (i < _n) Keepsakes.Draw(p, i, Palette.Mark);
+                else if (i == _n) Keepsakes.Draw(p, i, Palette.MarkFaint);
             }
         }
     }

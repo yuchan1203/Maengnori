@@ -108,33 +108,6 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>이름 대신 생김새로 그린 글쇠. 스페이스와 엔터는 이름을 쓰면 길다.</summary>
-    public sealed class KeyShape : VisualElement
-    {
-        readonly bool _enter;
-
-        public KeyShape(bool enter)
-        {
-            _enter = enter;
-            pickingMode = PickingMode.Ignore;
-            Ui.Classes(this, enter ? "keyshape keyshape--enter" : "keyshape");
-            generateVisualContent += Draw;
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            float w = contentRect.width, h = contentRect.height;
-            if (w < 8 || h < 8) return;
-            var p = new Pen(ctx, new Vector2(w * 0.5f, h * 0.5f), 1);
-            if (_enter)
-            {
-                p.Poly(Palette.Gold, 1.8f, 7, -4.5f, 7, 2, -6, 2);
-                p.Tip(Palette.Gold, -8, 2, 3.6f, 180);
-            }
-            else p.Poly(Palette.Gold, 1.8f, -w * 0.28f, -2, -w * 0.28f, 3, w * 0.28f, 3, w * 0.28f, -2);
-        }
-    }
-
     /// <summary>놀이의 이름. 처음과 끝에 같은 것을 건다.</summary>
     public sealed class Logo : VisualElement
     {

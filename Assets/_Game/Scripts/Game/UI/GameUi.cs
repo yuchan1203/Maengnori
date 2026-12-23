@@ -49,6 +49,7 @@ namespace Maengnori.UI
         {
             Host = host;
             _panel = Instantiate(host.Art.panel);
+            Rub.Init(host.Art.rub);
             var doc = gameObject.AddComponent<UIDocument>();
             doc.panelSettings = _panel;
             var top = doc.rootVisualElement;
@@ -62,7 +63,7 @@ namespace Maengnori.UI
             var grain = Ui.Box("grain fill");
             grain.pickingMode = PickingMode.Ignore;
             Root.Add(grain);
-            Tip = new Tip();
+            Tip = new Tip(host.Art.rubbing);
             Root.Add(_marks = new MarkLayer());
             Root.Add(Floats = new FloatLayer());
             Root.Add(Hud = new Hud(this));
@@ -232,17 +233,14 @@ namespace Maengnori.UI
             if (n.Source == RippleKind.Tap || n.Source == RippleKind.Heavy) _tapEcho += G.P.TapPay;
         }
 
-        void Pop(float x, float y, Sign? sign, string text, Color c, float size = 19, float life = 1.1f) =>
-            Floats.Pop(new Vector3(x, 0.5f, y), sign, text, c, size, life);
+        /// <summary>손님과 두드린 자리 위로 글을 띄운다.</summary>
+        void Pop(float x, float y, string text, float size = 30, float life = 1.9f) => Floats.Pop(new Vector3(x, 0.5f, y), text, size, life);
 
-        static VisualElement Pic(Sign s, Color c, bool barred = false) => ToastList.Pic(s, c, barred);
-        static VisualElement Num_(string v) => ToastList.Num(v);
-        static VisualElement To() => new SignIcon(Sign.Next, 16).Of(Ink.A(Palette.Paper, 0.6f));
+        void Pop(string text, float size, float life) => Floats.Pop(new Vector3(0, 3.6f, 0), text, size, life);
 
         public void OnEvent(in GameEvent e)
         {
             Hud.OnEvent(e);
-            Color gold = Palette.Gold, paper = Palette.Paper, glow = Palette.Tones[5];
             switch (e.Kind)
             {
                 case GameEventKind.Tap:
@@ -251,63 +249,60 @@ namespace Maengnori.UI
                     if (_tapWait <= 0) { _tapEcho = 0; _tapWait = 0.42f; }
                     break;
                 case GameEventKind.ToneUnlocked:
-                    if (e.Index > 0) Toasts.Push(Palette.Tones[e.Index], Pic(Sign.Shine, gold), ToastList.Pic(new LotusIcon(e.Index)));
+                    if (e.Index > 0) Toasts.Push(Words.Tone(e.Index), new Rosette(e.Index));
                     break;
                 case GameEventKind.PatternUnlocked:
                     if (e.Index > 2)
                     {
                         var icon = new PatternIcon();
-                        icon.Set(Patterns.Build(Content.PatternList[e.Index].id, G.PatternContext()), true);
-                        Toasts.Push(gold, Pic(Sign.Shine, gold), Pic(Sign.Brush, paper), ToastList.Pic(icon));
+                        icon.Set(Patterns.Build(Content.PatternList[e.Index].id, G.PatternContext()), false);
+                        Toasts.Push(Words.NewPath, icon);
                     }
                     break;
                 case GameEventKind.InstrumentUnlocked:
-                    Toasts.Push(gold, Pic(Sign.Shine, gold), Pic(Signs.Of((InstrumentId)e.Index), paper));
+                    Toasts.Push(Words.Band(e.Index));
                     break;
                 case GameEventKind.KoanUnlocked:
-                    Toasts.Push(glow, Pic(Sign.Shine, gold), Pic(Sign.Still, paper), Pic(Sign.Awake, glow));
+                    Toasts.Push(Words.NewKoan);
                     break;
                 case GameEventKind.Enlightened:
-                    Toasts.Push(glow, Pic(Sign.Awake, glow), Pic(Boons.Of(Content.Koans[e.Index].Gain), paper), To(), Pic(Sign.Echo, gold), Num_("×1.6"));
+                    Toasts.Push(Words.Awake(e.Index));
                     break;
                 case GameEventKind.Achievement:
-                    Toasts.Push(gold, Pic(Sign.Feat, gold), Pic(Boons.Feat(e.Index), paper), Num_(Boons.Goal(e.Index)), To(), Pic(Sign.Echo, gold), Num_("+5%"));
+                    Toasts.Push(Words.Feat(e.Index));
                     break;
                 case GameEventKind.SelfRinging:
-                    Toasts.Push(Palette.Tones[3], Pic(Sign.Auto, Palette.Tones[3]), Pic(Sign.Echo, gold));
+                    Toasts.Push(Words.Alone);
                     break;
                 case GameEventKind.LotusBought:
-                    if (e.Value > 0)
-                        Toasts.Push(Palette.Tones[e.Index], ToastList.Pic(new LotusIcon(e.Index)), Num_(((int)e.Value).ToString()), To(), Pic(Sign.Echo, Palette.Tones[e.Index]), Num_(Num.Mult(2 + 0.15 * G.StarLevel(StarId.Bang))));
+                    if (e.Value > 0) Toasts.Push(Words.Milestone(G, e.Index, (int)e.Value), new Rosette(e.Index));
                     break;
                 case GameEventKind.StreakRecord:
-                    if (e.Value >= 2) Floats.Pop(new Vector3(e.X, 0.5f, e.Y), Sign.Harmony, ((int)e.Value).ToString(), gold, 28, 1.6f, "streak");
+                    if (e.Value >= 2) Floats.Pop(new Vector3(e.X, 0.5f, e.Y), Words.Streak + " " + (int)e.Value, 30, 1.6f, "streak");
                     break;
                 case GameEventKind.FeverStart:
-                    Floats.Pop(new Vector3(0, 3.6f, 0), Sign.Pulse, Num.Mult(e.Value), gold, 52, 2.2f);
+                    Pop(Boons.Fever + " " + Num.Mult(e.Value), 54, 2.2f);
                     break;
                 case GameEventKind.VisitorSpawned:
-                    if (_seenVisitors++ < 2 && G.Stats.visitors < 4) Toasts.Push(paper, Pic(Sign.Guest, gold), Pic(Sign.Hand, paper));
+                    if (_seenVisitors++ < 2 && G.Stats.visitors < 4) Toasts.Push(Words.Guest);
                     break;
                 case GameEventKind.VisitorCaught:
-                    if (e.Index == (int)VisitorKind.Bounty) Pop(e.X, e.Y, Sign.Echo, "+" + Num.Format(e.Value), gold, 30, 1.9f);
-                    else if (e.Index == (int)VisitorKind.Pulse) Pop(e.X, e.Y, Sign.Gauge, "+60%", Palette.Vermilion, 30, 1.9f);
-                    else Pop(e.X, e.Y, Sign.Wind, "×2.5", Palette.Tones[3], 30, 1.9f);
+                    if (e.Index == (int)VisitorKind.Bounty) Pop(e.X, e.Y, Words.Echo + " +" + Num.Format(e.Value));
+                    else if (e.Index == (int)VisitorKind.Pulse) Pop(e.X, e.Y, Words.Pulse + " +60%");
+                    else Pop(e.X, e.Y, Words.Wind + " ×2.5");
                     break;
                 case GameEventKind.BellRung:
-                    if (!G.Perm.finished) Floats.Pop(new Vector3(0, 3.6f, 0), Sign.Glow, "+" + Num.Format(e.Value), glow, 32, 2.4f);
+                    if (!G.Perm.finished) Pop(Words.Afterglow + " +" + Num.Format(e.Value), 34, 2.4f);
                     break;
                 case GameEventKind.TargetSpawned:
-                    // 얼음꽃은 겹물결에, 새싹은 상생에 여운꽃이 된다
-                    Toasts.Push(e.Index == 0 ? Palette.Frost : Palette.Sprout, Pic(e.Index == 0 ? Sign.Winter : Sign.Spring, e.Index == 0 ? Palette.Frost : Palette.Sprout),
-                        Pic(e.Index == 0 ? Sign.Overlap : Sign.Harmony, paper), Pic(Sign.Hand, paper), To(), Pic(Sign.Ghost, glow));
+                    Toasts.Push(Words.Target(e.Index));
                     break;
                 case GameEventKind.TargetDone:
                     // 막 핀 여운꽃과 겹치지 않게 그 위에 띄운다
-                    Floats.Pop(new Vector3(e.X, 1.7f, e.Y), Sign.Ghost, "+1", glow, 32, 1.9f);
+                    Floats.Pop(new Vector3(e.X, 1.7f, e.Y), Words.GhostFlower + " +1", 32, 1.9f);
                     break;
                 case GameEventKind.SilenceWave:
-                    if (_seenSilence++ == 0 && G.Perm.act == 0) Toasts.Push(Palette.Wash, Pic(Sign.Stone, paper), To(), Pic(Sign.Flower, paper, true));
+                    if (_seenSilence++ == 0 && G.Perm.act == 0) Toasts.Push(Words.Silence);
                     break;
             }
         }
@@ -358,7 +353,7 @@ namespace Maengnori.UI
             BrushBar.Show(brush && !_cinema);
             Toasts.EnableInClassList("toasts--high", brush);
             // 아래 가운데 놓인 종 단추가 왼쪽까지 닿으면 알림을 그 위로 올린다
-            Toasts.EnableInClassList("toasts--up", G.InFinale && (wide - shop) * 0.5f - 150 < 412);
+            Toasts.EnableInClassList("toasts--up", G.InFinale && (wide - shop) * 0.5f - 200 < 450);
             if (brush) BrushBar.Tick(dt);
             if (started && Hud.visible) Hud.Tick(dt);
             if (hud) Shop.Tick(dt);
@@ -382,7 +377,7 @@ namespace Maengnori.UI
                 _tapWait -= dt;
                 // 저절로 도는 울림에 견주어 하찮아지면 숫자를 띄우지 않는다
                 if (_tapWait <= 0 && _tapEcho > G.Run.rate * 0.12)
-                    Pop(_tapAt.x, _tapAt.y, null, "+" + Num.Format(_tapEcho), Palette.Paper, 20, 1f);
+                    Pop(_tapAt.x, _tapAt.y, "+" + Num.Format(_tapEcho), 21, 1f);
             }
         }
     }

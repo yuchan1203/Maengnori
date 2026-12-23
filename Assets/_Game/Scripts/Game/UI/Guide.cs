@@ -71,7 +71,7 @@ namespace Maengnori.UI
             if (_alpha < 0.01f) return;
             var p = new Pen(ctx, Vector2.zero, 1, _alpha);
             float u = Mathf.Repeat(_t / Period[(int)_move], 1);
-            Color gold = Palette.Gold, paper = Palette.Paper;
+            Color seal = Palette.Seal, mark = Palette.Mark;
             switch (_move)
             {
                 case Move.Tap:
@@ -85,15 +85,15 @@ namespace Maengnori.UI
                         for (int i = 1; i <= 9; i++)
                         {
                             float q = i / 10f;
-                            if (q < k) p.Dot(Ink.A(gold, fade), Mathf.Lerp(_at.x, _from.x, q), Mathf.Lerp(_at.y, _from.y, q) - 26 * Mathf.Sin(q * Mathf.PI), 3.2f);
+                            if (q < k) p.Dot(Ink.A(seal, fade), Mathf.Lerp(_at.x, _from.x, q), Mathf.Lerp(_at.y, _from.y, q) - 26 * Mathf.Sin(q * Mathf.PI), 3.2f);
                         }
-                        if (k > 0.95f) p.Oval(Ink.A(gold, fade), 2.6f, _from.x, _from.y, 30 + 16 * K(u, 0.62f, 0.8f), 30 + 16 * K(u, 0.62f, 0.8f));
+                        if (k > 0.95f) p.Oval(Ink.A(seal, fade), 2.6f, _from.x, _from.y, 30 + 16 * K(u, 0.62f, 0.8f), 30 + 16 * K(u, 0.62f, 0.8f));
                     }
                     if (u > 0.28f && u < 0.86f)
                     {
                         float k = K(u, 0.28f, 0.86f);
-                        p.Oval(Ink.A(paper, 1 - k), 2.6f, _at.x, _at.y, 10 + 86 * k, (10 + 86 * k) * Pen.Flat);
-                        if (k > 0.2f) p.Oval(Ink.A(gold, 1 - k), 2, _at.x, _at.y, 86 * (k - 0.2f), 86 * (k - 0.2f) * Pen.Flat);
+                        p.Oval(Ink.A(mark, 1 - k), 2.6f, _at.x, _at.y, 10 + 86 * k, (10 + 86 * k) * Pen.Flat);
+                        if (k > 0.2f) p.Oval(Ink.A(seal, 1 - k), 2, _at.x, _at.y, 86 * (k - 0.2f), 86 * (k - 0.2f) * Pen.Flat);
                     }
                     p.At(0, 0, 1, show).Hand(_at.x + 26 * (1 - E(K(u, 0, 0.2f))), _at.y + 22 * (1 - E(K(u, 0, 0.2f))), Size, press);
                     break;
@@ -107,15 +107,15 @@ namespace Maengnori.UI
                     {
                         // 붙들고 있는 동안 고리가 손끝으로 모이며 찬다
                         float r = Mathf.Lerp(66, 30, E(charge));
-                        p.Oval(Ink.A(paper, 0.45f * show), 2, _at.x, _at.y, r, r * Pen.Flat);
-                        if (charge > 0.01f) p.Arc(gold, 4, _at.x, _at.y, r, r * Pen.Flat, -90, -90 + 359 * charge);
+                        p.Oval(Ink.A(mark, 0.45f * show), 2, _at.x, _at.y, r, r * Pen.Flat);
+                        if (charge > 0.01f) p.Arc(seal, 4, _at.x, _at.y, r, r * Pen.Flat, -90, -90 + 359 * charge);
                     }
                     else
                     {
                         for (int i = 0; i < 3; i++)
                         {
                             float k = K(u, 0.62f + i * 0.04f, 0.94f);
-                            if (k > 0 && k < 1) p.Oval(Ink.A(gold, 1 - k), 3.4f, _at.x, _at.y, 24 + 170 * k, (24 + 170 * k) * Pen.Flat);
+                            if (k > 0 && k < 1) p.Oval(Ink.A(seal, 1 - k), 3.4f, _at.x, _at.y, 24 + 170 * k, (24 + 170 * k) * Pen.Flat);
                         }
                     }
                     p.At(0, 0, 1, show).Hand(_at.x, _at.y, Size, press);
@@ -127,7 +127,7 @@ namespace Maengnori.UI
                     float show = E(K(u, 0, 0.08f)) * (1 - E(K(u, 0.90f, 1))), k = E(K(u, 0.12f, 0.80f));
                     float rx = _from.x - _at.x, ry = _from.y - _at.y;
                     Vector2 On(float q) => new Vector2(_at.x + Mathf.Cos((-90 + 360 * q) * Mathf.Deg2Rad) * rx, _at.y + Mathf.Sin((-90 + 360 * q) * Mathf.Deg2Rad) * ry);
-                    if (k > 0.01f) p.Arc(Ink.A(gold, show), 5, _at.x, _at.y, rx, ry, -90, -90 + 359.5f * k);
+                    if (k > 0.01f) p.Arc(Ink.A(seal, show), 5, _at.x, _at.y, rx, ry, -90, -90 + 359.5f * k);
                     var tip = On(k);
                     p.At(0, 0, 1, show).Hand(tip.x, tip.y, Size, 1);
                     break;
@@ -136,8 +136,8 @@ namespace Maengnori.UI
                 {
                     float press = u < 0.42f ? E(K(u, 0.30f, 0.42f)) : 1 - E(K(u, 0.50f, 0.66f));
                     float wave = K(u, 0.40f, 0.95f), grow = 3 + 9 * wave, breath = 0.55f + 0.45f * Mathf.Cos(u * Mathf.PI * 2);
-                    Frame(p, _on, 2, Ink.A(gold, 0.35f + 0.5f * breath), 2.2f);
-                    if (wave > 0 && wave < 1) Frame(p, _on, grow, Ink.A(gold, 0.9f * (1 - wave)), 2);
+                    Frame(p, _on, 2, Ink.A(seal, 0.45f + 0.5f * breath), 3f);
+                    if (wave > 0 && wave < 1) Frame(p, _on, grow, Ink.A(seal, 0.9f * (1 - wave)), 2.4f);
                     float back = 20 * (1 - E(K(u, 0.12f, 0.40f))) + 20 * E(K(u, 0.62f, 0.95f)), a = (_turn - 34 + 90 + 34) * Mathf.Deg2Rad;
                     var off = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * back;
                     var q = p.At(_at.x + off.x, _at.y + off.y, 1, 1, _turn);
@@ -149,8 +149,8 @@ namespace Maengnori.UI
 
         static void Frame(in Pen p, Rect r, float out_, Color c, float w)
         {
-            float x0 = r.xMin - out_, x1 = r.xMax + out_, y0 = r.yMin - out_, y1 = r.yMax + out_, k = 9;
-            p.Poly(c, w, x0 + k, y0, x1 - k, y0, x1, y0 + k, x1, y1 - k, x1 - k, y1, x0 + k, y1, x0, y1 - k, x0, y0 + k, x0 + k, y0);
+            float x0 = r.xMin - out_, x1 = r.xMax + out_, y0 = r.yMin - out_, y1 = r.yMax + out_;
+            p.Poly(c, w, x0, y0, x1, y0, x1, y1, x0, y1, x0, y0);
         }
     }
 
