@@ -16,7 +16,8 @@ namespace Maengnori.BalanceSim
                 var rows = new string[Content.PatternList.Length];
                 System.Threading.Tasks.Parallel.For(0, rows.Length, pi =>
                 {
-                    var (id, name, _, _) = Content.PatternList[pi];
+                    var (id, _) = Content.PatternList[pi];
+                    string name = id.ToString();
                     var d = new SaveData();
                     d.perm.act = act;
                     d.perm.stones = act == 0 ? 1 : 2;

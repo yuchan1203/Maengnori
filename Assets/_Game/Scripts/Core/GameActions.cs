@@ -480,6 +480,8 @@ namespace Maengnori.Core
         }
 
         public VisitorInfo Visitor;
+        /// <summary>순풍이 부는 시간.</summary>
+        public const float TailwindSeconds = 20;
         public float TailwindLeft { get; private set; }
         float _visitorTimer;
 
@@ -543,8 +545,8 @@ namespace Maengnori.Core
                     FillPulse(0.6);
                     break;
                 case VisitorKind.Tailwind:
-                    value = 20;
-                    TailwindLeft = 20;
+                    value = TailwindSeconds;
+                    TailwindLeft = TailwindSeconds;
                     break;
             }
             Events.Push(GameEventKind.VisitorCaught, Visitor.X, Visitor.Y, value, (int)Visitor.Kind);

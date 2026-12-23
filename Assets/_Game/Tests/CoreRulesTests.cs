@@ -599,22 +599,22 @@ namespace Maengnori.Tests
             d.run.arts[(int)ArtId.Overlap] = 4;
             var g = new Game(d);
             var guide = new GuideLine();
-            HashSet<string> Watch(float seconds)
+            HashSet<int> Watch(float seconds)
             {
-                var seen = new HashSet<string>();
+                var seen = new HashSet<int>();
                 for (float t = 0; t < seconds; t += 0.1f)
                 {
                     guide.Tick(0.1f, g, false);
-                    if (guide.style.opacity.value > 0) seen.Add(guide.Q<Label>().text);
+                    if (guide.Shown >= 0) seen.Add(guide.Shown);
                 }
                 return seen;
             }
-            Assert.IsTrue(Watch(20).Single().Contains("길 위를 누르면"));
-            var later = Watch(60);
-            Assert.IsTrue(later.Any(s => s.Contains("상 연꽃")), "앞의 안내를 하지 않아도 다음 것이 나온다");
+            const int path = 5, sang = 6, fever = 7;
+            Assert.AreEqual(path, Watch(20).Single());
+            Assert.IsTrue(Watch(60).Contains(sang), "앞의 안내를 하지 않아도 다음 것이 나온다");
             g.Run.pulse = 3;
-            Assert.IsTrue(Watch(3).Any(s => s.Contains("맥이 찼다")), "때가 온 일은 먼저 알린다");
-            Assert.IsTrue(Watch(300).Any(s => s.Contains("길 위를 누르면")), "물러난 안내는 나중에 다시 나온다");
+            Assert.IsTrue(Watch(3).Contains(fever), "때가 온 일은 먼저 알린다");
+            Assert.IsTrue(Watch(300).Contains(path), "물러난 안내는 나중에 다시 나온다");
         }
 
         [Test]
@@ -635,13 +635,15 @@ namespace Maengnori.Tests
             Num.Scientific = true;
             Assert.AreEqual("1.00e61", Num.Format(9.999e60));
             Num.Scientific = false;
-            Assert.AreEqual("30분", Num.Time(1800));
-            Assert.AreEqual("1시간 30분", Num.Time(5400));
-            Assert.AreEqual("2시간", Num.Time(7230));
-            Assert.AreEqual("1분 5초", Num.Time(65));
-            Assert.AreEqual("9시간", Num.Wait(32400));
-            Assert.AreEqual("아주 오래", Num.Wait(36001));
-            Assert.AreEqual("120시간", Num.Time(432000), "지새운 시간은 길어도 그대로 센다");
+            Assert.AreEqual("30:00", Num.Time(1800));
+            Assert.AreEqual("1:30:00", Num.Time(5400));
+            Assert.AreEqual("1:05", Num.Time(65));
+            Assert.AreEqual("0:00", Num.Time(double.NaN));
+            Assert.AreEqual("9:00:00", Num.Wait(32400));
+            Assert.AreEqual("", Num.Wait(36001), "하룻밤을 넘기는 기다림은 세지 않는다");
+            Assert.AreEqual("120:00:00", Num.Time(432000), "지새운 시간은 길어도 그대로 센다");
+            Assert.AreEqual("-20%", Num.Less(0.8));
+            Assert.AreEqual("0%", Num.Less(1));
         }
 
         [Test]
@@ -650,7 +652,7 @@ namespace Maengnori.Tests
             Assert.AreEqual(33, Content.BellLines.Length);
             Assert.AreEqual(33, Content.BellCount);
             Assert.AreEqual(35, Content.Stars.Length);
-            Assert.LessOrEqual(Content.Achievements.Length, 64);
+            Assert.AreEqual(42, Content.Achievements.Length, "저장된 업적의 번호가 밀리면 안 된다");
             for (int a = 0; a < Content.SeasonActs; a++)
             {
                 Assert.AreEqual(Content.StonesPerAct, Content.Acts[a].StoneHp.Length);

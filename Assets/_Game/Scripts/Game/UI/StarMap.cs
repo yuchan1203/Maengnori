@@ -13,17 +13,17 @@ namespace Maengnori.UI
             Palette.Paper, Palette.Hex(0xE6EEF5), Palette.Hex(0x7FA6FF), Palette.Hex(0x6FD9B2), Palette.Hex(0xFF8468)
         };
 
-        static readonly string[] LockedNames = Array.ConvertAll(Content.QuarterAct, act => Content.Acts[act].Season + "에 열린다");
-
         GameHost _host;
         public int Hover = -1;
-        /// <summary>오른쪽 칸이 설명하고 있는 별.</summary>
+        /// <summary>쪽지가 풀어 보이고 있는 별.</summary>
         public int Chosen = -1;
         public Action<int> Hovered, Clicked;
         float _t;
         readonly float[] _flash = new float[35];
-        readonly Label[] _names = new Label[35];
+        // 별마다 하는 일을 그림 하나로 단다
+        readonly SignIcon[] _signs = new SignIcon[35];
         readonly Label[] _quarters = new Label[5];
+        readonly SignIcon[] _seasons = new SignIcon[5];
         Vector2 _c;
         float _r;
 
@@ -34,18 +34,17 @@ namespace Maengnori.UI
             generateVisualContent += Draw;
             for (int i = 0; i < 35; i++)
             {
-                // 「위수」는 서방과 북방에 하나씩 있다. 지도에서는 방위를 붙여 가른다
                 var def = Content.Stars[i];
-                bool twin = Array.Exists(Content.Stars, s => s != def && s.Name == def.Name);
-                _names[i] = Ui.Text(def.Name + (twin ? def.Quarter == Quarter.Tiger ? "(서)" : "(북)" : ""), "soft");
-                _names[i].AddToClassList("sky__star");
-                Add(_names[i]);
+                Add(_signs[i] = new SignIcon(Boons.Of(def.Boon), i < 7 ? 22 : 24));
+                _signs[i].AddToClassList("sky__sign");
             }
             for (int i = 1; i < 5; i++)
             {
                 _quarters[i] = Ui.Text(Content.QuarterNames[i], "serif");
                 _quarters[i].AddToClassList("sky__quarter");
                 Add(_quarters[i]);
+                Add(_seasons[i] = new SignIcon(Signs.Season(Content.QuarterAct[i]), 34));
+                _seasons[i].AddToClassList("sky__sign");
             }
             RegisterCallback<PointerMoveEvent>(e => SetHover(Pick(e.localPosition)));
             RegisterCallback<PointerLeaveEvent>(e => SetHover(-1));
@@ -56,26 +55,6 @@ namespace Maengnori.UI
                 if (i >= 0 && e.button == 0) Clicked?.Invoke(i);
                 e.StopPropagation();
             });
-        }
-
-        /// <summary>별의 상태를 읽는 법 한 줄. 지도와 같은 그림을 쓴다.</summary>
-        public static VisualElement Key(int state, string text)
-        {
-            var dot = new VisualElement { pickingMode = PickingMode.Ignore };
-            dot.AddToClassList("sky__dot");
-            dot.generateVisualContent += ctx =>
-            {
-                var c = dot.contentRect.size * 0.5f;
-                if (state == 0) Glow(ctx, c, 15, QuarterColor[0], 0.60f, 14);
-                if (state == 1) Glow(ctx, c, 17, Deep(Palette.Gold), 0.75f, 20);
-                var p = ctx.painter2D;
-                if (state == 1) Halo(p, c, 10.5f, 0.95f);
-                p.fillColor = state == 0 ? Color.Lerp(QuarterColor[0], Color.white, 0.45f) : Ink.A(Palette.Paper, state == 3 ? 0.30f : 0.66f);
-                p.BeginPath();
-                p.Arc(c, state == 0 ? 4 : 3, 0, 360);
-                p.Fill();
-            };
-            return Ui.Box("sky__keyrow", dot, Ui.Text(text));
         }
 
         /// <summary>지금 켤 수 있는 별에 두르는 금빛 고리. 켠 별과 색만으로 갈리지 않게 한다.</summary>
@@ -98,7 +77,10 @@ namespace Maengnori.UI
 
         public void Flash(int i) => _flash[i] = 1;
 
-        Vector2 Center(int i)
+        public float Radius => _r;
+        public Vector2 Middle => _c;
+
+        public Vector2 Center(int i)
         {
             var (x, y) = Content.StarCenter((StarId)i);
             return _c + new Vector2(x, -y) * _r;
@@ -125,23 +107,25 @@ namespace Maengnori.UI
             var g = _host.Game;
             for (int i = 0; i < 35; i++)
             {
-                var at = Center(i) + new Vector2(0, i < 7 ? 22 : _r * 0.100f);
-                _names[i].style.left = at.x;
-                _names[i].style.top = at.y;
-                bool open = g.StarUnlocked(i), can = open && !g.StarMaxed(i) && g.StarCost(i) <= g.Perm.afterglow;
-                // 빛 위에 놓인 이름은 바탕을 비운다
-                _names[i].EnableInClassList("sky__star--lit", i >= 7 && (can || i == Hover));
-                _names[i].style.color = i == Hover ? Palette.Paper : can ? Palette.Gold : Ink.A(Palette.Paper, open ? 0.72f : 0.42f);
+                var at = Center(i) + new Vector2(0, i < 7 ? 27 : _r * 0.112f);
+                _signs[i].style.left = at.x;
+                _signs[i].style.top = at.y;
+                bool open = g.StarUnlocked(i), can = open && !g.StarMaxed(i) && g.StarCost(i) <= g.Perm.afterglow, lit = g.Perm.stars[i] > 0;
+                var def = Content.Stars[i];
+                Color c = can ? Palette.Gold : def.Boon == Boon.ToneUp ? Palette.Tones[def.Tone] : Palette.Paper;
+                _signs[i].Tint = Ink.A(c, i == Hover ? 1 : can ? 0.95f : lit ? 0.85f : open ? 0.6f : 0.30f);
             }
             for (int q = 1; q < 5; q++)
             {
                 float a = (q == 1 ? 0 : q == 2 ? 270 : q == 3 ? 180 : 90) * Mathf.Deg2Rad;
                 var at = _c + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * (_r * 0.385f);
-                _quarters[q].style.left = at.x;
-                _quarters[q].style.top = at.y - 12;
                 bool open = g.QuarterUnlocked((Quarter)q);
-                _quarters[q].Set(open ? Content.QuarterNames[q] : LockedNames[q]);
-                _quarters[q].style.color = Ink.A(QuarterColor[q], open ? 0.75f : 0.3f);
+                _quarters[q].style.left = _seasons[q].style.left = at.x;
+                _quarters[q].style.top = _seasons[q].style.top = at.y;
+                _quarters[q].Show(open);
+                _quarters[q].style.color = Ink.A(QuarterColor[q], 0.75f);
+                _seasons[q].Show(!open);
+                _seasons[q].Tint = Ink.A(QuarterColor[q], 0.45f);
             }
             MarkDirtyRepaint();
         }

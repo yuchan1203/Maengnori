@@ -1,0 +1,145 @@
+using Maengnori.Core;
+
+namespace Maengnori.UI
+{
+    /// <summary>별과 화두와 업적이 하는 일에 그림을 짝지은 표. 같은 일은 어디서나 같은 그림이다.</summary>
+    public static class Boons
+    {
+        public static Sign Of(Feel f)
+        {
+            switch (f)
+            {
+                case Feel.Reach: return Sign.Wide;
+                case Feel.Rest: return Sign.Breath;
+                case Feel.Bloom: return Sign.Flower;
+                case Feel.Price: return Sign.Seed;
+                case Feel.Tap: return Sign.Hand;
+                case Feel.Overlap: return Sign.Overlap;
+                case Feel.Streak: return Sign.Harmony;
+                case Feel.Fever: return Sign.Pulse;
+                case Feel.Band: return Sign.Drum;
+                default: return Sign.Echo;
+            }
+        }
+
+        public static Sign Of(Boon b)
+        {
+            switch (b)
+            {
+                case Boon.Start: case Boon.StartAll: return Sign.Sunrise;
+                case Boon.AutoPlant: case Boon.AutoLearn: return Sign.Auto;
+                case Boon.Stone: return Sign.Stone;
+                case Boon.Glow: return Sign.Star;
+                case Boon.GhostReach: case Boon.GhostUp: return Sign.Glow;
+                case Boon.Hold: return Sign.Hold;
+                case Boon.Reach: return Sign.Wide;
+                case Boon.Rest: return Sign.Breath;
+                case Boon.Ensemble: return Sign.Ensemble;
+                case Boon.ToneUp: case Boon.Milestone: return Sign.Flower;
+                case Boon.Twin: return Sign.Brush;
+                case Boon.Tap: return Sign.Strike;
+                case Boon.Layers: case Boon.Overlap: return Sign.Overlap;
+                case Boon.Away: return Sign.Time;
+                case Boon.Pulse: return Sign.Gauge;
+                case Boon.Grow: return Sign.Spring;
+                case Boon.Cheap: return Sign.Seed;
+                case Boon.Guest: return Sign.Guest;
+                case Boon.FeverUp: case Boon.FeverLong: return Sign.Pulse;
+                case Boon.Streak: return Sign.Harmony;
+                case Boon.StreakCap: return Sign.Loop;
+                case Boon.Band: return Sign.Drum;
+                default: return Sign.Echo;
+            }
+        }
+
+        /// <summary>별이 하는 일을 보여 주는 장면과 그 장면에 피는 꽃의 음.</summary>
+        public static (Scene scene, int tone) Play(StarDef d)
+        {
+            switch (d.Boon)
+            {
+                case Boon.Start: return (Scene.Dawn, 0);
+                case Boon.StartAll: return (Scene.Dawn, -1);
+                case Boon.AutoPlant: return (Scene.AutoPlant, 0);
+                case Boon.AutoLearn: return (Scene.AutoLearn, 0);
+                case Boon.Stone: return (Scene.Deep, 0);
+                case Boon.Glow: return (Scene.Harvest, 0);
+                case Boon.GhostReach: return (Scene.Wide, 5);
+                case Boon.GhostUp: return (Scene.Clear, 5);
+                case Boon.Hold: return (Scene.Hold, 0);
+                case Boon.Reach: return (Scene.Wide, 0);
+                case Boon.Rest: return (Scene.Breath, 0);
+                case Boon.Ensemble: return (Scene.Ensemble, 0);
+                case Boon.ToneUp: return (Scene.Clear, d.Tone);
+                case Boon.Twin: return (Scene.Twin, 0);
+                case Boon.Tap: return (Scene.Strike, 0);
+                case Boon.Layers: return (Scene.Layers, 0);
+                case Boon.Overlap: return (Scene.Overlap, 0);
+                case Boon.Away: return (Scene.Away, 0);
+                case Boon.Pulse: return (Scene.Fill, 0);
+                case Boon.Grow: return (Scene.Grow, 0);
+                case Boon.Cheap: return (Scene.Cheap, 0);
+                case Boon.Milestone: return (Scene.Milestone, 0);
+                case Boon.Guest: return (Scene.Guest, 0);
+                case Boon.FeverUp: return (Scene.FeverUp, 0);
+                case Boon.FeverLong: return (Scene.FeverLong, 0);
+                case Boon.Streak: return (Scene.Harmony, 0);
+                case Boon.StreakCap: return (Scene.Loop, 0);
+                case Boon.Band: return (Scene.Band, 0);
+                default: return (Scene.Clear, 0);
+            }
+        }
+
+        public static Sign Of(FeatKind k)
+        {
+            switch (k)
+            {
+                case FeatKind.Chain: return Sign.Ensemble;
+                case FeatKind.Streak: return Sign.Harmony;
+                case FeatKind.Ring: return Sign.Echo;
+                case FeatKind.Lotus: return Sign.Flower;
+                case FeatKind.Star: return Sign.Star;
+                case FeatKind.Guest: return Sign.Guest;
+                case FeatKind.Ghost: return Sign.Glow;
+                case FeatKind.Koan: return Sign.Awake;
+                case FeatKind.Fever: return Sign.Pulse;
+                case FeatKind.Season: return Sign.LateSummer;
+                case FeatKind.Alone: return Sign.Auto;
+                case FeatKind.Vast: return Sign.Sunrise;
+                default: return Sign.Hand;
+            }
+        }
+
+        /// <summary>업적 하나의 그림. 계절과 첫걸음은 저마다 다른 그림을 쓴다.</summary>
+        public static Sign Feat(int i)
+        {
+            switch (i)
+            {
+                case 2: return Sign.Brush;
+                case 3: return Sign.Stone;
+                case 6: return Sign.Overlap;
+                case 11: return Sign.Wide;
+                case 12: return Sign.Autumn;
+                case 18: return Sign.Winter;
+                case 23: return Sign.Spring;
+                case 28: return Sign.Sky;
+                case 29: return Sign.Harmony;
+                case 31: return Sign.Summer;
+                case 37: case 39: return Sign.NewYear;
+                default: return Of(Content.Achievements[i].Kind);
+            }
+        }
+
+        /// <summary>업적의 목표를 적는 말. 그림만으로 되는 것은 비운다.</summary>
+        public static string Goal(int i)
+        {
+            var d = Content.Achievements[i];
+            switch (i)
+            {
+                case 2: case 3: case 12: case 18: case 23: case 31: case 37: return "";
+                case 4: return Num.Time(d.Goal);
+                case 11: return Num.Percent(d.Goal);
+                default: return Num.Format(d.Goal);
+            }
+        }
+    }
+}

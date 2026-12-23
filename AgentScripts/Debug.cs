@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Maengnori;
 using Maengnori.Core;
 
@@ -132,6 +133,25 @@ public static class DebugUi
     public static string Settings() { U.Close(); U.Open(U.Settings); return "ok"; }
     public static string Ending() { U.Close(); U.Open(U.Ending); return "ok"; }
     public static string Brush() { U.Close(); GameHost.I.Input.ToggleBrush(); return "brush " + GameHost.I.Input.BrushOn; }
+    /// <summary>모양 이름으로 찾은 요소에 손을 댄 것처럼 쪽지를 띄운다. n이 음수면 뗀다.</summary>
+    public static string Hover(string cls, int n)
+    {
+        var all = U.Root.Query<VisualElement>(className: cls).ToList();
+        if (n < 0) { foreach (var e in all) Send<PointerLeaveEvent>(e); return "off"; }
+        if (n >= all.Count) return cls + " " + all.Count;
+        Send<PointerEnterEvent>(all[n]);
+        return cls + " " + n + " / " + all.Count;
+    }
+
+    static void Send<T>(VisualElement to) where T : PointerEventBase<T>, new()
+    {
+        using (var e = PointerEventBase<T>.GetPooled())
+        {
+            e.target = to;
+            to.SendEvent(e);
+        }
+    }
+
     public static string None() { U.Close(); GameHost.I.Input.EndBrush(); return "ok"; }
 }
 

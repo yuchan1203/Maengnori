@@ -62,17 +62,22 @@ namespace Maengnori.Core
 
         public static string Percent(double v, int digits = 0) => (v * 100).ToString(digits == 0 ? "0" : "0.0", Inv) + "%";
 
+        /// <summary>줄어드는 몫. 0.8이면 -20%다.</summary>
+        public static string Less(double v) => v >= 0.9995 ? "0%" : "-" + ((1 - v) * 100).ToString("0", Inv) + "%";
+
+        /// <summary>짧은 동안.</summary>
+        public static string Seconds(double v) => v.ToString("0.#", Inv) + "초";
+
+        /// <summary>시계처럼 적는다. 한 시간이 넘으면 1:23:45, 아니면 3:20.</summary>
         public static string Time(double seconds)
         {
             if (seconds < 0 || double.IsNaN(seconds)) seconds = 0;
-            if (double.IsInfinity(seconds)) return "아주 오래";
+            if (double.IsInfinity(seconds)) return "…";
             long s = (long)seconds;
-            if (s >= 3600) return s % 3600 < 60 ? $"{s / 3600}시간" : $"{s / 3600}시간 {s % 3600 / 60}분";
-            if (s >= 60) return s % 60 == 0 ? $"{s / 60}분" : $"{s / 60}분 {s % 60}초";
-            return $"{s}초";
+            return s >= 3600 ? $"{s / 3600}:{s % 3600 / 60:00}:{s % 60:00}" : $"{s / 60}:{s % 60:00}";
         }
 
         /// <summary>기다릴 시간. 하룻밤을 넘기는 기다림은 재어 봐야 뜻이 없으므로 세지 않는다.</summary>
-        public static string Wait(double seconds) => seconds > 36000 ? "아주 오래" : Time(seconds);
+        public static string Wait(double seconds) => seconds > 36000 ? "" : Time(seconds);
     }
 }

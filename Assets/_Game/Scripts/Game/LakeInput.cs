@@ -27,6 +27,8 @@ namespace Maengnori
         public float Charge => _charge;
         /// <summary>고요에 드는 중(0~1).</summary>
         public float StillHold => _still;
+        /// <summary>고요의 자리를 누르고 있다.</summary>
+        public bool StillHolding => _still > 0;
 
         public void Init(GameHost host)
         {
@@ -170,7 +172,7 @@ namespace Maengnori
                 if (!can)
                 {
                     UiSound.Deny();
-                    if (G.Koan == KoanId.NonAction) _ui.Floats.Pop(new Vector3(_lake.x, 0.3f, _lake.y), "무위", Palette.Paper);
+                    if (G.Koan == KoanId.NonAction) _ui.Floats.Pop(new Vector3(_lake.x, 0.3f, _lake.y), Sign.Hand, "", Palette.Paper, 26, 1, "hand", true);
                     return;
                 }
                 G.Tap(_lake.x, _lake.y);
