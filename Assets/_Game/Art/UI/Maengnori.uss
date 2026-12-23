@@ -198,6 +198,8 @@ Label { margin: 0; padding: 0; }
 .big__a { font-size: 150px; -unity-font-definition: var(--f-brush); text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8); transition-property: opacity; transition-duration: 1.1s; }
 .big__b { font-size: 27px; -unity-font-definition: var(--f-thin); margin-top: -8px; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); transition-property: opacity; transition-duration: 1.1s; }
 .veil { background-color: rgb(6, 8, 13); opacity: 0; }
+.day .epitaph__text { color: rgb(46, 22, 18); text-shadow: 0 0 12px rgba(255, 238, 210, 0.9); }
+.day .epitaph__sub { color: rgb(150, 44, 30); text-shadow: 0 0 10px rgba(255, 238, 210, 0.9); }
 .day .big__a { color: rgb(46, 22, 18); text-shadow: 0 0 26px rgba(255, 226, 180, 0.65); }
 .day .big__b { color: rgb(66, 34, 26); text-shadow: 0 0 14px rgba(255, 226, 180, 0.75); }
 

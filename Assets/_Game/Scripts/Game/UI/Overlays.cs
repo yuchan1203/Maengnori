@@ -391,14 +391,14 @@ namespace Maengnori.UI
             _skip.style.opacity = 0;
         }
 
-        static readonly Color NightInk = Ink.A(Palette.Shade, 0.90f), DayInk = Ink.A(Palette.DayShade, 0.86f);
+        static readonly Color NightInk = Ink.A(Palette.Shade, 0.90f), DayWash = Ink.A(Palette.DayPaper, 0.84f);
 
         public float VeilNow => _veilNow;
 
         /// <summary>해가 뜨면 글씨를 종이 위의 먹빛으로 바꾼다.</summary>
         public void Day(bool on)
         {
-            _wash.Tint = on ? DayInk : NightInk;
+            _wash.Tint = on ? DayWash : NightInk;
             EnableInClassList("day", on);
         }
 

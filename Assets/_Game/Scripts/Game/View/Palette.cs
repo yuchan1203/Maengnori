@@ -16,7 +16,7 @@ namespace Maengnori
 
         // 그늘과 빈자리
         public static readonly Color Shade = new Color(0.012f, 0.016f, 0.030f);    // 글 밑에 번지는 먹
-        public static readonly Color DayShade = new Color(0.10f, 0.045f, 0.030f);  // 해돋이의 글 밑에 번지는 먹
+        public static readonly Color DayPaper = new Color(1.0f, 0.90f, 0.76f);     // 해돋이의 글 밑에 번지는 종이
         public static readonly Color Outline = new Color(0.03f, 0.04f, 0.07f);     // 꽃 그림의 테두리
         public static readonly Color Empty = new Color(0.24f, 0.28f, 0.36f);       // 아직 차지 않은 칸
         public static readonly Color Asleep = new Color(0.12f, 0.15f, 0.21f);      // 아직 깨지 않은 음
