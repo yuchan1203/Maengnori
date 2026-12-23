@@ -25,6 +25,7 @@ namespace Maengnori.UI
         readonly VisualElement[] _seg = new VisualElement[3];
         readonly VisualElement _instrSec, _autoLotus, _autoArts, _more;
         readonly ScrollView _scroll;
+        readonly Label _title;
         int _amount; // 0 하나, 1 열, 2 최대
         float _timer;
 
@@ -45,7 +46,7 @@ namespace Maengnori.UI
                 _seg[i] = Ui.Text(names[i], "seg__b").Press(() => { _amount = k; UiSound.Click(); Refresh(); });
                 seg.Add(_seg[i]);
             }
-            Add(Ui.Box("shop__top", Ui.Text("연못", "shop__title"), seg));
+            Add(Ui.Box("shop__top", _title = Ui.Text("연못", "shop__title"), seg));
             ui.Tip.Attach(seg, Side.Left, t => t.Title("한 번에 심을 송이").Body("Shift를 누르고 있으면 열 송이, Ctrl을 누르고 있으면 심을 수 있는 만큼 심는다."));
 
             var scroll = _scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -273,6 +274,8 @@ namespace Maengnori.UI
             int a = Amount();
             for (int i = 0; i < 3; i++) _seg[i].EnableInClassList("seg__b--on", i == a);
             foreach (var it in _items) it.Refresh();
+            // 붓을 든 동안에는 위쪽 숫자가 숨으므로 가진 울림을 여기에 적는다
+            _title.Set(_host.Input.BrushOn ? "<size=14><color=#B9BECB>울림</color></size>  " + Num.Format(G.Run.echo) : "연못");
             _instrSec.Show(G.InstrumentUnlocked(0));
             Auto(_autoLotus, G.StarLevel(StarId.Cheongi) > 0, G.Perm.autoLotus, "심");
             Auto(_autoArts, G.StarLevel(StarId.Gaeyang) > 0, G.Perm.autoArts, "익히");

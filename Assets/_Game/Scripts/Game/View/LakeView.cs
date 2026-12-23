@@ -498,7 +498,8 @@ namespace Maengnori
             if (_combine.Count > 0)
             {
                 float flow = 2.4f;
-                Color ink = Palette.Lin(0xBFD0E6);
+                // 붓을 들면 길이 금빛으로 살아나 물결과 헷갈리지 않는다
+                Color ink = Color.Lerp(Palette.Lin(0xBFD0E6), Palette.Lin(Palette.Gold), _pathGlow * 0.85f);
                 _pathProps.SetVector(IdPathColor, new Vector4(ink.r, ink.g, ink.b, Mathf.Lerp(0.20f, 0.9f, _pathGlow)));
                 _pathProps.SetVector(IdPathFlow, new Vector4(flow, _pathGlow, 0, 0));
                 _cmd.DrawMesh(_pathMesh, Matrix4x4.identity, _art.path, 0, 0, _pathProps);
