@@ -470,6 +470,19 @@ namespace Maengnori.Core
             }
         }
 
+        /// <summary>물결이 길을 끝까지 건너가려면 더 심어야 하는 연꽃 수. 0이면 이어져 있다.</summary>
+        public int LotusShort
+        {
+            get
+            {
+                if (Layout.StrokeCount == 0) return 0;
+                float reach = float.MaxValue;
+                for (int t = 0; t < LakeParams.Tones; t++) if (Run.lotus[t] > 0) reach = Math.Min(reach, P.Radius[t]);
+                if (reach == float.MaxValue || Layout.WidestGap <= reach) return 0;
+                return Math.Max(1, (int)Math.Ceiling(Layout.TotalLength / (reach * 0.97f)) - TotalLotus);
+            }
+        }
+
         void RebuildLayout()
         {
             _layoutDirty = false;

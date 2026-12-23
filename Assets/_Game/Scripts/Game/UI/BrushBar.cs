@@ -121,6 +121,10 @@ namespace Maengnori.UI
             _t = 0.5f;
             _seen = G.Pattern;
             Refresh();
+            int need = G.LotusShort;
+            _help.text = need > 0
+                ? $"연꽃이 성기어 물결이 길을 건너지 못한다. <color=#F2B84B>{need}송이</color>를 더 심거나 길을 줄인다."
+                : "호수에 끌어서 길을 긋는다. 처음과 끝을 맞대면 고리가 된다.";
             _undo.EnableInClassList("btn--off", !_ui.Input.Brush.CanUndo);
             _keep.EnableInClassList("btn--off", G.Pattern != PatternId.Free || G.Perm.strokes.Count == 0);
         }
