@@ -282,7 +282,7 @@ namespace Maengnori.UI
                     break;
                 case GameEventKind.TargetDone:
                     // 막 핀 여운꽃과 겹치지 않게 그 위에 띄운다
-                    Floats.Pop(new Vector3(e.X, 1.7f, e.Y), e.Index == 0 ? "녹았다" : "피었다", Palette.Tones[5], 28, 1.9f);
+                    Floats.Pop(new Vector3(e.X, 1.7f, e.Y), e.Index == 0 ? "녹았다" : "피었다", Palette.Paper, 28, 1.9f);
                     break;
                 case GameEventKind.SilenceWave:
                     if (_seenSilence++ == 0 && G.Perm.act == 0) Toasts.Push("침묵이 번진다", "침묵에 닿은 연꽃은 잠시 울지 못한다.", Palette.Wash);
