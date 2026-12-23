@@ -382,7 +382,7 @@ namespace Maengnori.UI
     /// <summary>이야기 글과 장막. 시간은 StoryDirector가 잰다.</summary>
     public sealed class StoryOverlay : VisualElement
     {
-        readonly VisualElement _veil, _skip;
+        readonly VisualElement _veil, _skip, _words;
         readonly Label _line, _sub, _bigA, _bigB;
         readonly InkWash _wash;
         float _veilNow, _veilTo, _veilSpeed = 1;
@@ -393,7 +393,7 @@ namespace Maengnori.UI
             AddToClassList("fill");
             Add(_veil = Ui.Box("fill veil"));
             Add(Ui.Box("big", _bigA = Ui.Text("", "big__a"), _bigB = Ui.Text("", "big__b")));
-            Add(Ui.Box("epitaph", _wash = new InkWash(NightInk), _line = Ui.Text("", "epitaph__text"), _sub = Ui.Text("", "epitaph__sub")));
+            Add(_words = Ui.Box("epitaph", _wash = new InkWash(NightInk), _line = Ui.Text("", "epitaph__text"), _sub = Ui.Text("", "epitaph__sub")));
             Add(_skip = Ui.Text("누르면 넘어간다", "skip"));
             _line.style.opacity = _sub.style.opacity = _bigA.style.opacity = _bigB.style.opacity = _wash.style.opacity = 0;
             _skip.style.opacity = 0;
@@ -402,6 +402,9 @@ namespace Maengnori.UI
         static readonly Color NightInk = Ink.A(Palette.Shade, 0.90f), DayWash = Ink.A(Palette.DayPaper, 0.84f);
 
         public float VeilNow => _veilNow;
+
+        /// <summary>상점이 열려 있으면 그만큼 비켜 호수 가운데에 글을 놓는다.</summary>
+        public void Beside(float panel) => _words.style.right = panel;
 
         /// <summary>해가 뜨면 글씨를 종이 위의 먹빛으로 바꾼다.</summary>
         public void Day(bool on)

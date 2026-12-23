@@ -281,7 +281,8 @@ namespace Maengnori.UI
                     Toasts.Push(e.Index == 0 ? "얼음꽃이 피었다" : "새싹이 돋았다", e.Index == 0 ? "겹물결과 두드림에 녹아 오늘 밤의 여운꽃이 된다." : "상생과 두드림에 자라 오늘 밤의 여운꽃이 된다.", Palette.Tones[e.Index == 0 ? 2 : 3]);
                     break;
                 case GameEventKind.TargetDone:
-                    Pop(e.X, e.Y, e.Index == 0 ? "녹았다" : "피었다", Palette.Tones[5], 28, 1.9f);
+                    // 막 핀 여운꽃과 겹치지 않게 그 위에 띄운다
+                    Floats.Pop(new Vector3(e.X, 1.7f, e.Y), e.Index == 0 ? "녹았다" : "피었다", Palette.Tones[5], 28, 1.9f);
                     break;
                 case GameEventKind.SilenceWave:
                     if (_seenSilence++ == 0 && G.Perm.act == 0) Toasts.Push("침묵이 번진다", "침묵에 닿은 연꽃은 잠시 울지 못한다.", Palette.Wash);
@@ -337,6 +338,7 @@ namespace Maengnori.UI
             if (hud) Shop.Tick(dt);
             Guide.Tick(dt, G, !hud || brush || still || AnyScreen);
             Toasts.Tick(dt, !hud || AnyScreen);
+            Story.Beside(wide > 1 ? wide * Host.Cam.PanelShare : 0);
             Story.Tick(dt);
             Floats.Tick(dt, Host.MainCamera);
             Floats.Show(hud);

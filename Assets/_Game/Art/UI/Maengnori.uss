@@ -202,7 +202,7 @@ Label { margin: 0; padding: 0; }
 .toast__title { font-size: 16px; -unity-font-definition: var(--f-serif); }
 .toast__body { font-size: 13px; color: var(--paper-soft); white-space: normal; }
 
-.float { position: absolute; font-size: 17px; -unity-font-definition: var(--f-serif); text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9); -unity-text-align: middle-center; width: 200px; margin-left: -100px; }
+.float { position: absolute; font-size: 17px; -unity-font-definition: var(--f-serif); -unity-text-outline-width: 0.8px; -unity-text-outline-color: rgba(6, 8, 13, 0.85); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95); -unity-text-align: middle-center; width: 200px; margin-left: -100px; }
 
 /* ─── 안내와 비문 ─── */
 .guide { position: absolute; left: 0; right: 408px; bottom: 138px; align-items: center; transition-property: opacity; transition-duration: 0.4s; }
