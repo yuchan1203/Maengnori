@@ -689,12 +689,13 @@ namespace Maengnori.Core
 
         public int MaxAffordableLotus(int t, double budget, int limit = 200)
         {
+            // LotusCostTotal과 같은 차례로 더해야 큰 수에서도 한 송이가 어긋나지 않는다
             int n = 0;
-            while (n < limit)
+            double sum = 0;
+            while (n < limit && TotalLotus + n < LotusCapacity)
             {
-                double c = LotusCost(t, n);
-                if (c > budget || TotalLotus + n >= LotusCapacity) break;
-                budget -= c;
+                sum += LotusCost(t, n);
+                if (sum > budget) break;
                 n++;
             }
             return n;

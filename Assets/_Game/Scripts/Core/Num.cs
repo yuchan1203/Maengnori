@@ -28,7 +28,7 @@ namespace Maengnori.Core
             }
 
             int e = (int)Math.Floor(Math.Log10(v) + 1e-12);
-            if (Scientific) return (v / Math.Pow(10, e)).ToString("0.00", Inv) + "e" + e;
+            if (Scientific) return Power(v / Math.Pow(10, e), e, "e");
 
             int u = Math.Min(e / 4, Units.Length - 1);
             double m = v / Math.Pow(10, 4.0 * u);
@@ -37,19 +37,29 @@ namespace Maengnori.Core
                 u++;
                 m /= 10000;
             }
-            if (m >= 1e6) return (m / Math.Pow(10, Math.Floor(Math.Log10(m)))).ToString("0.00", Inv)
-                                 + "×10^" + (int)Math.Floor(Math.Log10(m)) + " " + Units[u];
-            string digits = m >= 1000 ? m.ToString("#,##0", Inv)
-                : m >= 100 ? m.ToString("0.0", Inv)
-                : m >= 10 ? m.ToString("0.00", Inv)
+            if (m >= 1e6)
+            {
+                int k = (int)Math.Floor(Math.Log10(m));
+                return Power(m / Math.Pow(10, k), k, "×10^") + " " + Units[u];
+            }
+            // 반올림해서 자릿수가 하나 늘 값은 미리 다음 칸으로 넘긴다
+            string digits = m >= 999.95 ? m.ToString("#,##0", Inv)
+                : m >= 99.995 ? m.ToString("0.0", Inv)
+                : m >= 9.9995 ? m.ToString("0.00", Inv)
                 : m.ToString("0.000", Inv);
             return digits + Units[u];
         }
 
+        static string Power(double head, int e, string mark)
+        {
+            if (head >= 9.995) { head /= 10; e++; }
+            return head.ToString("0.00", Inv) + mark + e;
+        }
+
         public static string Mult(double v)
         {
-            if (v < 10) return "×" + v.ToString("0.00", Inv);
-            if (v < 100) return "×" + v.ToString("0.0", Inv);
+            if (v < 9.995) return "×" + v.ToString("0.00", Inv);
+            if (v < 99.95) return "×" + v.ToString("0.0", Inv);
             return "×" + Format(v);
         }
 
