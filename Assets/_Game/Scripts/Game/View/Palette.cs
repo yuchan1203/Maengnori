@@ -45,11 +45,11 @@ namespace Maengnori
         /// <summary>음마다 다른 꽃의 생김새. x 길이, y 폭, z 벌어짐, w 뾰족함. 색을 가리기 어려운 사람도 모양으로 안다.</summary>
         public static readonly Vector4[] ToneShapes =
         {
-            new Vector4(1.00f, 1.00f, 1.00f, 0.30f),
-            new Vector4(1.10f, 0.74f, 0.86f, 0.85f),
-            new Vector4(0.96f, 1.16f, 1.12f, 0.10f),
-            new Vector4(0.92f, 0.90f, 0.70f, 0.55f),
-            new Vector4(1.16f, 0.66f, 0.95f, 1.00f),
+            new Vector4(0.94f, 1.24f, 1.00f, 0.00f), // 궁: 넓고 둥근 사발
+            new Vector4(1.26f, 0.54f, 0.98f, 1.00f), // 상: 가늘고 긴 별
+            new Vector4(0.98f, 1.12f, 0.52f, 0.20f), // 우: 오므린 잔
+            new Vector4(1.10f, 0.86f, 1.32f, 0.45f), // 각: 물 위에 납작하게 편 잎
+            new Vector4(1.34f, 0.58f, 0.66f, 1.00f), // 치: 위로 타오르는 불꽃
             new Vector4(1.18f, 1.02f, 1.05f, 0.45f)
         };
 
