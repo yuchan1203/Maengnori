@@ -394,7 +394,7 @@ namespace Maengnori.UI
     {
         readonly VisualElement _veil, _skip, _words;
         readonly Label _line, _sub, _bigA, _bigB;
-        readonly InkWash _wash;
+        readonly InkWash _wash, _skipWash;
         float _veilNow, _veilTo, _veilSpeed = 1;
 
         public StoryOverlay()
@@ -404,7 +404,9 @@ namespace Maengnori.UI
             Add(_veil = Ui.Box("fill veil"));
             Add(Ui.Box("big", _bigA = Ui.Text("", "big__a"), _bigB = Ui.Text("", "big__b")));
             Add(_words = Ui.Box("epitaph", _wash = new InkWash(NightInk), _line = Ui.Text("", "epitaph__text"), _sub = Ui.Text("", "epitaph__sub")));
-            Add(_skip = Ui.Text("누르면 넘어간다", "skip"));
+            _skipWash = new InkWash(NightInk);
+            _skipWash.AddToClassList("skip__wash");
+            Add(_skip = Ui.Box("skip", _skipWash, Ui.Text("누르면 넘어간다")));
             _line.style.opacity = _sub.style.opacity = _bigA.style.opacity = _bigB.style.opacity = _wash.style.opacity = 0;
             _skip.style.opacity = 0;
         }
@@ -419,7 +421,7 @@ namespace Maengnori.UI
         /// <summary>해가 뜨면 글씨를 종이 위의 먹빛으로 바꾼다.</summary>
         public void Day(bool on)
         {
-            _wash.Tint = on ? DayWash : NightInk;
+            _wash.Tint = _skipWash.Tint = on ? DayWash : NightInk;
             EnableInClassList("day", on);
         }
 
@@ -523,7 +525,10 @@ namespace Maengnori.UI
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("guide");
-            Add(_box = Ui.Box("guide__box", _text = Ui.Text("", "guide__text")));
+            // 테두리를 두르면 누르는 단추처럼 보인다. 먹만 번지게 한다
+            var under = new InkWash(Ink.A(Palette.Shade, 0.90f));
+            under.AddToClassList("guide__wash");
+            Add(_box = Ui.Box("guide__box", under, _text = Ui.Text("", "guide__text")));
             style.opacity = 0;
             for (int i = 0; i < _left.Length; i++) _left[i] = First;
         }
