@@ -85,6 +85,9 @@ namespace Maengnori.Core
         public readonly float[] StrokeLength = new float[MaxStrokes];
         public readonly bool[] StrokeClosed = new bool[MaxStrokes];
 
+        /// <summary>실제로 따라간 길(호수 좌표). 침묵석에 막힌 마디는 그 둘레로 비켜 간다.</summary>
+        public readonly List<Stroke> Paths = new List<Stroke>();
+
         public int Placed { get; private set; }
         /// <summary>길을 따라 이웃한 줄 사이의 가장 넓은 간격. 물결 반경보다 크면 길이 끊긴다.</summary>
         public float WidestGap { get; private set; }
@@ -107,16 +110,19 @@ namespace Maengnori.Core
             Lanes = 1;
             StrokeCount = 0;
             TotalLength = 0;
+            Paths.Clear();
             count = Math.Min(count, LakeSim.MaxLotus);
 
             if (strokes != null)
                 for (int i = 0; i < strokes.Count && StrokeCount < MaxStrokes; i++)
                 {
                     if (strokes[i].Count < 2) continue;
-                    float len = strokes[i].Length(lakeRadius);
-                    if (len < 0.3f) continue;
+                    var path = Detour(strokes[i], lakeRadius, obstacles);
+                    float len = path.Length(1);
+                    if (path.Count < 2 || len < 0.3f) continue;
+                    Paths.Add(path);
                     StrokeLength[StrokeCount] = len;
-                    StrokeClosed[StrokeCount] = strokes[i].closed;
+                    StrokeClosed[StrokeCount] = path.closed;
                     StrokeCount++;
                     TotalLength += len;
                 }
@@ -128,7 +134,7 @@ namespace Maengnori.Core
                 // 한 줄로 모자라면 차로를 덧대고, 호수가 꽉 차면 간격을 좁힌다
                 for (int attempt = 0; attempt < 8; attempt++)
                 {
-                    PlaceAlong(strokes, count, d, lakeRadius, innerRadius, obstacles);
+                    PlaceAlong(count, d, lakeRadius, innerRadius, obstacles);
                     if (Placed >= count) break;
                     d *= 0.92f;
                 }
@@ -154,6 +160,7 @@ namespace Maengnori.Core
             Lanes = 1;
             StrokeCount = 0;
             TotalLength = 0;
+            Paths.Clear();
             count = Math.Min(count, LakeSim.MaxLotus);
             ResetHash(spacing);
             for (int k = 0; k < count * 6 && Placed < count; k++)
@@ -194,8 +201,7 @@ namespace Maengnori.Core
         /// 줄 간격을 고정하고 가운데 차로부터 바깥으로 채운다. 연꽃이 늘어도 이미 심긴 자리는 그대로라서
         /// 돌고 있던 물결이 흐트러지지 않는다.
         /// </summary>
-        void PlaceAlong(IReadOnlyList<Stroke> strokes, int count, float d,
-            float lake, float inner, IReadOnlyList<Obstacle> obstacles)
+        void PlaceAlong(int count, float d, float lake, float inner, IReadOnlyList<Obstacle> obstacles)
         {
             ResetHash(d);
             _rows.Clear();
@@ -203,14 +209,10 @@ namespace Maengnori.Core
             Lanes = 1;
             bool single = count * d <= TotalLength;
             float used = 0;
-            int si = -1;
-            for (int i = 0; i < strokes.Count && si + 1 < StrokeCount; i++)
+            for (int si = 0; si < StrokeCount; si++)
             {
-                var stroke = strokes[i];
-                if (stroke.Count < 2) continue;
-                float len = stroke.Length(lake);
-                if (len < 0.3f) continue;
-                si++;
+                var stroke = Paths[si];
+                float len = StrokeLength[si];
                 int rows;
                 if (single)
                 {
@@ -222,7 +224,7 @@ namespace Maengnori.Core
 
                 float step = stroke.closed ? len / rows : rows > 1 ? len / (rows - 1) : 0;
                 WidestGap = Math.Max(WidestGap, step);
-                Sample(stroke, lake);
+                Sample(stroke);
                 int seg = 0;
                 for (int r = 0; r < rows; r++)
                 {
@@ -291,7 +293,98 @@ namespace Maengnori.Core
             }
         }
 
-        void Sample(Stroke s, float scale)
+        // 이보다 작은 것은 물결이 건너뛰므로 길을 굽히지 않는다
+        const float DetourFrom = 0.9f, PathStep = 0.25f;
+
+        /// <summary>획을 호수 좌표로 옮기고, 침묵석을 지나는 마디는 지나던 쪽 둘레로 돌린다. 그래야 고리가 돌 하나에 끊기지 않는다.</summary>
+        static Stroke Detour(Stroke s, float scale, IReadOnlyList<Obstacle> obstacles)
+        {
+            var path = new Stroke { closed = s.closed && s.Count > 2 };
+            int n = s.Count, parts = path.closed ? n : n - 1;
+            for (int i = 0; i < parts; i++)
+            {
+                float ax = s.x[i] * scale, ay = s.y[i] * scale;
+                float dx = s.x[(i + 1) % n] * scale - ax, dy = s.y[(i + 1) % n] * scale - ay;
+                int cut = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dy * dy) / PathStep));
+                for (int k = 0; k < cut; k++) path.Add(ax + dx * k / cut, ay + dy * k / cut);
+            }
+            if (!path.closed) path.Add(s.x[n - 1] * scale, s.y[n - 1] * scale);
+            if (obstacles != null)
+                for (int i = 0; i < obstacles.Count; i++)
+                    if (obstacles[i].Radius >= DetourFrom) path = Around(path, obstacles[i]);
+            return path;
+        }
+
+        static Stroke Around(Stroke p, Obstacle o)
+        {
+            float rim = o.Radius + 0.03f;
+            int n = p.Count, inside = 0;
+            bool In(int i)
+            {
+                float dx = p.x[i] - o.X, dy = p.y[i] - o.Y;
+                return dx * dx + dy * dy < rim * rim;
+            }
+            double Angle(int i) => Math.Atan2(p.y[i] - o.Y, p.x[i] - o.X);
+            for (int i = 0; i < n; i++) if (In(i)) inside++;
+            if (inside == 0) return p;
+
+            var r = new Stroke { closed = p.closed };
+            void OnRim(double a) => r.Add(o.X + (float)Math.Cos(a) * rim, o.Y + (float)Math.Sin(a) * rim);
+            if (inside == n)
+            {
+                for (int i = 0; i < n; i++) OnRim(Angle(i));
+                return r;
+            }
+            int start = 0;
+            if (p.closed) while (In(start)) start++;
+            for (int i = 0; i < n;)
+            {
+                int at = (start + i) % n;
+                if (!In(at)) { r.Add(p.x[at], p.y[at]); i++; continue; }
+                int j = i;
+                while (j < n && In((start + j) % n)) j++;
+                // 열린 획이 돌 안에서 시작하거나 끝나면 그 토막은 버린다
+                if (p.closed || (i > 0 && j < n))
+                {
+                    double from = Angle((start + i - 1 + n) % n), prev = from, sweep = 0;
+                    for (int k = i; k <= j; k++)
+                    {
+                        double a = Angle((start + k) % n);
+                        sweep += Math.IEEERemainder(a - prev, Math.PI * 2);
+                        prev = a;
+                    }
+                    sweep = Math.IEEERemainder(sweep, Math.PI * 4) % (Math.PI * 2);
+                    int steps = Math.Max(2, (int)Math.Ceiling(Math.Abs(sweep) * rim / PathStep));
+                    for (int k = 1; k < steps; k++) OnRim(from + sweep * k / steps);
+                }
+                i = j;
+            }
+            Smooth(r, o, rim);
+            return r;
+        }
+
+        // 길이 둘레를 만나는 모서리를 붓질처럼 굴린다
+        static void Smooth(Stroke r, Obstacle o, float rim)
+        {
+            int n = r.Count;
+            for (int pass = 0; pass < 6; pass++)
+                for (int i = r.closed ? 0 : 1; i < (r.closed ? n : n - 1); i++)
+                {
+                    float dx = r.x[i] - o.X, dy = r.y[i] - o.Y;
+                    float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                    if (d > rim + 1.1f) continue;
+                    int a = (i - 1 + n) % n, b = (i + 1) % n;
+                    float x = r.x[i] * 0.5f + (r.x[a] + r.x[b]) * 0.25f, y = r.y[i] * 0.5f + (r.y[a] + r.y[b]) * 0.25f;
+                    dx = x - o.X;
+                    dy = y - o.Y;
+                    d = (float)Math.Sqrt(dx * dx + dy * dy);
+                    if (d < rim && d > 1e-4f) { x = o.X + dx / d * rim; y = o.Y + dy / d * rim; }
+                    r.x[i] = x;
+                    r.y[i] = y;
+                }
+        }
+
+        void Sample(Stroke s)
         {
             _sx.Clear();
             _sy.Clear();
@@ -300,7 +393,7 @@ namespace Maengnori.Core
             int n = s.Count + (s.closed && s.Count > 2 ? 1 : 0);
             for (int i = 0; i < n; i++)
             {
-                float x = s.x[i % s.Count] * scale, y = s.y[i % s.Count] * scale;
+                float x = s.x[i % s.Count], y = s.y[i % s.Count];
                 if (i > 0)
                 {
                     float dx = x - _sx[i - 1], dy = y - _sy[i - 1];

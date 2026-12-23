@@ -292,11 +292,10 @@ namespace Maengnori
             if (!g.BrushUnlocked) { _pathMesh.Clear(); return; }
             // 줄이 여럿이어도 붓 자국은 한 획의 굵기로 둔다. 넓히면 굽은 안쪽에서 띠가 겹친다
             const float half = 0.62f;
-            foreach (var s in g.Perm.strokes)
+            foreach (var s in g.Layout.Paths)
             {
-                if (s.Count < 2) continue;
                 var m = new Mesh();
-                MeshKit.Path(m, s, g.LakeRadius, half);
+                MeshKit.Path(m, s, 1, half);
                 _combine.Add(new CombineInstance { mesh = m, transform = Matrix4x4.identity });
             }
             _pathMesh.Clear();
