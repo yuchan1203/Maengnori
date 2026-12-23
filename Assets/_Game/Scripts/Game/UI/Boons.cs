@@ -22,6 +22,22 @@ namespace Maengnori.UI
             }
         }
 
+        /// <summary>화두가 북돋는 것을 보여 주는 장면.</summary>
+        public static Scene Play(Feel f)
+        {
+            switch (f)
+            {
+                case Feel.Reach: return Scene.Wide;
+                case Feel.Rest: return Scene.Breath;
+                case Feel.Tap: return Scene.Strike;
+                case Feel.Overlap: return Scene.Overlap;
+                case Feel.Streak: return Scene.Harmony;
+                case Feel.Fever: return Scene.Fever;
+                case Feel.Band: return Scene.Drum;
+                default: return Scene.Clear;
+            }
+        }
+
         /// <summary>별 하나의 그림. 한 음만 키우는 별에는 그 음의 꽃을 쓴다.</summary>
         public static Sign Of(StarDef d) => d.Boon == Boon.ToneUp ? Signs.Lotus(d.Tone) : d.Boon == Boon.Grow ? Signs.Lotus((int)Tone.Gak) : Of(d.Boon);
 
@@ -128,6 +144,36 @@ namespace Maengnori.UI
                 case 37: case 39: return Sign.NewYear;
                 default: return Of(Content.Achievements[i].Kind);
             }
+        }
+
+        /// <summary>업적을 이루는 길을 보여 주는 장면. 보여 줄 것이 마땅치 않으면 없다.</summary>
+        public static Scene? PlayFeat(int i)
+        {
+            var d = Content.Achievements[i];
+            switch (d.Kind)
+            {
+                case FeatKind.First: return i == 2 ? Scene.Path : i == 6 ? Scene.Overlap : Scene.Harmony;
+                case FeatKind.Ring: return Scene.Strike;
+                case FeatKind.Chain: return Scene.Ensemble;
+                case FeatKind.Streak: return Scene.Harmony;
+                case FeatKind.Lotus: return Scene.Milestone;
+                case FeatKind.Fever: return Scene.Fever;
+                case FeatKind.Guest: return Scene.Guest;
+                case FeatKind.Ghost: return Scene.Rest;
+                case FeatKind.Star: return Scene.Kindle;
+                // 막을 넘기려면 그 막의 돌을 깨야 한다
+                case FeatKind.Season: if (i == 3) return Scene.StoneAny; if (i == 39) return null; return Scenes.Rule(Content.Acts[(int)d.Goal - 1].StoneRule);
+                case FeatKind.Alone: if (i == 11) return Scene.Wide; return null;
+                default: return null;
+            }
+        }
+
+        /// <summary>업적까지 온 길.</summary>
+        public static string Way(int i, Game g)
+        {
+            var d = Content.Achievements[i];
+            double now = System.Math.Min(d.Goal, d.Now(g));
+            return i == 4 ? Num.Time(now) + " / " + Num.Time(d.Goal) : i == 11 ? Num.Percent(now) + " / " + Num.Percent(d.Goal) : Num.Format(now) + " / " + Num.Format(d.Goal);
         }
 
         /// <summary>업적의 목표를 적는 말. 그림만으로 되는 것은 비운다.</summary>

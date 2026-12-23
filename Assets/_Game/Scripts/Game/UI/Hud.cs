@@ -89,7 +89,7 @@ namespace Maengnori.UI
             _ui.Tip.Attach(_fever, Side.Below, t => t.Play(Scene.Fever));
             _ui.Tip.Attach(_wind, Side.Below, t => t.Play(Scene.Guest));
             _ui.Tip.Attach(_breath, Side.Below, t => t.Play(Scene.Heavy));
-            _ui.Tip.Attach(_koan, Side.Below, KoanTip);
+            _ui.Tip.Attach(_koan, Side.Below, t => StillScreen.Explain(t, G, G.Run.koan));
             Add(_echoBox = Ui.Box("echo", Ui.Box("echo__line", new SignIcon(Sign.Echo, 46).Of(Palette.Gold), _echo = Ui.Text("0", "echo__value")), _rate = Ui.Text("", "echo__rate"), _chips));
         }
 
@@ -114,15 +114,6 @@ namespace Maengnori.UI
             under.AddToClassList("wuxing__wash");
             _dialBox = Ui.Box("wuxing__box", under, _dial);
             Add(Ui.Box("season", wash, _season = Ui.Text("", "season__name"), _stone, _dialBox));
-        }
-
-        void KoanTip(Tip t)
-        {
-            var k = Content.Koans[G.Run.koan];
-            t.Name(k.Name);
-            t.Row(Boons.Of(k.Gain), k.GainBy, Palette.Gold);
-            t.Row(Boons.Of(k.Loss), k.LossBy, Palette.Vermilion, k.LossBy == "");
-            if (!G.Perm.enlightened[G.Run.koan]) t.Row(Sign.Awake, Num.Format(G.Run.echoTotal) + " / " + Num.Format(G.EnlightenAt));
         }
 
         void StoneTip(Tip t)

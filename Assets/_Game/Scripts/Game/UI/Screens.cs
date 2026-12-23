@@ -130,7 +130,19 @@ namespace Maengnori.UI
             picto.AddToClassList("still__picto");
             _goBtn = Ui.Box("btn btn--gold still__go", _goSign = new SignIcon(Sign.Still, 30).Of(Palette.Gold), _go = Ui.Text("")).Press(Go);
             Add(Sheet("still", head, Ui.Box("still__body", picto, get),
-                Ui.Box("still__fate", lost, To(26), kept), _koans, Ui.Box("sheet__foot", _goBtn)));
+                Ui.Box("still__fate", lost, kept), _koans, Ui.Box("sheet__foot", _goBtn)));
+        }
+
+        /// <summary>화두 하나를 풀어 보인다. 북돋는 것은 움직이는 그림으로, 얻고 잃는 것과 깨달음은 수로 적는다.</summary>
+        public static void Explain(Tip t, Game g, int koan)
+        {
+            var d = Content.Koans[koan];
+            bool awake = g.Perm.enlightened[koan];
+            t.Name(d.Name).Play(Boons.Play(d.Gain));
+            t.Row(Boons.Of(d.Gain), d.GainBy, Palette.Gold);
+            t.Row(Boons.Of(d.Loss), d.LossBy, Palette.Vermilion, d.LossBy == "");
+            if (koan == g.Run.koan && !awake) t.Row(Sign.Awake, Num.Format(g.Run.echoTotal) + " / " + Num.Format(g.EnlightenAt));
+            else t.Row(Sign.Awake, "×1.6", awake ? Palette.Gold : Palette.Paper);
         }
 
         VisualElement Card(int i)
@@ -151,6 +163,8 @@ namespace Maengnori.UI
                 c.Add(Ui.Text(d.Name, "koan__name"));
                 c.Add(Ui.Box("koan__line", new Worth(Boons.Of(d.Gain), "koan__gain", 26).Of(Palette.Gold).Set(d.GainBy), Loss(d)));
                 c.Add(_awake[i]);
+                // 둘째 줄에서는 아래로 펴 첫 줄의 화두를 가리지 않는다
+                UI.Tip.Attach(c, () => c.worldBound.yMin > _koans.worldBound.yMin + 40 ? Side.Below : Side.Above, t => Explain(t, G, i));
             }
             return c.Press(() => { _koan = i; UiSound.Click(); Refresh(); });
         }
@@ -229,7 +243,7 @@ namespace Maengnori.UI
                 _awake[i].Show(i > 0 && G.Perm.enlightened[i]);
             }
             _goBtn.EnableInClassList("btn--gold", act || bloom);
-            _goSign.Sign = act ? Signs.Season(next) : bloom ? Sign.Ghost : Sign.Night;
+            _goSign.Sign = act ? Signs.Season(next) : Sign.Still;
             _goSign.Tint = act || bloom ? Palette.Gold : Palette.Paper;
             _go.Set(act ? Content.Acts[next].Season : "고요에 든다");
         }
@@ -374,6 +388,8 @@ namespace Maengnori.UI
                     var b = new Bead { Index = i, Ring = new RingGauge(3.4f), Icon = new SignIcon(Boons.Feat(i), 26) };
                     string goal = Boons.Goal(i);
                     b.Root = Ui.Box("bead", Ui.Box("bead__ball", b.Ring, b.Icon), goal == "" ? null : Ui.Text(goal, "bead__goal"));
+                    b.Root.pickingMode = PickingMode.Position;
+                    ui.Tip.Attach(b.Root, Side.Right, t => Explain(t, i));
                     strand.Add(b.Root);
                     _beads.Add(b);
                 }
@@ -383,6 +399,16 @@ namespace Maengnori.UI
                 Ui.Box("sheet__head", _sum = new Worth(Sign.Feat, "feats__sum", 38).Of(Palette.Gold), To(20), _echo = new Worth(Sign.Echo, "feats__sum", 34).Of(Palette.Gold), Ui.Box("grow"),
                     _time = new Worth(Sign.Time, "feats__stat", 24), _rung = new Worth(Sign.Echo, "feats__stat", 24), _nights = new Worth(Sign.Night, "feats__stat", 24), Cross()),
                 new BrushRule(Ink.A(Palette.Paper, 0.6f)) { style = { height = 10, flexShrink = 0 } }, hall));
+        }
+
+        /// <summary>구슬 하나를 풀어 보인다. 이루는 길과 온 만큼, 이루면 얻는 것이다.</summary>
+        void Explain(Tip t, int i)
+        {
+            bool on = G.Perm.achievements[i];
+            var scene = Boons.PlayFeat(i);
+            if (scene.HasValue) t.Play(scene.Value);
+            t.Row(Boons.Feat(i), Boons.Way(i, G), on ? Palette.Gold : Palette.Paper);
+            t.Row(Sign.Echo, "+5%", on ? Palette.Gold : Ink.A(Palette.Paper, 0.6f));
         }
 
         public override void OnOpen()
@@ -561,9 +587,11 @@ namespace Maengnori.UI
         public EndingCard(GameUi ui) : base(ui, "ending")
         {
             _rows = Ui.Box("credits__rows");
-            _again = new HoldButton("iconbtn", () => UI.StartOver(), new SignIcon(Sign.Again, 24).Of(new Color(0.72f, 0.20f, 0.13f)));
+            _again = new HoldButton("credits__b", () => UI.StartOver(), new SignIcon(Sign.Again, 24).Of(new Color(0.72f, 0.20f, 0.13f)), Ui.Text("처음부터"));
+            var stay = Day(Sign.Sunrise, "btn--gold credits__b", () => UI.Close());
+            stay.Add(Ui.Text("호수 보기"));
             var card = Ui.Box("credits", new BrushFrame(Ink.A(Palette.DayInk, 0.62f)), new Logo("logo--card"), _rows,
-                Ui.Box("sheet__foot", _again, Ui.Box("grow"), Day(Sign.Gear, "", () => UI.Open(UI.Settings)), Day(Sign.Door, "", ui.Quit), Day(Sign.Sunrise, "btn--gold", () => UI.Close())));
+                Ui.Box("sheet__foot", _again, Ui.Box("grow"), Day(Sign.Gear, "", () => UI.Open(UI.Settings)), Day(Sign.Door, "", ui.Quit), stay));
             card.pickingMode = PickingMode.Position;
             Add(card);
         }

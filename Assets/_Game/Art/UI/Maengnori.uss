@@ -402,7 +402,10 @@ Label { margin: 0; padding: 0; }
 .credits .btn:hover { background-color: rgba(90, 60, 40, 0.22); border-color: rgb(90, 60, 40); }
 .credits .btn--gold { background-color: rgb(168, 52, 36); border-color: rgb(140, 40, 28); }
 .credits .btn--gold:hover { background-color: rgb(190, 64, 44); border-color: rgb(140, 40, 28); }
-.credits .btn--red { margin-left: 0; }
+.credits .btn--red { margin-left: 0; color: rgb(168, 52, 36); }
+.credits .btn--gold { color: rgb(255, 245, 224); }
+.credits__b { width: auto; height: 52px; padding: 0 18px; font-size: 17px; }
+.credits .iconbtn.credits__b { width: auto; padding: 0 18px; }
 
 /* 여운꽃 필 자리를 고를 때 */
 .notice { position: absolute; left: 0; right: 0; bottom: 48px; flex-direction: row; justify-content: center; align-items: center; }

@@ -40,9 +40,12 @@ namespace Maengnori.UI
             this.Show(false);
         }
 
-        public void Attach(VisualElement e, Side side, Action<Tip> fill)
+        public void Attach(VisualElement e, Side side, Action<Tip> fill) => Attach(e, () => side, fill);
+
+        /// <param name="side">자리에 따라 펴는 쪽이 달라지는 것에 쓴다.</param>
+        public void Attach(VisualElement e, Func<Side> side, Action<Tip> fill)
         {
-            e.RegisterCallback<PointerEnterEvent>(_ => Open(e, side, fill));
+            e.RegisterCallback<PointerEnterEvent>(_ => Open(e, side(), fill));
             e.RegisterCallback<PointerLeaveEvent>(_ => { if (_anchor == e) Close(); });
             e.RegisterCallback<DetachFromPanelEvent>(_ => { if (_anchor == e) Close(); });
         }
