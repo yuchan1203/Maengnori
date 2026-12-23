@@ -126,6 +126,7 @@ namespace Maengnori.UI
             int need = G.LotusShort;
             _help.text = need > 0
                 ? $"연꽃이 성기어 물결이 길을 건너지 못한다. <color=#F2B84B>{need}송이</color>를 더 심거나 길을 줄인다."
+                : G.LoopTooShort ? "고리가 짧아 물결이 제 꼬리에 닿아 꺼진다. 더 크게 긋거나 <color=#F2B84B>빠른 숨결</color>을 익힌다."
                 : Help;
             _undo.EnableInClassList("btn--off", !_ui.Input.Brush.CanUndo);
             _keep.EnableInClassList("btn--off", G.Pattern != PatternId.Free || G.Perm.strokes.Count == 0);

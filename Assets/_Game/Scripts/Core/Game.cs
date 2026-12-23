@@ -539,6 +539,18 @@ namespace Maengnori.Core
             }
         }
 
+        /// <summary>직접 그은 고리 가운데 물결이 제 꼬리를 물고 꺼질 만큼 짧은 것이 있는가.</summary>
+        public bool LoopTooShort
+        {
+            get
+            {
+                if (Pattern != PatternId.Free) return false;
+                float need = P.WaveSpeed * P.Recharge[0];
+                foreach (var s in Perm.strokes) if (s.closed && s.Length(LakeRadius) < need) return true;
+                return false;
+            }
+        }
+
         void RebuildLayout()
         {
             _layoutDirty = false;
