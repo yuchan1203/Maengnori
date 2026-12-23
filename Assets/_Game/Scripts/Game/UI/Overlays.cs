@@ -476,7 +476,7 @@ namespace Maengnori.UI
             public Func<Game, bool> When, Done;
             /// <summary>해낼 때까지 거두지 않는다. 이것을 모르면 놀이가 시작되지 않는다.</summary>
             public bool Stay;
-            /// <summary>잠깐만 할 수 있는 일이라 다른 안내보다 먼저 보인다.</summary>
+            /// <summary>때가 온 일이라 다른 안내보다 먼저 보인다.</summary>
             public bool Now;
         }
 
@@ -489,7 +489,7 @@ namespace Maengnori.UI
             new Step { Text = "<color=#F2B84B>붓(B)</color>을 들고 호수에 길을 긋거나 도안을 고른다", When = g => g.BrushUnlocked, Done = g => g.Perm.pattern != 0 || g.Stats.strokesDrawn > 0 || g.Stage >= 3 },
             new Step { Text = "길 위를 누르면 물결이 그은 방향으로 꼬리를 물고 흐른다", When = g => g.BrushUnlocked && g.Layout.StrokeCount > 0, Done = g => g.Stats.longestHandsOff >= 12 || g.Stage >= 3 },
             new Step { Text = "<color=#E6EEF5>상 연꽃</color>을 심는다. 궁 다음에 상이 울리면 상생이 이어진다", When = g => g.ToneUnlocked(1) && g.Run.echo >= g.LotusCost(1), Done = g => g.Run.lotus[1] > 0 || g.Stats.bestStreak > 0 },
-            new Step { Text = "맥이 찼다. <color=#F2B84B>스페이스</color>나 아래의 맥을 눌러 맥놀이를 일으킨다. 잠시 모든 울림이 커진다", When = g => g.CanRelease, Done = g => g.Stats.fevers > 0 },
+            new Step { Now = true, Text = "맥이 찼다. <color=#F2B84B>스페이스</color>나 아래의 맥을 눌러 맥놀이를 일으킨다. 잠시 모든 울림이 커진다", When = g => g.CanRelease, Done = g => g.Stats.fevers > 0 },
             new Step { Text = "길게 눌러 숨을 모았다가 놓는다. <color=#F2B84B>모아 치기</color>는 멀리까지 울린다", When = g => g.HeavyUnlocked, Done = g => g.Stats.heavies > 0 },
             new Step { Now = true, Text = "손님이 지나간다. 그 곁을 눌러 물결로 맞이한다", When = g => g.Visitor.Active, Done = g => g.Stats.visitors > 0 },
             new Step { Text = "막히면 <color=#F2B84B>고요(Q)</color>에 든다. 오늘 밤의 울림이 여운으로 남는다", When = g => g.StillUnlocked, Done = g => g.Perm.nights > 0 },

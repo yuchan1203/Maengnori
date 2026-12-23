@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Maengnori.Core;
+using Maengnori.UI;
 
 namespace Maengnori.Tests
 {
@@ -569,6 +572,49 @@ namespace Maengnori.Tests
                 SaveSystem.FileName = name;
             }
             Assert.IsFalse(System.IO.File.Exists(main) || System.IO.File.Exists(back) || System.IO.File.Exists(main + ".tmp"));
+        }
+
+        [Test]
+        public void 짧은_고리는_짧다고_알린다()
+        {
+            var g = new Game(At(0, 2, 40));
+            float r = g.P.WaveSpeed * g.P.Recharge[0] / (2 * Mathf.PI * g.LakeRadius);
+            g.SetStrokes(new List<Stroke> { Stroke.Circle(0.5f, 0, r * 0.9f) });
+            Assert.IsTrue(g.LoopTooShort);
+            g.SetStrokes(new List<Stroke> { Stroke.Circle(0.4f, 0, r * 1.2f) });
+            Assert.IsFalse(g.LoopTooShort);
+            g.ChoosePattern(PatternId.BigRing);
+            Assert.IsFalse(g.LoopTooShort, "도안은 언제나 돌 만큼 크다");
+        }
+
+        [Test]
+        public void 하지_않은_안내도_뒤의_안내에_자리를_내준다()
+        {
+            var d = At(0, 2);
+            d.stats.taps = d.stats.resonances = 500;
+            d.stats.lotusBought = 60;
+            d.run.lotus[1] = 0;
+            d.run.echo = 1e9;
+            d.run.arts[(int)ArtId.Clear] = 2;
+            d.run.arts[(int)ArtId.Overlap] = 4;
+            var g = new Game(d);
+            var guide = new GuideLine();
+            HashSet<string> Watch(float seconds)
+            {
+                var seen = new HashSet<string>();
+                for (float t = 0; t < seconds; t += 0.1f)
+                {
+                    guide.Tick(0.1f, g, false);
+                    if (guide.style.opacity.value > 0) seen.Add(guide.Q<Label>().text);
+                }
+                return seen;
+            }
+            Assert.IsTrue(Watch(20).Single().Contains("길 위를 누르면"));
+            var later = Watch(60);
+            Assert.IsTrue(later.Any(s => s.Contains("상 연꽃")), "앞의 안내를 하지 않아도 다음 것이 나온다");
+            g.Run.pulse = 3;
+            Assert.IsTrue(Watch(3).Any(s => s.Contains("맥이 찼다")), "때가 온 일은 먼저 알린다");
+            Assert.IsTrue(Watch(300).Any(s => s.Contains("길 위를 누르면")), "물러난 안내는 나중에 다시 나온다");
         }
 
         [Test]
