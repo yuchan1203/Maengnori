@@ -97,6 +97,9 @@ namespace Maengnori.BalanceSim
             }
             res.Nights = g.Perm.nights;
             res.Lines.Add(Row("끝", Snap(g, bot)));
+            var lit = new List<string>();
+            for (int i = 0; i < Content.Stars.Length; i++) lit.Add($"{Content.Stars[i].Name} {g.Perm.stars[i]}/{Content.Stars[i].Max}");
+            res.Lines.Add("        별 " + string.Join(", ", lit));
             return res;
         }
 
