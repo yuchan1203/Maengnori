@@ -28,7 +28,7 @@ Shader "Maengnori/Water"
             float _Mirror, _Distort, _Ripple;
             CBUFFER_END
             TEXTURE2D(_ReflectTex); SAMPLER(sampler_ReflectTex);
-            float4 _SurfaceTex_TexelSize;
+            float4 _SurfaceTex_TexelSize, _ReflectTex_TexelSize;
 
             struct Varyings { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; };
 
@@ -55,6 +55,20 @@ Shader "Maengnori/Water"
                 a = ValueNoise(q);
                 g += float2(ValueNoise(q + float2(e, 0)) - a, ValueNoise(q + float2(0, e)) - a) / e * float2(.012, .020);
                 return g;
+            }
+
+            // 물에 비친 모습은 가까울수록 번진다. 물결에 찢긴 꽃잎이 지글거리는 무늬가 되지 않고 수채처럼 풀린다
+            float3 Mirror(float2 uv, float dist)
+            {
+                float lod = lerp(2.5, .4, saturate(dist / 42));
+                float2 r = _ReflectTex_TexelSize.xy * exp2(lod) * .8;
+                uv = saturate(uv);
+                float3 c = SAMPLE_TEXTURE2D_LOD(_ReflectTex, sampler_ReflectTex, uv, lod).rgb * .28;
+                c += SAMPLE_TEXTURE2D_LOD(_ReflectTex, sampler_ReflectTex, uv + r * float2(1, .45), lod).rgb * .18;
+                c += SAMPLE_TEXTURE2D_LOD(_ReflectTex, sampler_ReflectTex, uv + r * float2(-.45, 1), lod).rgb * .18;
+                c += SAMPLE_TEXTURE2D_LOD(_ReflectTex, sampler_ReflectTex, uv - r * float2(1, .45), lod).rgb * .18;
+                c += SAMPLE_TEXTURE2D_LOD(_ReflectTex, sampler_ReflectTex, uv - r * float2(-.45, 1), lod).rgb * .18;
+                return c;
             }
 
             half4 Frag(Varyings i) : SV_Target
@@ -85,7 +99,7 @@ Shader "Maengnori/Water"
 
                 float2 suv = GetNormalizedScreenSpaceUV(i.cs);
                 float2 off = N.xz * _Distort * float2(.55, .9) * saturate(14 / dist);
-                float3 refl = SAMPLE_TEXTURE2D(_ReflectTex, sampler_ReflectTex, saturate(suv + off)).rgb;
+                float3 refl = Mirror(suv + off, dist);
                 float f = pow(1 - saturate(dot(N, V)), 4);
                 float mirror = lerp(_Mirror, 1, f);
 

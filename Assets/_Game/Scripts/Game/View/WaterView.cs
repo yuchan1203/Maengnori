@@ -15,6 +15,7 @@ namespace Maengnori
         GameHost _host;
         Camera _main, _mirror;
         RenderTexture _rt;
+        CommandBuffer _mips;
         Mesh _plane;
         Material _mat;
         MeshRenderer _renderer;
@@ -24,6 +25,7 @@ namespace Maengnori
             _host = host;
             _main = main;
             _mat = new Material(host.Art.water);
+            _mips = new CommandBuffer { name = "Mirror Mips" };
             _plane = MeshKit.WaterPlane(420);
             var go = new GameObject("Water") { layer = WaterLayer };
             go.transform.SetParent(transform, false);
@@ -60,6 +62,7 @@ namespace Maengnori
             RenderPipelineManager.beginCameraRendering -= Begin;
             RenderPipelineManager.endCameraRendering -= End;
             if (_rt != null) { _rt.Release(); Destroy(_rt); }
+            _mips?.Release();
         }
 
         void Begin(ScriptableRenderContext ctx, Camera cam)
@@ -74,6 +77,10 @@ namespace Maengnori
             if (cam != _mirror) return;
             GL.invertCulling = false;
             Shader.SetGlobalFloat(IdPass, 0);
+            // 가까운 물에 비친 꽃을 번지게 하려고 작게 줄인 그림들을 만들어 둔다. 주 카메라보다 먼저 돈다
+            _mips.Clear();
+            _mips.GenerateMips(_rt);
+            ctx.ExecuteCommandBuffer(_mips);
         }
 
         /// <summary>주 카메라가 자리를 잡은 뒤에 부른다.</summary>
@@ -88,7 +95,7 @@ namespace Maengnori
                 _mirror.targetTexture = null;
                 if (_rt != null) { _rt.Release(); Destroy(_rt); }
                 _rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
-                    { name = "Mirror", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                    { name = "Mirror", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = true, autoGenerateMips = false };
                 _rt.Create();
                 _mirror.targetTexture = _rt;
                 Shader.SetGlobalTexture(IdReflect, _rt);
