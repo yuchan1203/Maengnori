@@ -16,6 +16,8 @@ namespace Maengnori
 
         /// <summary>연출이 화면을 잡고 있다. 이때는 물을 두드릴 수 없다.</summary>
         public bool Busy { get; private set; }
+        /// <summary>연출이 진행 중이거나 차례를 기다리고 있다. 다음 돌은 그 뒤에 솟는다.</summary>
+        public bool Due => Busy || _queue.Count > 0;
         /// <summary>연출이 바라는 어둠(0~1).</summary>
         public float Dim { get; private set; }
 
@@ -97,7 +99,11 @@ namespace Maengnori
                     StartCoroutine(Slowdown());
                     if (e.Index < Content.StonesPerAct - 1) Enqueue(StoneBroken(G.Act, e.Index));
                     break;
-                case GameEventKind.ActCleared: Enqueue(ActCleared(e.Index)); break;
+                case GameEventKind.ActCleared:
+                    // 자리를 고르던 고요보다 계절이 먼저 끝났다
+                    _host.Input.CancelStill();
+                    Enqueue(ActCleared(e.Index));
+                    break;
                 case GameEventKind.BellRung:
                     if (e.Index < Content.BellCount) StartCoroutine(Bell(e.Index));
                     break;
@@ -235,18 +241,35 @@ namespace Maengnori
                 var to = new Vector3((x - at.x) * 0.20f, Random.Range(0.8f, 2.2f), (y - at.z) * 0.20f);
                 _host.Lake.Mote(at, to, Color.Lerp(c, Palette.Lin(Palette.Tones[sim.ToneOf[j] % 6]), 0.5f) * 2f, Random.Range(0.09f, 0.16f), Random.Range(1.2f, 2.4f));
             }
-            _host.Lake.Flash(new Vector3(x, 0.4f, y), 4f, c * 2.2f, 1.2f);
-            yield return Hold(1.1f);
+            double gain = G.AfterglowGain;
+            if (gain >= 1) _host.Lake.Flash(new Vector3(x, 0.4f, y), 4f, c * 2.2f, 1.2f);
+            // 호수가 천천히 멎는다. 멎은 동안에는 돌이 깨지거나 울림이 더 쌓이지 않는다
+            _lock = true;
+            for (float t = 0; t < 1.1f; t += Time.unscaledDeltaTime)
+            {
+                _host.Slow = 1 - Mathf.SmoothStep(0, 1, t / 1.1f);
+                yield return null;
+            }
+            _host.Slow = 0;
             _ui.Story.Veil(1, 0.9f);
             yield return Hold(1.0f);
-            double gain = G.AfterglowGain;
-            G.Still(x, y, koan);
-            _host.Cam.Cut(Shot.Night, true);
+            gain = G.AfterglowGain;
+            bool passed = G.Still(x, y, koan);
+            _host.Slow = 1;
             Dim = 0;
+            if (!passed)
+            {
+                // 멎기 직전에 마지막 돌이 깨졌다. 밤은 그대로 두고 막을 마치는 이야기로 넘긴다
+                _ui.Story.Veil(0, 0.6f);
+                Leave();
+                yield break;
+            }
+            _host.Cam.Cut(Shot.Night, true);
             yield return Hold(0.2f);
             _ui.Story.Veil(0, 1.6f);
             _ui.Story.Skippable(true);
-            string sub = "여운 +" + Num.Format(gain) + (koan > 0 ? "  ·  화두 「" + Content.Koans[koan].Name + "」" : "");
+            string sub = gain >= 1 ? "여운 +" + Num.Format(gain) : "";
+            if (koan > 0) sub += (sub == "" ? "" : "  ·  ") + "화두 「" + Content.Koans[koan].Name + "」";
             _ui.Story.Big(Ui.Ordinal(G.Perm.nights + 1) + " 밤", sub);
             yield return Wait(2.9f);
             _ui.Story.HideBig();

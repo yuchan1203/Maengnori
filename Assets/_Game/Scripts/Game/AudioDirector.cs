@@ -258,7 +258,7 @@ namespace Maengnori
         public void Replaced()
         {
             if (_bank == null) return;
-            _ended = false;
+            _ended = _risePending = false;
             _dawn.Stop();
             _cues.Clear();
         }
@@ -271,7 +271,7 @@ namespace Maengnori
             _duck = Mathf.MoveTowards(_duck, 1, dt * 0.35f);
             _noteLevel = Mathf.MoveTowards(_noteLevel, _ended ? 0.22f : busy ? 0.45f : 1, dt * 1.2f);
             _musicFade = Mathf.MoveTowards(_musicFade, _ended || G.Perm.finished ? 0 : 1, dt * 0.3f);
-            if (_risePending && !busy) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
+            if (_risePending && !_host.Story.Due) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
 
             int season = Mathf.Clamp(G.Perm.act, 0, 5);
             float music = S.music * S.master * _duck * _musicFade, air = S.ambient * S.master;
