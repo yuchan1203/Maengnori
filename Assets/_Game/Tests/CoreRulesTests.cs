@@ -1,0 +1,344 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using Maengnori.Core;
+
+namespace Maengnori.Tests
+{
+    /// <summary>화면 없이 규칙만 돌려 약속한 대로 움직이는지 본다.</summary>
+    public sealed class CoreRulesTests
+    {
+        static void Run(Game g, double seconds)
+        {
+            for (int i = 0; i < (int)(seconds * LakeSim.TickRate); i++) g.Step();
+        }
+
+        static List<GameEvent> Drain(Game g)
+        {
+            var all = new List<GameEvent>();
+            while (g.Events.TryPop(out var e)) all.Add(e);
+            return all;
+        }
+
+        /// <summary>act막 stones번째 돌 앞까지 온 저장.</summary>
+        static SaveData At(int act, int stones, int each = 30, PatternId pattern = PatternId.BigRing, int nights = 3)
+        {
+            var d = new SaveData();
+            d.perm.act = act;
+            d.perm.stones = stones;
+            d.perm.nights = nights;
+            d.perm.pattern = (int)pattern;
+            d.run.seconds = 1;
+            d.run.echoTotal = 1;
+            for (int t = 0; t < 5; t++)
+                if (Content.StageOf(act, stones) >= Content.Tones[t].Stage) d.run.lotus[t] = each;
+            return d;
+        }
+
+        [Test]
+        public void 처음에는_여섯_송이로_시작한다()
+        {
+            var g = new Game();
+            Assert.AreEqual(6, g.TotalLotus);
+            Assert.AreEqual(6, g.Sim.Count);
+            Assert.IsFalse(g.BrushUnlocked);
+            Assert.IsTrue(g.StoneActive);
+        }
+
+        [Test]
+        public void 연꽃_곁을_두드리면_울림이_쌓인다()
+        {
+            var g = new Game();
+            Assert.IsTrue(g.Tap(g.Sim.X[0], g.Sim.Y[0]));
+            Run(g, 2);
+            Assert.Greater(g.Run.echo, 0);
+            Assert.Greater(g.Stats.resonances, 0);
+        }
+
+        [Test]
+        public void 호수_밖은_두드려지지_않는다()
+        {
+            var g = new Game();
+            Assert.IsFalse(g.Tap(g.LakeRadius + 3, 0));
+        }
+
+        [Test]
+        public void 값을_치러야_연꽃이_는다()
+        {
+            var g = new Game();
+            Assert.IsFalse(g.BuyLotus(0));
+            double cost = g.LotusCost(0);
+            g.Run.echo = cost * 1.5;
+            Assert.IsTrue(g.BuyLotus(0));
+            Assert.AreEqual(7, g.Run.lotus[0]);
+            Assert.AreEqual(cost * 0.5, g.Run.echo, cost * 1e-9);
+            Assert.Greater(g.LotusCost(0), cost);
+            Assert.IsFalse(g.BuyLotus(1), "아직 잠긴 음은 살 수 없다");
+        }
+
+        [Test]
+        public void 한꺼번에_살_수_있는_수는_가진_울림을_넘지_않는다()
+        {
+            var g = new Game();
+            g.Run.echo = g.LotusCostTotal(0, 13) * 1.0001;
+            Assert.AreEqual(13, g.MaxAffordableLotus(0, g.Run.echo));
+            Assert.IsTrue(g.BuyLotus(0, 13));
+            Assert.GreaterOrEqual(g.Run.echo, 0);
+        }
+
+        [Test]
+        public void 닫힌_길의_물결은_손을_떼도_계속_돈다()
+        {
+            var g = new Game(At(0, 1, 60, PatternId.BigRing));
+            Run(g, 45);
+            double before = g.Stats.resonances;
+            Run(g, 30);
+            Assert.Greater(g.Stats.resonances - before, 60, "불러온 호수가 스스로 깨어나 돌아야 한다");
+        }
+
+        [Test]
+        public void 길은_침묵석을_비켜_이어진다()
+        {
+            foreach (int stone in new[] { 0, 1, 2, 3 })
+            for (int act = 0; act < Content.SeasonActs; act++)
+            {
+                var d = At(act, stone, 80, PatternId.BigRing);
+                if (Content.StageOf(act, stone) < 1) continue;
+                var g = new Game(d);
+                Run(g, 0.5);
+                var s = g.StonePosition(stone);
+                Assert.AreEqual(1, g.Layout.Paths.Count);
+                var path = g.Layout.Paths[0];
+                Assert.IsTrue(path.closed);
+                for (int i = 0; i < path.Count; i++)
+                {
+                    float dx = path.x[i] - s.x, dy = path.y[i] - s.y;
+                    Assert.GreaterOrEqual(Mathf.Sqrt(dx * dx + dy * dy), g.StoneRadius + 0.44f, act + "막 " + stone);
+                    int j = (i + 1) % path.Count;
+                    float ex = path.x[i] - path.x[j], ey = path.y[i] - path.y[j];
+                    Assert.Less(Mathf.Sqrt(ex * ex + ey * ey), 0.6f, "마디가 끊기지 않는다");
+                }
+                // 길 위에 이웃한 연꽃 사이가 물결 반경보다 넓은 곳이 없어야 한다
+                var along = new List<float>();
+                for (int i = 0; i < g.Sim.Count; i++) if (g.Sim.StrokeOf[i] == 0) along.Add(g.Sim.AlongOf[i]);
+                along.Sort();
+                for (int i = 1; i < along.Count; i++) Assert.Less(along[i] - along[i - 1], g.P.Radius[0], act + "막 " + stone);
+                Assert.AreEqual(0, g.LotusShort);
+            }
+        }
+
+        [Test]
+        public void 연꽃이_모자라면_몇_송이가_더_필요한지_안다()
+        {
+            var g = new Game(At(0, 1, 12, PatternId.BigRing));
+            Run(g, 0.5);
+            int need = g.LotusShort;
+            Assert.Greater(need, 0);
+            g.Run.echo = 1e30;
+            Assert.IsTrue(g.BuyLotus(0, need));
+            Run(g, 1);
+            Assert.AreEqual(0, g.LotusShort);
+        }
+
+        [Test]
+        public void 길_위를_두드리면_그은_방향으로만_흐른다()
+        {
+            var g = new Game(At(0, 1, 60, PatternId.BigRing));
+            Run(g, 120);
+            // 물결이 모두 가라앉은 새 호수에서 한 번만 두드린다
+            var sim = new LakeSim(g.P);
+            var rng = new Rng(5);
+            var layout = new LotusLayout();
+            layout.Build(g.Perm.strokes, 60, g.LakeRadius, g.P.InnerRadius, new List<Obstacle>(), ref rng);
+            layout.AssignTones(new[] { 60, 0, 0, 0, 0 }, true, ref rng);
+            sim.ApplyLayout(layout, new float[1], new float[1], 0, true);
+            int near = sim.Nearest(sim.X[0], sim.Y[0], 1);
+            float start = sim.AlongOf[near], length = sim.StrokeLength[0];
+            sim.EmitAlongPath(near, sim.X[near], sim.Y[near], 1.8f, 3.2f, RippleKind.Tap, 1, 1);
+            for (int i = 0; i < 90; i++) sim.Step();
+            int ahead = 0, behind = 0;
+            for (int i = 0; i < sim.Count; i++)
+            {
+                if (sim.LastResTick[i] < 0) continue;
+                float d = sim.AlongOf[i] - start;
+                if (d > length * 0.5f) d -= length;
+                if (d < -length * 0.5f) d += length;
+                if (d > 1.0f) ahead++;
+                if (d < -1.0f) behind++;
+            }
+            Assert.Greater(ahead, 5);
+            Assert.AreEqual(0, behind);
+        }
+
+        [Test]
+        public void 상생은_낳는_차례에서만_쌓인다()
+        {
+            for (int t = 0; t < 5; t++)
+            {
+                var d = At(3, 2, 40);
+                d.perm.act = 3;
+                var g = new Game(d);
+                Assert.IsTrue(g.LoopClosed);
+            }
+            var one = new Game(At(0, 1, 60));
+            for (int t = 1; t < 5; t++) one.Run.lotus[t] = 0;
+            one.MarkDirty();
+            Run(one, 20);
+            Assert.AreEqual(0, one.Sim.BestStreakThisTick, "한 가지 음만으로는 상생이 생기지 않는다");
+        }
+
+        [Test]
+        public void 고요에_들면_밤은_비고_남을_것은_남는다()
+        {
+            var d = At(1, 2, 40);
+            d.perm.stars[0] = 2;
+            d.run.echoTotal = 1e24;
+            d.run.echo = 1e20;
+            d.run.arts[0] = 5;
+            var g = new Game(d);
+            double gain = g.AfterglowGain;
+            Assert.Greater(gain, 0);
+            Assert.IsTrue(g.Still(3, 2));
+            Assert.AreEqual(gain, g.Perm.afterglow, 1e-6);
+            Assert.AreEqual(0, g.Run.echo);
+            Assert.AreEqual(0, g.Run.arts[0]);
+            Assert.AreEqual(2, g.Perm.stones, "깨진 침묵석은 남는다");
+            Assert.AreEqual(2, g.Perm.stars[0]);
+            Assert.AreEqual(1, g.Perm.ghosts.Count);
+            Assert.AreEqual(4, g.Perm.nights);
+            Assert.AreEqual(0, g.AfterglowGain, "같은 울림으로 여운을 두 번 얻지 못한다");
+        }
+
+        [Test]
+        public void 새_밤의_초당_울림은_지난_밤에_물들지_않는다()
+        {
+            var d = At(1, 2, 80, PatternId.Rings);
+            d.run.arts[0] = 30;
+            d.run.echoTotal = 1e24;
+            var g = new Game(d);
+            Run(g, 20.2);
+            double before = g.Run.rate;
+            Assert.Greater(before, 0);
+            Assert.IsTrue(g.Still(3, 2));
+            Run(g, 1);
+            Assert.Less(g.Run.rate, before * 1e-3);
+        }
+
+        [Test]
+        public void 막을_마친_뒤_꺼진_저장은_그_자리에서_이어진다()
+        {
+            var d = At(0, Content.StonesPerAct, 40);
+            var g = new Game(d);
+            Assert.IsTrue(g.ActClearPending);
+            Assert.IsFalse(g.StoneActive);
+            g.AdvanceAct();
+            Assert.AreEqual(1, g.Perm.act);
+            Assert.AreEqual(0, g.Perm.stones);
+            Assert.IsTrue(g.StoneActive);
+            Assert.AreEqual(g.StoneMaxHp, g.Perm.stoneHp);
+        }
+
+        [Test]
+        public void 마지막_종이_밤을_끝낸다()
+        {
+            var g = new Game(At(5, 0, 60));
+            Drain(g);
+            for (int i = 0; i < Content.BellCount; i++)
+            {
+                Assert.IsFalse(g.CanRingBell);
+                g.Run.echo = g.BellCost;
+                Assert.IsTrue(g.RingBell());
+            }
+            Assert.IsTrue(g.Perm.finished);
+            Assert.IsTrue(Drain(g).Exists(e => e.Kind == GameEventKind.Ending));
+            double time = g.Stats.playSeconds, echo = g.Run.echo;
+            Run(g, 10);
+            Assert.AreEqual(time, g.Stats.playSeconds, "밤이 끝나면 시간은 더 흐르지 않는다");
+            Assert.AreEqual(echo, g.Run.echo);
+        }
+
+        [Test]
+        public void 자리를_비운_몫은_한도와_비율을_지킨다()
+        {
+            var d = At(0, 2, 40);
+            d.run.rate = 1000;
+            var g = new Game(d);
+            Assert.AreEqual(0, g.ApplyOffline(30));
+            Assert.AreEqual(1000 * 600 * 0.35, g.ApplyOffline(600), 1);
+            Assert.AreEqual(1000 * 1800 * 0.35, g.ApplyOffline(1e7), 1);
+        }
+
+        [Test]
+        public void 저장은_JSON을_오가도_같다()
+        {
+            var g = new Game(At(2, 1, 50, PatternId.Petals));
+            g.Run.echo = 1.234e33;
+            g.Perm.ghosts.Add(new GhostState { x = 0.3f, y = -0.2f, act = 1, total = 5e20, chain = 12 });
+            g.Perm.stars[7] = 3;
+            g.Perm.achievements[5] = true;
+            g.Data.settings.uiScale = 2;
+            Run(g, 5);
+            var back = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(g.Data));
+            Assert.AreEqual(1, back.run.echo / g.Run.echo, 1e-12);
+            Assert.AreEqual(1, back.perm.stoneHp / g.Perm.stoneHp, 1e-12);
+            Assert.AreEqual(1, back.perm.ghosts.Count);
+            Assert.AreEqual(12, back.perm.ghosts[0].chain);
+            Assert.IsTrue(back.perm.achievements[5]);
+            Assert.AreEqual(2, back.settings.uiScale);
+            var h = new Game(back);
+            Assert.AreEqual(g.TotalLotus, h.TotalLotus);
+            Assert.AreEqual(g.Layout.StrokeCount, h.Layout.StrokeCount);
+            Assert.AreEqual(g.StarLevel((StarId)7), h.StarLevel((StarId)7));
+            Assert.AreEqual(g.GlobalMult, h.GlobalMult, g.GlobalMult * 1e-9);
+        }
+
+        [Test]
+        public void 모든_도안이_모든_막에서_자리를_찾는다()
+        {
+            for (int act = 0; act <= Content.FinaleAct; act++)
+            foreach (PatternId id in new[] { PatternId.Scatter, PatternId.BigRing, PatternId.Embrace, PatternId.Rings, PatternId.Petals, PatternId.Spiral, PatternId.Knot, PatternId.Beads })
+            {
+                var g = new Game(At(act, act < Content.SeasonActs ? 1 : 0, 60, id));
+                g.ChoosePattern(id);
+                Run(g, 1);
+                Assert.GreaterOrEqual(g.Sim.Count, g.TotalLotus * 0.98, act + "막 " + id);
+                for (int i = 0; i < g.Sim.Count; i++)
+                {
+                    float r = Mathf.Sqrt(g.Sim.X[i] * g.Sim.X[i] + g.Sim.Y[i] * g.Sim.Y[i]);
+                    Assert.LessOrEqual(r, g.LakeRadius + 0.4f, act + "막 " + id);
+                    Assert.IsFalse(float.IsNaN(r));
+                }
+            }
+        }
+
+        [Test]
+        public void 큰_수는_만_단위로_끊어_적는다()
+        {
+            Assert.AreEqual("9,999", Num.Format(9999));
+            Assert.AreEqual("1.000만", Num.Format(10000));
+            Assert.AreEqual("1.234억", Num.Format(1.234e8));
+            Assert.AreEqual("9,999만", Num.Format(9.9990e7));
+            Assert.AreEqual("1.000억", Num.Format(9.99999e7));
+            Assert.AreEqual("5.000무량대수", Num.Format(5e68));
+            Assert.AreEqual("0", Num.Format(double.NaN));
+        }
+
+        [Test]
+        public void 글자료의_수가_맞다()
+        {
+            Assert.AreEqual(33, Content.BellLines.Length);
+            Assert.AreEqual(33, Content.BellCount);
+            Assert.AreEqual(35, Content.Stars.Length);
+            Assert.LessOrEqual(Content.Achievements.Length, 64);
+            for (int a = 0; a < Content.SeasonActs; a++)
+            {
+                Assert.AreEqual(Content.StonesPerAct, Content.Acts[a].StoneHp.Length);
+                Assert.AreEqual(Content.StonesPerAct, Content.Acts[a].Stones.Length);
+                Assert.AreEqual(Content.StonesPerAct, Content.Acts[a].Epitaph.Length);
+                for (int i = 1; i < Content.StonesPerAct; i++)
+                    Assert.Greater(Content.Acts[a].StoneHp[i], Content.Acts[a].StoneHp[i - 1]);
+            }
+        }
+    }
+}
