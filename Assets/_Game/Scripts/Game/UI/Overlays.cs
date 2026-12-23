@@ -471,20 +471,24 @@ namespace Maengnori.UI
         {
             public string Text;
             public Func<Game, bool> When, Done;
+            /// <summary>해낼 때까지 거두지 않는다. 이것을 모르면 놀이가 시작되지 않는다.</summary>
+            public bool Stay;
+            /// <summary>잠깐만 할 수 있는 일이라 다른 안내보다 먼저 보인다.</summary>
+            public bool Now;
         }
 
         static readonly Step[] Steps =
         {
-            new Step { Text = "물을 눌러 연꽃을 울린다", When = g => true, Done = g => g.Stats.taps >= 3 && g.Stats.resonances >= 6 },
-            new Step { Text = "모인 울림으로 오른쪽에서 <color=#F2B84B>궁 연꽃</color>을 심는다", When = g => g.Run.echo >= g.LotusCost(0) || g.Stats.lotusBought > 0, Done = g => g.Stats.lotusBought >= 2 },
-            new Step { Text = "기예에서 <color=#F2B84B>맑은 소리</color>를 익힌다", When = g => g.Run.echo >= g.ArtCost(0), Done = g => g.ArtLevel(ArtId.Clear) > 0 || g.Stage > 0 },
+            new Step { Stay = true, Text = "물을 눌러 연꽃을 울린다", When = g => true, Done = g => g.Stats.taps >= 3 && g.Stats.resonances >= 6 },
+            new Step { Stay = true, Text = "모인 울림으로 오른쪽에서 <color=#F2B84B>궁 연꽃</color>을 심는다", When = g => g.Run.echo >= g.LotusCost(0) || g.Stats.lotusBought > 0, Done = g => g.Stats.lotusBought >= 2 },
+            new Step { Stay = true, Text = "기예에서 <color=#F2B84B>맑은 소리</color>를 익힌다", When = g => g.Run.echo >= g.ArtCost(0), Done = g => g.ArtLevel(ArtId.Clear) > 0 || g.Stage > 0 },
             new Step { Text = "검은 돌은 소리를 삼키는 <color=#F2B84B>침묵석</color>이다. 곁의 연꽃을 울려 금을 낸다", When = g => g.Stats.lotusBought >= 3, Done = g => g.Stage >= 1 || (g.StoneActive && g.StoneProgress > 0.35) },
-            new Step { Text = "<color=#F2B84B>B</color>를 눌러 붓을 들고, 호수에 길을 긋거나 도안을 고른다", When = g => g.BrushUnlocked, Done = g => g.Perm.pattern != 0 || g.Stats.strokesDrawn > 0 || g.Stage >= 3 },
+            new Step { Text = "<color=#F2B84B>붓(B)</color>을 들고 호수에 길을 긋거나 도안을 고른다", When = g => g.BrushUnlocked, Done = g => g.Perm.pattern != 0 || g.Stats.strokesDrawn > 0 || g.Stage >= 3 },
             new Step { Text = "길 위를 누르면 물결이 그은 방향으로 꼬리를 물고 흐른다", When = g => g.BrushUnlocked && g.Layout.StrokeCount > 0, Done = g => g.Stats.longestHandsOff >= 12 || g.Stage >= 3 },
             new Step { Text = "<color=#E6EEF5>상 연꽃</color>을 심는다. 궁 다음에 상이 울리면 상생이 이어진다", When = g => g.ToneUnlocked(1) && g.Run.echo >= g.LotusCost(1), Done = g => g.Run.lotus[1] > 0 || g.Stats.bestStreak > 0 },
             new Step { Text = "맥이 찼다. <color=#F2B84B>스페이스</color>나 아래의 맥을 눌러 맥놀이를 일으킨다. 잠시 모든 울림이 커진다", When = g => g.CanRelease, Done = g => g.Stats.fevers > 0 },
             new Step { Text = "길게 눌러 숨을 모았다가 놓는다. <color=#F2B84B>모아 치기</color>는 멀리까지 울린다", When = g => g.HeavyUnlocked, Done = g => g.Stats.heavies > 0 },
-            new Step { Text = "손님이 지나간다. 그 곁을 눌러 물결로 맞이한다", When = g => g.Visitor.Active, Done = g => g.Stats.visitors > 0 },
+            new Step { Now = true, Text = "손님이 지나간다. 그 곁을 눌러 물결로 맞이한다", When = g => g.Visitor.Active, Done = g => g.Stats.visitors > 0 },
             new Step { Text = "막히면 <color=#F2B84B>고요(Q)</color>에 든다. 오늘 밤의 울림이 여운으로 남는다", When = g => g.StillUnlocked, Done = g => g.Perm.nights > 0 },
             new Step { Text = "<color=#F2B84B>천문도(S)</color>에서 여운으로 별자리를 켠다", When = g => g.StarsUnlocked && g.Perm.afterglow >= 1, Done = g => Content.LitStars(g) > 0 },
             new Step { Text = "울림이 모일 때마다 <color=#F2B84B>범종</color>을 친다. 서른세 번이면 밤이 끝난다", When = g => g.InFinale, Done = g => g.Perm.bell >= 2 }
@@ -493,7 +497,11 @@ namespace Maengnori.UI
         readonly Label _text;
         readonly VisualElement _box;
         int _shown = -1;
-        float _hold, _wait = 1.2f;
+        float _hold, _wait = 1.2f, _clock;
+
+        // 하지 않은 안내가 자리를 차지하고 있으면 뒤의 안내가 영영 나오지 못한다. 한동안 보인 뒤에는 물러났다가 나중에 다시 나온다
+        const float First = 40, Again = 16, Rest = 150;
+        readonly float[] _left = new float[Steps.Length], _until = new float[Steps.Length];
 
         /// <summary>떠 있는 안내의 반 폭. 없으면 0.</summary>
         public float HalfWidth => _shown >= 0 && style.opacity.value > 0 ? _box.resolvedStyle.width * 0.5f : 0;
@@ -504,11 +512,14 @@ namespace Maengnori.UI
             AddToClassList("guide");
             Add(_box = Ui.Box("guide__box", _text = Ui.Text("", "guide__text")));
             style.opacity = 0;
+            for (int i = 0; i < _left.Length; i++) _left[i] = First;
         }
 
         public void Tick(float dt, Game g, bool quiet)
         {
+            _clock += dt;
             int want = -1;
+            bool now = false;
             for (int i = 0; i < Steps.Length; i++)
             {
                 if ((g.Perm.guide & (1 << i)) != 0) continue;
@@ -519,7 +530,9 @@ namespace Maengnori.UI
                     g.Perm.guide |= 1 << i;
                     continue;
                 }
-                if (want < 0 && Steps[i].When(g)) want = i;
+                if (now || _until[i] > _clock || (want >= 0 && !Steps[i].Now) || !Steps[i].When(g)) continue;
+                want = i;
+                now = Steps[i].Now;
             }
             if (quiet) want = -1;
             if (want != _shown)
@@ -533,6 +546,9 @@ namespace Maengnori.UI
                 if (want >= 0) _text.text = Steps[want].Text;
             }
             style.opacity = _shown >= 0 && !quiet ? 1 : 0;
+            if (_shown < 0 || quiet || Steps[_shown].Stay || (_left[_shown] -= dt) > 0) return;
+            _left[_shown] = Again;
+            _until[_shown] = _clock + Rest;
         }
     }
 
