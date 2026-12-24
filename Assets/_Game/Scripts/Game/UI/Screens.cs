@@ -294,7 +294,7 @@ namespace Maengnori.UI
     /// </summary>
     public sealed class SkyScreen : SheetScreen
     {
-        const float ColWide = 64, NameHigh = 54, WhatHigh = 132, ByHigh = 36, CostHigh = 62, Gap = 10, Narrow = 1500;
+        const float ColWide = 68, NameHigh = 54, WhatHigh = 132, ByHigh = 36, CostHigh = 62, Gap = 10, Narrow = 1500;
 
         sealed class Item
         {
@@ -801,10 +801,10 @@ namespace Maengnori.UI
             board.Bar(x + Say, 0, x + Say, High);
             _again = new HoldCell("처음부터", true, () => UI.StartOver());
             board.Put(0, 0, Press_, Tail, new FishTail(false));
-            board.Put(0, Tail, Press_, 164, Ui.Box("end__press end__press--first", new Seal("end__seal", 8), new Down("", 30, "호수 보기"))).Press(() => UI.Close());
-            board.Put(0, Tail + 164, Press_, 84, Ui.Box("end__press", new Down("", 27, "설정"))).Press(() => UI.Open(UI.Settings));
-            board.Put(0, Tail + 248, Press_, 108, Ui.Box("end__press", new Down("", 27, "끝내기"))).Press(ui.Quit);
-            board.Put(0, Tail + 356, Press_, High - Tail * 2 - 356, _again);
+            board.Put(0, Tail, Press_, 178, Ui.Box("end__press end__press--first", new Seal("end__seal", 8), new Down("", 30, "호수 보기"))).Press(() => UI.Close());
+            board.Put(0, Tail + 178, Press_, 82, Ui.Box("end__press", new Down("", 27, "설정"))).Press(() => UI.Open(UI.Settings));
+            board.Put(0, Tail + 260, Press_, 106, Ui.Box("end__press", new Down("", 27, "끝내기"))).Press(ui.Quit);
+            board.Put(0, Tail + 366, Press_, High - Tail * 2 - 366, _again);
             board.Put(0, High - Tail, Press_, Tail, new FishTail(true));
             var frame = Ui.Box("end__frame").Rubbed(Rub.Line, 123);
             var page = Ui.Box("end", new Takbon(ui.Host.Art.rubbing, 16, 4, true), frame, board);

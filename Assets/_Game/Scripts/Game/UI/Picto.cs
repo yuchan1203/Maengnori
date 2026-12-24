@@ -181,11 +181,11 @@ namespace Maengnori.UI
                 {
                     u = R(t, 3.4f);
                     Color c = tone == 0 ? High : p.Hue(tone);
-                    p.Ring(Ink.A(c, 0.7f), 66, 47, K(u, .05f, .36f), 22);
-                    for (int i = 0; i < 3; i++) p.Ring(c, 66, 47, K(u, .48f + i * .05f, .84f + i * .05f), 52, 2.1f);
-                    p.Flower(tone, 66, 47, 27, Max(.55f * Hit(u, .05f), Hit(u, .48f, .2f)));
-                    p.Motes(66, 27, 1, K(u, .07f, .42f), c);
-                    p.Motes(66, 25, 2, K(u, .50f, .97f), c);
+                    p.Ring(Ink.A(c, 0.7f), 66, 48, K(u, .05f, .36f), 30);
+                    for (int i = 0; i < 3; i++) p.Ring(c, 66, 48, K(u, .48f + i * .05f, .84f + i * .05f), 56, 2.3f);
+                    p.Flower(tone, 66, 48, 37, Max(.55f * Hit(u, .05f), Hit(u, .48f, .2f)));
+                    p.Motes(66, 21, 1, K(u, .07f, .42f), c);
+                    p.Motes(66, 19, 2, K(u, .50f, .97f), c);
                     break;
                 }
 
@@ -218,9 +218,9 @@ namespace Maengnori.UI
                     p.Ring(c, 28, 47, K(u, .06f, .34f), 25, 2);
                     p.Ring(c, 28, 47, K(u, .58f, .82f), 43, 2);
                     p.Ring(c, 68, 47, K(u, .69f, .93f), 43, 2);
-                    p.Flower(tone, 28, 47, 22, Max(Hit(u, .06f), Hit(u, .58f)));
-                    p.Flower(tone, 68, 47, 22, Hit(u, .69f));
-                    p.Flower(tone, 108, 47, 22, Hit(u, .80f));
+                    p.Flower(tone, 28, 47, 29, Max(Hit(u, .06f), Hit(u, .58f)));
+                    p.Flower(tone, 68, 47, 29, Hit(u, .69f));
+                    p.Flower(tone, 108, 47, 29, Hit(u, .80f));
                     break;
                 }
 
@@ -235,10 +235,10 @@ namespace Maengnori.UI
                         if (u < at[i]) continue;
                         lit = Hit(u, at[i], .06f);
                         rest = K(u, at[i], i + 1 < at.Length ? at[i + 1] : 1);
-                        p.Ring(High, 66, 46, K(u, at[i], at[i] + .14f), 40, 1.8f);
+                        p.Ring(High, 66, 49, K(u, at[i], at[i] + .14f), 48, 1.9f);
                     }
-                    Rest(p, 66, 35, 23, rest, High);
-                    p.Flower(0, 66, 47, 26, lit);
+                    Rest(p, 66, 34, 30, rest, High);
+                    p.Flower(0, 66, 49, 34, lit);
                     break;
                 }
 
@@ -252,9 +252,9 @@ namespace Maengnori.UI
                     p.Dot(Ink.A(Low, .8f * Hit(u, .03f) + .8f * Hit(u, .46f)), 22, 48, 2);
                     p.Dot(Ink.A(Low, .8f * Hit(u, .46f)), 110, 48, 2);
                     p.Ring(High, 66, 48, K(u, .62f, .92f), 34, 2.2f);
-                    p.Flower(0, 66, 48, 24, Max(.4f * Hit(u, .19f), Hit(u, .62f, .16f)));
-                    p.Motes(66, 31, 1, K(u, .20f, .42f), High);
-                    p.Motes(66, 29, 4, K(u, .63f, .96f), High);
+                    p.Flower(0, 66, 49, 32, Max(.4f * Hit(u, .19f), Hit(u, .62f, .16f)));
+                    p.Motes(66, 27, 1, K(u, .20f, .42f), High);
+                    p.Motes(66, 25, 4, K(u, .63f, .96f), High);
                     float full = .30f + (.06f * E(K(u, .20f, .30f)) + .38f * E(K(u, .62f, .78f))) * E(Back(u));
                     p.Beat(Ink.A(Low, .28f), 1.2f, 36, 8.5f, 60, 6, 1, t);
                     p.Beat(High, 1.9f, 36, 8.5f, 60, 6, full, t);

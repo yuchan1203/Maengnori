@@ -262,6 +262,7 @@ Label { margin: 0; padding: 0; }
 .still__night { width: 300px; margin-right: 32px; }
 .still__picture { height: 206px; align-items: center; justify-content: center; }
 .still__picture > * { flex-shrink: 0; }
+.still__picture .picto { width: 300px; height: 160px; }
 .seat { width: 206px; height: 206px; }
 .still__k { font-size: 21px; color: var(--mark-dim); -unity-text-align: middle-center; }
 .still__k--first { margin-top: 10px; }
@@ -326,6 +327,7 @@ Label { margin: 0; padding: 0; }
 .star__by--long { font-size: 15px; }
 /* 별의 값에는 단위가 없어 아랫줄이 빈다. 그만큼 내려 가운데에 놓는다 */
 .sky__list .price__top { margin-top: 11px; }
+.sky__list .price__n--long { font-size: 15px; }
 .col--look .cell { background-color: var(--touch); }
 
 /* 업적 */

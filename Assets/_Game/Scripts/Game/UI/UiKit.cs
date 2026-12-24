@@ -459,7 +459,7 @@ namespace Maengnori.UI
     /// </summary>
     public sealed class VolumeString : VisualElement
     {
-        const float Knob = 66, Step = 0.05f, Ring = 1.4f;
+        const float Knob = 46, Step = 0.05f, Ring = 1.4f;
 
         readonly Action<float> _changed;
         readonly VisualElement _line, _knob;
