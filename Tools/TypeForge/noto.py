@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SRC = sys.argv[1] if len(sys.argv) > 1 else "C:/Windows/Fonts/NotoSerifKR-VF.ttf"
 OUT = os.path.join(ROOT, "Assets/_Game/Art/Fonts")
 WEIGHTS = {"Bold": 700, "Black": 900}
-EXTRA = "×·…→←↑↓∞≤≥○●△▲▽▼「」『』〈〉《》“”‘’–—―※°宮商角徵羽一二三四五六七八九十鐘月火水木金土"
+EXTRA = "×÷·…→←↑↓∞≤≥○●△▲▽▼「」『』〈〉《》“”‘’–—―※°宮商角徵羽胃危一二三四五六七八九十鐘月火水木金土"
 
 
 def letters():

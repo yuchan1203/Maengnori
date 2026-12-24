@@ -35,11 +35,9 @@ MonoBehaviour:
     m_UseModernHangulLineBreakingRules: 1
   m_DisplayWarnings: 0
   m_FontReferences:
-  - font: {fileID: 12800000, guid: 2145087436d2ccb44ab333eab23980d7, type: 3}
+  - font: {fileID: 12800000, guid: 135f1531632413544a839b8a158786bc, type: 3}
     fontAsset: {fileID: 0}
-  - font: {fileID: 12800000, guid: 899fa257cc3ed6743b24fa17c371805f, type: 3}
+  - font: {fileID: 12800000, guid: 82ebef6a50badc145ba105b85b4aa5c3, type: 3}
     fontAsset: {fileID: 0}
   - font: {fileID: 12800000, guid: aa25eed66afb86d4cbb6d4fa86ca3a8c, type: 3}
-    fontAsset: {fileID: 0}
-  - font: {fileID: 12800000, guid: a20e319f6962cc44b8f4b1b366b77501, type: 3}
     fontAsset: {fileID: 0}
