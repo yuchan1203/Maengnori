@@ -213,6 +213,15 @@ namespace Maengnori.UI
             pickingMode = PickingMode.Ignore;
             Ui.Classes(this, "fill title");
             Add(_hand = new GhostHand());
+            RegisterCallback<GeometryChangedEvent>(_ => Fit());
+        }
+
+        /// <summary>글자를 키워 화면이 낮아지면, 이름 종이를 아래의 표에 닿지 않을 만큼 줄인다.</summary>
+        void Fit()
+        {
+            if (_slip == null || !(_slip.layout.height > 0)) return;
+            float room = _menu.layout.yMin - 26 - _slip.layout.yMin, k = Mathf.Min(1, room / _slip.layout.height);
+            _slip.style.scale = new Scale(new Vector2(k, k));
         }
 
         public void Refresh(GameHost host)
@@ -243,6 +252,7 @@ namespace Maengnori.UI
             KeyCell.Put(_menu, "Esc", "설정", out _).Press(() => _ui.Open(_ui.Settings));
             KeyCell.Put(_menu, "", "끝내기", out _).Press(_ui.Quit);
             Add(_menu);
+            _slip.RegisterCallback<GeometryChangedEvent>(_ => Fit());
         }
 
         /// <param name="lake">손이 짚을 물 위의 자리. 화면 좌표다.</param>

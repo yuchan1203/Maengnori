@@ -224,7 +224,7 @@ Label { margin: 0; padding: 0; }
 .book__sub { margin-top: 30px; }
 .book__sub Label { font-size: 28px; width: 40px; }
 /* 책의 겉장에 붙이는 이름 종이 */
-.cover { position: absolute; left: 76px; top: 52px; width: 236px; padding: 42px 0 40px 0; align-items: center; }
+.cover { position: absolute; left: 76px; top: 52px; width: 236px; padding: 42px 0 40px 0; align-items: center; transform-origin: left top; }
 .cover__frame { position: absolute; left: 25px; right: 25px; top: 25px; bottom: 25px; border-width: 4px; border-color: var(--mark); }
 .cover__in { align-items: center; }
 .cover__sub { margin-top: 26px; }
