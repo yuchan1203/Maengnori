@@ -311,10 +311,11 @@ namespace Maengnori.UI
             _done.Show(any);
         }
 
-        /// <summary>저장을 새로 열었다. 이미 열려 있던 줄이 새것처럼 깜박이지 않게 한다.</summary>
+        /// <summary>저장을 새로 열었다. 이미 열려 있던 줄이 새것처럼 깜박이지 않게 하고, 한 번에 사는 수는 하나로 돌린다.</summary>
         public void Forget()
         {
             _warm = false;
+            _amount = 0;
             foreach (var it in _items) { it.Open = false; it.Fresh = 0; }
         }
 
