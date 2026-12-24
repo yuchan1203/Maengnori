@@ -202,7 +202,9 @@ namespace Maengnori
             // 숨이 차기 전이거나 아직 모아 치기를 모르면, 붙들고 있는 동안 이어서 두드린다
             _charge = 0;
             _repeat -= dt;
-            if (_repeat > 0 || !onLake || over) return;
+            if (_repeat > 0) return;
+            // 물 밖에 나가 있던 동안의 몫을 돌아와서 한꺼번에 두드리지 않는다
+            if (!onLake || over) { _repeat = 0; return; }
             _repeat += RepeatEvery;
             G.Tap(_lake.x, _lake.y);
         }
