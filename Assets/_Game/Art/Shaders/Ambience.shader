@@ -11,7 +11,7 @@ Shader "Maengnori/Ambience"
             Blend One OneMinusSrcAlpha
             Cull Off ZWrite Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"
@@ -25,8 +25,8 @@ Shader "Maengnori/Ambience"
                 float4 cs : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float3 ws : TEXCOORD1;
-                nointerpolation float4 color : TEXCOORD2; // rgb, a 진하기
-                nointerpolation float2 info : TEXCOORD3;
+                FLAT float4 color : TEXCOORD2; // rgb, a 진하기
+                FLAT float2 info : TEXCOORD3;
             };
 
             Varyings Vert(float3 pos : POSITION, uint id : SV_InstanceID)

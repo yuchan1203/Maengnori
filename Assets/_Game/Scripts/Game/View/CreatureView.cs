@@ -44,7 +44,7 @@ namespace Maengnori
         float _visitorShown;
         int _visitorKind = -1;
         Vector3 _visitorLast;
-        GraphicsBuffer _lanternBuf;
+        Rows<LanternData> _lanternRows;
         readonly LanternData[] _lanternData = new LanternData[MaxLanterns];
         readonly List<LanternState> _lanterns = new List<LanternState>();
         MaterialPropertyBlock _lanternProps;
@@ -71,12 +71,12 @@ namespace Maengnori
             _visitorF = _visitor.GetComponent<MeshFilter>();
             _visitor.gameObject.SetActive(false);
             _lantern = BuildLantern();
-            _lanternBuf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxLanterns, 48);
+            _lanternRows = new Rows<LanternData>("LanternRows", MaxLanterns);
             _lanternProps = new MaterialPropertyBlock();
-            _lanternProps.SetBuffer(IdLanterns, _lanternBuf);
+            _lanternProps.SetTexture(IdLanterns, _lanternRows.Texture);
         }
 
-        void OnDestroy() => _lanternBuf?.Dispose();
+        void OnDestroy() => _lanternRows?.Dispose();
 
         MeshRenderer Make(string label, Mesh mesh)
         {
@@ -337,7 +337,7 @@ namespace Maengnori
                 };
             }
             if (n == 0) return;
-            _lanternBuf.SetData(_lanternData, 0, 0, n);
+            _lanternRows.Set(_lanternData, n);
             var rp = new RenderParams(_host.Art.lantern)
             {
                 worldBounds = new Bounds(Vector3.zero, Vector3.one * 400), matProps = _lanternProps,

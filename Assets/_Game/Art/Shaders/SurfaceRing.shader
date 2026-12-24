@@ -9,26 +9,24 @@ Shader "Maengnori/SurfaceRing"
             Blend One One
             ZTest Always ZWrite Off Cull Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"
-
-            StructuredBuffer<RingData> _Rings;
 
             struct Varyings
             {
                 float4 cs : SV_POSITION;
                 float2 xz : TEXCOORD0;
-                nointerpolation float2 center : TEXCOORD1;
-                nointerpolation float4 color : TEXCOORD2;
-                nointerpolation float4 info : TEXCOORD3; // 반지름, 폭, 높이, 종류
+                FLAT float2 center : TEXCOORD1;
+                FLAT float4 color : TEXCOORD2;
+                FLAT float4 info : TEXCOORD3; // 반지름, 폭, 높이, 종류
             };
 
             // pos.x: 0~1 둘레, pos.y: -1 안쪽 / 1 바깥쪽
             Varyings Vert(float3 pos : POSITION, uint id : SV_InstanceID)
             {
-                RingData d = _Rings[id];
+                RingData d = ReadRing(id);
                 float s, c;
                 sincos(pos.x * 6.2831853, s, c);
                 float band = d.width * 4.5 + .12;

@@ -9,25 +9,25 @@ Shader "Maengnori/SurfaceDecal"
             Blend One One
             ZTest Always ZWrite Off Cull Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"
 
-            StructuredBuffer<RingData> _Rings; // radius: 크기, width: 값, kind: 종류
+            // 고리의 자료를 빌려 쓴다. radius: 크기, width: 값, kind: 종류
 
             struct Varyings
             {
                 float4 cs : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float2 xz : TEXCOORD1;
-                nointerpolation float4 color : TEXCOORD2;
-                nointerpolation float4 info : TEXCOORD3;
+                FLAT float4 color : TEXCOORD2;
+                FLAT float4 info : TEXCOORD3;
             };
 
             Varyings Vert(float3 pos : POSITION, uint id : SV_InstanceID)
             {
-                RingData d = _Rings[id];
+                RingData d = ReadRing(id);
                 Varyings o;
                 o.uv = pos.xy;
                 o.xz = d.center + pos.xy * d.radius;

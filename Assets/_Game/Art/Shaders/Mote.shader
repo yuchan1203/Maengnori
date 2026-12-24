@@ -11,7 +11,7 @@ Shader "Maengnori/Mote"
             Blend One One
             Cull Off ZWrite Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"
@@ -25,20 +25,30 @@ Shader "Maengnori/Mote"
                 float3 color;
                 float kind;     // 0 알갱이, 1 빛줄, 2 십자 섬광
             };
-            StructuredBuffer<MoteData> _Motes;
+            TEXTURE2D_FLOAT(_Motes);
+
+            MoteData ReadMote(uint id)
+            {
+                float4 a = ROW(_Motes, id, 0), b = ROW(_Motes, id, 1), c = ROW(_Motes, id, 2);
+                MoteData d;
+                d.a = a.xyz; d.age = a.w;
+                d.b = b.xyz; d.size = b.w;
+                d.color = c.xyz; d.kind = c.w;
+                return d;
+            }
 
             struct Varyings
             {
                 float4 cs : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float3 ws : TEXCOORD1;
-                nointerpolation float4 color : TEXCOORD2;
-                nointerpolation float kind : TEXCOORD3;
+                FLAT float4 color : TEXCOORD2;
+                FLAT float kind : TEXCOORD3;
             };
 
             Varyings Vert(float3 pos : POSITION, uint id : SV_InstanceID)
             {
-                MoteData d = _Motes[id];
+                MoteData d = ReadMote(id);
                 Varyings o = (Varyings)0;
                 o.kind = d.kind;
                 o.uv = pos.xy;

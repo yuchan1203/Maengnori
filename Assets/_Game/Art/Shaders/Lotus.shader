@@ -9,12 +9,11 @@ Shader "Maengnori/Lotus"
             Tags { "LightMode"="UniversalForward" }
             Cull Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"
 
-            StructuredBuffer<LotusData> _Lotus;
             float _LotusSize;
 
             struct Attributes
@@ -30,13 +29,13 @@ Shader "Maengnori/Lotus"
                 float3 ws : TEXCOORD0;
                 float3 n : TEXCOORD1;
                 float4 uv : TEXCOORD2;       // u, v, 층, 종류
-                nointerpolation float4 tint : TEXCOORD3; // 음의 색, 번쩍임
-                nointerpolation float4 state : TEXCOORD4; // 벌어짐, 침묵, 구름 그늘, 물러남
+                FLAT float4 tint : TEXCOORD3; // 음의 색, 번쩍임
+                FLAT float4 state : TEXCOORD4; // 벌어짐, 침묵, 구름 그늘, 물러남
             };
 
             Varyings Vert(Attributes a, uint id : SV_InstanceID)
             {
-                LotusData d = _Lotus[id];
+                LotusData d = ReadLotus(id);
                 int tone = (int)d.tone;
                 float4 shape = _ToneShape[tone];
 

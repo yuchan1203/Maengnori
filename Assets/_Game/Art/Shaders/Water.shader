@@ -18,7 +18,7 @@ Shader "Maengnori/Water"
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite On
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"

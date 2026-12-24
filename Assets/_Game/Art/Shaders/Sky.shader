@@ -9,7 +9,7 @@ Shader "Maengnori/Sky"
             Tags { "LightMode"="UniversalForward" }
             Cull Off ZWrite Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"

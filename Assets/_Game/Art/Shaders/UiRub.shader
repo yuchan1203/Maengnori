@@ -29,11 +29,18 @@ Shader "Maengnori/UiRub"
             float _Bite;                  // 옅은 자리를 결과 견주어 알갱이로 끊는 세기. 먹방망이가 지나간 젖은 종이에 쓴다
             float _Seed;
 
+            // 네 꼭짓점이 같은 값을 낸다. 웹에서는 flat이 느리므로 그냥 이어 붙인다
+            #if defined(SHADER_API_GLES3)
+            #define FLAT
+            #else
+            #define FLAT nointerpolation
+            #endif
+
             struct v2f
             {
                 float4 pos : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                nointerpolation float4 rect : TEXCOORD1;
+                FLAT float4 rect : TEXCOORD1;
             };
 
             v2f vert(FilterVertexInput v)

@@ -24,6 +24,18 @@ TEXTURE2D(_GlowTex);    SAMPLER(sampler_GlowTex);    // 연꽃이 물에 드리�
 
 #define SCREEN_TIME _LakeInfo.z
 
+// 한 송이, 한 줄의 꼭짓점은 모두 같은 값을 낸다. 웹에서는 flat이 도형 셰이더로 흉내 내져 느리므로 그냥 이어 붙인다
+#if defined(SHADER_API_GLES3)
+#define FLAT
+#else
+#define FLAT nointerpolation
+#endif
+
+// ─── 한꺼번에 그리는 것들의 자료 ─────────────────────────────────
+// 하나가 화소 셋이고 한 줄에 예순넷씩 놓인다. C#의 Rows가 채운다
+
+#define ROW(tex, id, k) LOAD_TEXTURE2D_LOD(tex, int2(((id) & 63) * 3 + (k), (id) >> 6), 0)
+
 struct LotusData
 {
     float2 pos;
@@ -36,8 +48,19 @@ struct LotusData
     float mute;
     float scale;
     float loud;     // 이 울림이 얼마나 밝게 터지는지
-    float pad;
 };
+
+TEXTURE2D_FLOAT(_Lotus);
+
+LotusData ReadLotus(uint id)
+{
+    float4 a = ROW(_Lotus, id, 0), b = ROW(_Lotus, id, 1), c = ROW(_Lotus, id, 2);
+    LotusData d;
+    d.pos = a.xy; d.tone = a.z; d.seed = a.w;
+    d.age = b.x; d.ready = b.y; d.born = b.z; d.streak = b.w;
+    d.mute = c.x; d.scale = c.y; d.loud = c.z;
+    return d;
+}
 
 struct RingData
 {
@@ -47,8 +70,19 @@ struct RingData
     float4 color;   // rgb, a 세기
     float height;
     float kind;     // 0 물결, 1 점선, 2 침묵
-    float2 pad;
 };
+
+TEXTURE2D_FLOAT(_Rings);
+
+RingData ReadRing(uint id)
+{
+    float4 a = ROW(_Rings, id, 0), b = ROW(_Rings, id, 1), c = ROW(_Rings, id, 2);
+    RingData d;
+    d.center = a.xy; d.radius = a.z; d.width = a.w;
+    d.color = b;
+    d.height = c.x; d.kind = c.y;
+    return d;
+}
 
 // ─── 잡음 ────────────────────────────────────────────────────────
 

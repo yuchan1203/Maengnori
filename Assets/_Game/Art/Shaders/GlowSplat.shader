@@ -9,24 +9,23 @@ Shader "Maengnori/GlowSplat"
             Blend One One
             ZTest Always ZWrite Off Cull Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"
 
-            StructuredBuffer<LotusData> _Lotus;
             float _GlowGain;
 
             struct Varyings
             {
                 float4 cs : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                nointerpolation float3 color : TEXCOORD1;
+                FLAT float3 color : TEXCOORD1;
             };
 
             Varyings Vert(float3 pos : POSITION, uint id : SV_InstanceID)
             {
-                LotusData d = _Lotus[id];
+                LotusData d = ReadLotus(id);
                 float flash = exp(-d.age * 4.5);
                 float awake = d.ready >= 0 ? saturate(d.ready * 3) : 0;
                 float power = (.10 + awake * .42) * (1 - d.mute) + flash * 1.5;

@@ -9,12 +9,11 @@ Shader "Maengnori/LotusPad"
             Tags { "LightMode"="UniversalForward" }
             Cull Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"
 
-            StructuredBuffer<LotusData> _Lotus;
             float _LotusSize;
 
             struct Varyings
@@ -22,13 +21,13 @@ Shader "Maengnori/LotusPad"
                 float4 cs : SV_POSITION;
                 float3 ws : TEXCOORD0;
                 float2 uv : TEXCOORD1;
-                nointerpolation float4 tint : TEXCOORD2;
-                nointerpolation float4 state : TEXCOORD3; // 난수, 침묵, 물러남, 구름 그늘
+                FLAT float4 tint : TEXCOORD2;
+                FLAT float4 state : TEXCOORD3; // 난수, 침묵, 물러남, 구름 그늘
             };
 
             Varyings Vert(float3 pos : POSITION, uint id : SV_InstanceID)
             {
-                LotusData d = _Lotus[id];
+                LotusData d = ReadLotus(id);
                 float yield = Yield(d.pos);
                 float size = d.scale * _LotusSize * (.92 + .22 * frac(d.seed * 7.13)) * lerp(.86, 1, yield);
                 float s, c;

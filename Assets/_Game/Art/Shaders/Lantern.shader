@@ -10,13 +10,23 @@ Shader "Maengnori/Lantern"
             Tags { "LightMode"="UniversalForward" }
             Cull Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Maengnori.hlsl"
 
-            struct LanternData { float3 pos; float scale; float3 color; float seed; float light; float3 pad; };
-            StructuredBuffer<LanternData> _Lanterns;
+            struct LanternData { float3 pos; float scale; float3 color; float seed; float light; };
+            TEXTURE2D_FLOAT(_Lanterns);
+
+            LanternData ReadLantern(uint id)
+            {
+                float4 a = ROW(_Lanterns, id, 0), b = ROW(_Lanterns, id, 1);
+                LanternData d;
+                d.pos = a.xyz; d.scale = a.w;
+                d.color = b.xyz; d.seed = b.w;
+                d.light = ROW(_Lanterns, id, 2).x;
+                return d;
+            }
 
             struct Varyings
             {
@@ -24,12 +34,12 @@ Shader "Maengnori/Lantern"
                 float3 ws : TEXCOORD0;
                 float3 n : TEXCOORD1;
                 float2 uv : TEXCOORD2;
-                nointerpolation float4 color : TEXCOORD3;
+                FLAT float4 color : TEXCOORD3;
             };
 
             Varyings Vert(float3 pos : POSITION, float3 n : NORMAL, float2 uv : TEXCOORD0, uint id : SV_InstanceID)
             {
-                LanternData d = _Lanterns[id];
+                LanternData d = ReadLantern(id);
                 float t = SCREEN_TIME + d.seed * 30;
                 float3 p = pos * d.scale;
                 p.x += sin(t * .8) * .10 * p.y;

@@ -39,7 +39,6 @@ namespace Maengnori
         }
 
         const int MaxRings = 4096, MaxDecals = 64, MaxMotes = 3072;
-        const int Stride = 48;
 
         static readonly int IdLotus = Shader.PropertyToID("_Lotus"), IdRings = Shader.PropertyToID("_Rings"), IdMotes = Shader.PropertyToID("_Motes");
         static readonly int IdLotusSize = Shader.PropertyToID("_LotusSize"), IdGlowGain = Shader.PropertyToID("_GlowGain"), IdCrowd = Shader.PropertyToID("_Crowd");
@@ -50,7 +49,9 @@ namespace Maengnori
         GameHost _host;
         ArtLibrary _art;
         Mesh _lotusHigh, _lotusLow, _pad, _ringMesh, _quad, _strip;
-        GraphicsBuffer _lotusBuf, _ringBuf, _decalBuf, _moteBuf;
+        Rows<LotusData> _lotusRows;
+        Rows<RingData> _ringRows, _decalRows;
+        Rows<MoteData> _moteRows;
         readonly LotusData[] _lotus = new LotusData[LakeSim.MaxLotus];
         readonly RingData[] _rings = new RingData[MaxRings];
         readonly RingData[] _decals = new RingData[MaxDecals];
@@ -98,19 +99,19 @@ namespace Maengnori
             _ringMesh = MeshKit.Ring();
             _quad = MeshKit.Quad();
             _strip = MeshKit.Strip(10);
-            _lotusBuf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, LakeSim.MaxLotus, Stride);
-            _ringBuf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxRings, Stride);
-            _decalBuf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxDecals, Stride);
-            _moteBuf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxMotes, Stride);
+            _lotusRows = new Rows<LotusData>("LotusRows", LakeSim.MaxLotus);
+            _ringRows = new Rows<RingData>("RingRows", MaxRings);
+            _decalRows = new Rows<RingData>("DecalRows", MaxDecals);
+            _moteRows = new Rows<MoteData>("MoteRows", MaxMotes);
             for (int i = 0; i < MaxMotes; i++) _motes[i].Age = 1;
             _lotusProps = new MaterialPropertyBlock();
-            _lotusProps.SetBuffer(IdLotus, _lotusBuf);
+            _lotusProps.SetTexture(IdLotus, _lotusRows.Texture);
             _moteProps = new MaterialPropertyBlock();
-            _moteProps.SetBuffer(IdMotes, _moteBuf);
+            _moteProps.SetTexture(IdMotes, _moteRows.Texture);
             _ringProps = new MaterialPropertyBlock();
-            _ringProps.SetBuffer(IdRings, _ringBuf);
+            _ringProps.SetTexture(IdRings, _ringRows.Texture);
             _decalProps = new MaterialPropertyBlock();
-            _decalProps.SetBuffer(IdRings, _decalBuf);
+            _decalProps.SetTexture(IdRings, _decalRows.Texture);
             _pathProps = new MaterialPropertyBlock();
             _draftProps = new MaterialPropertyBlock();
             _cmd = new CommandBuffer { name = "Maengnori Lake Surface" };
@@ -144,10 +145,10 @@ namespace Maengnori
 
         void OnDestroy()
         {
-            _lotusBuf?.Dispose();
-            _ringBuf?.Dispose();
-            _decalBuf?.Dispose();
-            _moteBuf?.Dispose();
+            _lotusRows?.Dispose();
+            _ringRows?.Dispose();
+            _decalRows?.Dispose();
+            _moteRows?.Dispose();
             _cmd?.Dispose();
             Release();
         }
@@ -376,7 +377,7 @@ namespace Maengnori
                 d.Loud = struck ? 1 + 0.25f * crowd : Mathf.Lerp(1, Mathf.Lerp(0.42f + 0.40f * high * high, 1, _blaze), crowd);
             }
             _shown = n;
-            if (n > 0) _lotusBuf.SetData(_lotus, 0, 0, n);
+            if (n > 0) _lotusRows.Set(_lotus, n);
         }
 
         static float Frac(float v) => v - Mathf.Floor(v);
@@ -457,7 +458,7 @@ namespace Maengnori
                     PushRing(Cursor, Mathf.Lerp(CursorRadius, 0.35f, CursorCharge), 0.06f + CursorCharge * 0.05f, Palette.Lin(Palette.Gold), 0.6f + CursorCharge, 0.25f * CursorCharge);
                 }
             }
-            if (_ringCount > 0) _ringBuf.SetData(_rings, 0, 0, _ringCount);
+            if (_ringCount > 0) _ringRows.Set(_rings, _ringCount);
         }
 
         public readonly List<Decal> Extra = new List<Decal>();
@@ -491,7 +492,7 @@ namespace Maengnori
             if (_zone > 0) PushDecal(new Vector2(g.P.ZoneX, g.P.ZoneY), g.P.ZoneRadius, 0, 0, _host.Sky.Look.Moon, _zone * 0.62f);
             foreach (var d in Extra) PushDecal(d.At, d.Size, d.Value, d.Kind, d.Color, d.Power);
             Extra.Clear();
-            if (_decalCount > 0) _decalBuf.SetData(_decals, 0, 0, _decalCount);
+            if (_decalCount > 0) _decalRows.Set(_decals, _decalCount);
         }
 
         void UpdateMotes(float dt)
@@ -504,7 +505,7 @@ namespace Maengnori
                 _motes[i].Age += dt / Mathf.Max(0.05f, _moteLife[i]);
                 if (_motes[i].Age < 1) top = i + 1;
             }
-            _moteBuf.SetData(_motes, 0, 0, _moteHigh);
+            _moteRows.Set(_motes, _moteHigh);
             if (_moteNext > top) _moteHigh = Mathf.Max(top, _moteNext);
             else _moteHigh = Mathf.Max(top, 1);
         }
