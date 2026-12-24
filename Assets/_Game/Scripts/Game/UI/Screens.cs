@@ -425,14 +425,19 @@ namespace Maengnori.UI
             _lit.Set("별 " + Content.LitStars(G) + " / " + Content.Stars.Length);
             if (_table == null) return;
             // 다 놓을 수 없으면 싼 별부터 놓는다
-            int room = _cols * Mathf.Max(1, Mathf.FloorToInt((_list.resolvedStyle.height + Gap) / (NameHigh + WhatHigh + ByHigh + CostHigh + Gap))), shown = 0, last = -1;
-            ulong bars = 0;
+            int room = _cols * Mathf.Max(1, Mathf.FloorToInt((_list.resolvedStyle.height + Gap) / (NameHigh + WhatHigh + ByHigh + CostHigh + Gap))), shown = 0, last = -1, left = room;
+            ulong bars = 0, kept = 0;
+            // 손이 표 위에 있는 동안에는 놓인 줄을 거두지 않고 새 줄은 남은 자리에만 놓는다. 다 켠 별 자리에 다음 별이 밀려와 잘못 눌리지 않게 한다
+            for (int i = 0; i < _items.Length && _over; i++)
+            {
+                if (!_items[i].Root.Shown()) continue;
+                kept |= 1ul << i;
+                left--;
+            }
             for (int i = 0; i < _items.Length; i++)
             {
                 var it = _items[i];
-                bool on = G.StarUnlocked(i) && !G.StarMaxed(i) && Cheaper(i) < room;
-                // 손이 표 위에 있는 동안에는 줄을 거두지 않는다. 다 켠 별 자리에 다음 별이 밀려와 잘못 눌리지 않게 한다
-                on |= _over && it.Root.Shown() && shown < room;
+                bool on = (kept >> i & 1) != 0 ? shown < room : G.StarUnlocked(i) && !G.StarMaxed(i) && Cheaper(i, kept) < left;
                 it.Root.Show(on);
                 if (!on) continue;
                 // 방위가 바뀌는 자리는 굵은 줄로 가른다
@@ -453,14 +458,14 @@ namespace Maengnori.UI
             Tell();
         }
 
-        /// <summary>이 별보다 먼저 놓일 별의 수.</summary>
-        int Cheaper(int i)
+        /// <summary>이 별보다 먼저 놓일 별의 수. 이미 자리를 지키는 별은 세지 않는다.</summary>
+        int Cheaper(int i, ulong kept)
         {
             int n = 0;
             double cost = G.StarCost(i);
             for (int k = 0; k < Content.Stars.Length; k++)
             {
-                if (k == i || !G.StarUnlocked(k) || G.StarMaxed(k)) continue;
+                if (k == i || (kept >> k & 1) != 0 || !G.StarUnlocked(k) || G.StarMaxed(k)) continue;
                 double c = G.StarCost(k);
                 if (c < cost || c == cost && k < i) n++;
             }
