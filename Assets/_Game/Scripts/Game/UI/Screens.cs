@@ -90,6 +90,8 @@ namespace Maengnori.UI
             Add(up ? new Down("", 27, word) : (VisualElement)Ui.Text(word));
             RegisterCallback<PointerDownEvent>(e => { if (e.button != 0) return; _down = true; this.CapturePointer(e.pointerId); e.StopPropagation(); });
             RegisterCallback<PointerUpEvent>(e => { if ((e.pressedButtons & 1) != 0) return; _down = false; this.ReleasePointer(e.pointerId); });
+            // 누른 채 칸을 벗어나면 그만둔 것이다. 지우는 일이므로 돌아와도 처음부터 다시 눌러야 한다
+            RegisterCallback<PointerMoveEvent>(e => { if (_down && !worldBound.Contains(e.position)) this.ReleasePointer(e.pointerId); });
             RegisterCallback<PointerCaptureOutEvent>(e => _down = false);
         }
 
@@ -831,6 +833,8 @@ namespace Maengnori.UI
                 _n[i].EnableInClassList("end__n--long", v[i].Length > 7);
             }
         }
+
+        public override void OnClose() => _again.Drop();
 
         public override void Tick(float dt) => _again.Tick(dt);
     }
