@@ -11,7 +11,8 @@ namespace Maengnori.UI
         static string Name(ArtId id) => Content.Arts[(int)id].Name;
 
         /// <summary>별자리를 부르는 이름. 서쪽과 북쪽의 「위」는 소리가 같아 돌에 새긴 한자를 곁들여 가른다.</summary>
-        public static string Called(StarDef d) => d.Name != "위" ? d.Name : "위<size=60%>" + (d.Quarter == Quarter.Tiger ? "胃" : "危") + "</size>";
+        /// <param name="down">위아래로 긴 칸이면 한자를 아랫줄에 적는다.</param>
+        public static string Called(StarDef d, bool down = false) => d.Name != "위" ? d.Name : "위<size=60%>" + (down ? "\n" : "") + (d.Quarter == Quarter.Tiger ? "胃" : "危") + "</size>";
 
         /// <summary>화두가 건드리는 것의 이름. 기예로도 키우는 것은 그 기예의 이름을 쓴다.</summary>
         public static string Name(Feel f)

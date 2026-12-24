@@ -39,7 +39,8 @@ namespace Maengnori.UI
             _carved.generateVisualContent += Carve;
             Add(_stars = Ui.Box("fill").Rubbed(Rub.Small, 82));
             _stars.generateVisualContent += Draw;
-            for (int i = 0; i < Count; i++) _stars.Add(_names[i] = Ui.Text(Boons.Called(Content.Stars[i]), "sky__name"));
+            // 동쪽과 서쪽의 칸은 위아래로 길다
+            for (int i = 0; i < Count; i++) _stars.Add(_names[i] = Ui.Text(Boons.Called(Content.Stars[i], Content.Stars[i].Quarter == Quarter.Tiger), "sky__name"));
             for (int q = 1; q < 5; q++)
             {
                 _stars.Add(_quarters[q] = Ui.Text(Content.QuarterNames[q], "sky__quarter"));
