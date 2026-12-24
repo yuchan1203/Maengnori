@@ -79,6 +79,10 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 7eca83025628db8439af50bc0c45c924, type: 3}
   - {fileID: 8300000, guid: 0e71271f59fb5a34fba44090e98a7ccd, type: 3}
   - {fileID: 8300000, guid: 5536b51383f1d2849b32f8bfb49f5eca, type: 3}
+  inkDab:
+  - {fileID: 8300000, guid: 49f1ddae0309fb2479eda0c9d11f2cc5, type: 3}
+  - {fileID: 8300000, guid: 7255041914a93b34fb3b774781bcaa61, type: 3}
+  - {fileID: 8300000, guid: c60a5b68a271a5d409d03cca98e9bd54, type: 3}
   brushUp: {fileID: 8300000, guid: 353057a8670ed2e4ab11e9a1f8970fcb, type: 3}
   brushDown: {fileID: 8300000, guid: 7019f79b0c66b304c9cd1c22361a6935, type: 3}
   loopClose: {fileID: 8300000, guid: 682b810c85cf2d94390c693a620db888, type: 3}

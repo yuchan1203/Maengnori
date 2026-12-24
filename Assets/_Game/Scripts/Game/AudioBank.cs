@@ -19,8 +19,9 @@ namespace Maengnori
         [Header("찾아오는 것(두루미 나방 제비)과 돋는 것(얼음꽃 새싹)")]
         public AudioClip[] visitors;
         public AudioClip[] targets, frostTouch, sproutTouch;
-        [Header("붓과 두루마리")]
+        [Header("붓과 탁본. 종이를 대고, 먹을 두드리고, 걷는다")]
         public AudioClip[] brush;
+        public AudioClip[] inkDab;
         public AudioClip brushUp, brushDown, loopClose, scrollOpen, scrollClose;
         [Header("바뀌는 계절(가을부터 제야까지)과 종각")]
         public AudioClip[] seasons;

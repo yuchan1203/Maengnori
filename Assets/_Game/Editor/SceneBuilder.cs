@@ -205,6 +205,7 @@ namespace Maengnori.EditorTools
             b.frostTouch = Clips("frost_touch_", "1", "2");
             b.sproutTouch = Clips("sprout_touch_", "1", "2");
             b.brush = Clips("brush_", "1", "2", "3");
+            b.inkDab = Clips("ink_dab_", "1", "2", "3");
             b.brushUp = Clip("brush_up");
             b.brushDown = Clip("brush_down");
             b.loopClose = Clip("loop_close");

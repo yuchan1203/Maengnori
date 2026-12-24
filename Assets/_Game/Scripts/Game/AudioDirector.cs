@@ -146,6 +146,9 @@ namespace Maengnori
                 case "loop": Fx(_bank.loopClose, 0.8f); break;
                 case "scroll": Fx(_bank.scrollOpen, 0.8f); break;
                 case "roll": Fx(_bank.scrollClose, 0.7f); break;
+                // 큰 방망이와 작은 방망이
+                case "dab": Fx(_bank.inkDab, 0.55f, Random.Range(0.90f, 1.05f), 0.02f); break;
+                case "pat": Fx(_bank.inkDab, 0.34f, Random.Range(1.25f, 1.42f), 0.02f); break;
                 case "enter": Fx(_bank.tap, 0.62f); break;
                 // 손으로 흔든 풍경은 저절로 부는 바람보다 또렷하다. 뒤따르는 바람 소리는 간격에 걸려 겹치지 않는다
                 case "chime": Fx(_bank.windBell, 0.55f, 1, 0.05f); break;

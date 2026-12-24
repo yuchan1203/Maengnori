@@ -261,6 +261,18 @@ def tap():
     return norm(reverb(x, 0.35, 1.6), 0.8)
 
 
+def ink_dab(n):
+    """솜을 싼 먹방망이가 젖은 종이에 닿는 소리. 맑은 음 없이 짧고 폭신하다."""
+    sec = 0.32
+    t = tt(sec)
+    noise = rng(f"dab{n}").standard_normal(len(t))
+    low = 92 + 9 * n
+    x = np.sin(2 * np.pi * np.cumsum(low + 70 * np.exp(-t / 0.009)) / SR) * env(t, 0.004, 0.030)
+    x += bp(noise, 160, 820) * env(t, 0.003, 0.020) * 1.5
+    x += bp(noise, 1500, 4200) * env(t, 0.002, 0.009) * 0.22
+    return norm(fade_out(mono(reverb(x, 0.10, 0.6)), 0.08), 0.7)
+
+
 def heavy():
     sec = 3.6
     x = np.zeros((int(sec * SR), 2))
@@ -807,6 +819,8 @@ def jobs():
               "silence", "still", "star_lit", "visitor_catch", "target_done", "ui_hover", "ui_click", "ui_buy", "ui_deny", "achievement", "unlock", "fever_loop", "dawn"]:
         j[n] = (n, None)
     j["ui_open"], j["ui_close"], j["title"] = ("swish", True), ("swish", False), ("melody_hum", None)
+    for k in (1, 2, 3):
+        j[f"ink_dab_{k}"] = ("ink_dab", k)
     for k in PADS:
         j["pad_" + k] = ("pad", k)
     for k in ("late_summer", "winter"):
