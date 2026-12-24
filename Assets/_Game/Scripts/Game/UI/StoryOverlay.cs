@@ -112,6 +112,8 @@ namespace Maengnori.UI
         {
             _season.Set(name);
             _season.Show(true);
+            // 자리는 다음 프레임에 잡힌다. 그 전에 지난번에 물러난 자리에서 번쩍이지 않게 한다
+            _season.style.opacity = 0;
             _seasonIn = _veilNow > 0.9f ? 1 : 0;
             _homing = false;
             _home = 0;
