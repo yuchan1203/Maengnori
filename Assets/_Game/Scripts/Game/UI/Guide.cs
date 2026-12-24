@@ -173,8 +173,8 @@ namespace Maengnori.UI
         {
             // 물을 눌러 연꽃을 울린다
             new Step { Stay = true, When = g => true, Done = g => g.Stats.taps >= 3 && g.Stats.resonances >= 6, Aim = (h, ui) => Lake(h, ui, Move.Tap, Near(ui, 0, 0)) },
-            // 모인 울림으로 궁 연꽃을 심는다
-            new Step { Stay = true, When = g => g.Run.echo >= g.LotusCost(0) || g.Stats.lotusBought > 0, Done = g => g.Stats.lotusBought >= 2, Aim = (h, ui) => On(h, ui.Shop.Plate(0), true) },
+            // 모인 울림으로 궁 연꽃을 심는다. 한 송이를 심은 뒤에도 살 수 있을 때만 짚는다
+            new Step { Stay = true, When = g => g.Run.echo >= g.LotusCost(0), Done = g => g.Stats.lotusBought >= 2, Aim = (h, ui) => On(h, ui.Shop.Plate(0), true) },
             // 맑은 소리를 익힌다
             new Step { Stay = true, When = g => g.Run.echo >= g.ArtCost(0), Done = g => g.ArtLevel(ArtId.Clear) > 0 || g.Stage > 0, Aim = (h, ui) => On(h, ui.Shop.Tile(ArtId.Clear), true) },
             // 침묵석 곁의 연꽃을 울려 금을 낸다
