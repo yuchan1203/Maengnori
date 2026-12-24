@@ -45,22 +45,6 @@ namespace Maengnori.UI
             e.AddManipulator(new Presser(act, can, repeat));
             return e;
         }
-
-        public static VisualElement Button(string text, string cls, Action act, Func<bool> can = null)
-        {
-            var b = Box("btn " + cls, Text(text));
-            return b.Press(act, can);
-        }
-
-        /// <summary>그림만 있는 단추.</summary>
-        public static VisualElement Icon(Sign sign, string cls, Action act, Func<bool> can = null, float size = 22)
-        {
-            var b = Box("btn iconbtn " + cls, new SignIcon(sign, size));
-            return b.Press(act, can);
-        }
-
-        /// <summary>자판의 글쇠 하나.</summary>
-        public static Label Key(string k) => Text(k, "key");
     }
 
     /// <summary>누름. 길게 누르면 점점 빠르게 되풀이한다.</summary>
@@ -257,103 +241,6 @@ namespace Maengnori.UI
                 m.SetNextIndex((ushort)(i + Nx + 2));
                 m.SetNextIndex((ushort)(i + Nx + 1));
             }
-        }
-    }
-
-    /// <summary>붓으로 그은 듯 끝이 가늘어지는 선.</summary>
-    public sealed class BrushRule : VisualElement
-    {
-        readonly Color _c;
-        public BrushRule(Color c)
-        {
-            _c = c;
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            float w = contentRect.width, h = contentRect.height;
-            if (w < 2) return;
-            var p = ctx.painter2D;
-            p.fillColor = _c;
-            p.BeginPath();
-            float y = h * 0.5f;
-            p.MoveTo(new Vector2(0, y - 1.1f));
-            p.BezierCurveTo(new Vector2(w * 0.25f, y - 1.9f), new Vector2(w * 0.6f, y - 0.4f), new Vector2(w, y));
-            p.BezierCurveTo(new Vector2(w * 0.6f, y + 0.7f), new Vector2(w * 0.25f, y + 1.3f), new Vector2(0, y + 1.0f));
-            p.ClosePath();
-            p.Fill();
-        }
-    }
-
-    /// <summary>옛 책의 겹줄 테두리. 바깥 줄은 붓으로 굵게, 안쪽 줄은 가늘게 긋는다.</summary>
-    public sealed class BrushFrame : VisualElement
-    {
-        const int N = 16;
-        const float Inset = 6, Cross = 5;
-        static readonly Vector2[] Over = new Vector2[N + 1], Under = new Vector2[N + 1];
-        readonly Color _c;
-        readonly bool _spine;
-
-        /// <param name="spine">참이면 책등처럼 왼쪽에만 긋는다.</param>
-        public BrushFrame(Color c, bool spine = false)
-        {
-            _c = c;
-            _spine = spine;
-            pickingMode = PickingMode.Ignore;
-            AddToClassList("fill");
-            generateVisualContent += Draw;
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            float w = contentRect.width, h = contentRect.height;
-            if (w < 40 || h < 40) return;
-            var p = ctx.painter2D;
-            var rng = new Rng(17);
-            p.fillColor = _c;
-            p.strokeColor = Ink.A(_c, _c.a * 0.36f);
-            p.lineWidth = 0.9f;
-            Pull(p, rng, new Vector2(0, _spine ? 0 : -Cross), new Vector2(0, _spine ? h : h + Cross * 0.4f));
-            if (_spine)
-            {
-                p.BeginPath();
-                p.MoveTo(new Vector2(Inset, 0));
-                p.LineTo(new Vector2(Inset, h));
-                p.Stroke();
-                return;
-            }
-            Pull(p, rng, new Vector2(-Cross, 0), new Vector2(w + Cross * 0.4f, 0));
-            Pull(p, rng, new Vector2(w, -Cross * 0.4f), new Vector2(w, h + Cross));
-            Pull(p, rng, new Vector2(-Cross * 0.4f, h), new Vector2(w + Cross, h));
-            p.BeginPath();
-            p.MoveTo(new Vector2(Inset, Inset));
-            p.LineTo(new Vector2(w - Inset, Inset));
-            p.LineTo(new Vector2(w - Inset, h - Inset));
-            p.LineTo(new Vector2(Inset, h - Inset));
-            p.ClosePath();
-            p.Stroke();
-        }
-
-        // 붓을 눌러 대고 끌다가 힘을 뺀다. 굵기가 조금씩 흔들린다
-        static void Pull(Painter2D p, Rng rng, Vector2 a, Vector2 b)
-        {
-            Vector2 d = (b - a).normalized, n = new Vector2(-d.y, d.x);
-            float len = Vector2.Distance(a, b);
-            for (int i = 0; i <= N; i++)
-            {
-                float t = i / (float)N, half = Mathf.Lerp(1.25f, 0.75f, t) + 0.7f * Mathf.Exp(-t * 16) + rng.Range(-0.22f, 0.22f);
-                var at = a + d * (len * t) + n * rng.Range(-0.3f, 0.3f);
-                Over[i] = at + n * half;
-                Under[i] = at - n * half;
-            }
-            p.BeginPath();
-            p.MoveTo(Over[0]);
-            for (int i = 1; i <= N; i++) p.LineTo(Over[i]);
-            for (int i = N; i >= 0; i--) p.LineTo(Under[i]);
-            p.ClosePath();
-            p.Fill();
         }
     }
 

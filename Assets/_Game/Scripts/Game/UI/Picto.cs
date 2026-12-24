@@ -30,6 +30,7 @@ namespace Maengnori.UI
         Scene _scene;
         int _tone;
         float _t;
+        bool _tinted;
 
         public Picto(Scene scene = Scene.Clear, int tone = 0)
         {
@@ -47,11 +48,13 @@ namespace Maengnori.UI
         }
 
         /// <summary>장면을 바꾸면 처음부터 다시 돈다.</summary>
-        public void Set(Scene scene, int tone = 0)
+        /// <param name="tinted">꽃을 제 음의 빛깔로 그린다. 음의 결을 풀이할 때만 쓴다.</param>
+        public void Set(Scene scene, int tone = 0, bool tinted = false)
         {
-            if (_scene == scene && _tone == tone) return;
+            if (_scene == scene && _tone == tone && _tinted == tinted) return;
             _scene = scene;
             _tone = tone;
+            _tinted = tinted;
             _t = 0;
             MarkDirtyRepaint();
         }
@@ -60,7 +63,7 @@ namespace Maengnori.UI
         {
             float w = contentRect.width, h = contentRect.height, s = Mathf.Min(w / W, h / (H + Foot));
             if (s < 0.05f) return;
-            Scenes.Draw(new Pen(ctx, new Vector2((w - W * s) * 0.5f, (h - (H + Foot) * s) * 0.5f), s), _scene, _tone, _t);
+            Scenes.Draw(new Pen(ctx, new Vector2((w - W * s) * 0.5f, (h - (H + Foot) * s) * 0.5f), s, tinted: _tinted), _scene, _tone, _t);
         }
     }
 
@@ -82,7 +85,8 @@ namespace Maengnori.UI
             }
         }
 
-        static readonly Color Gold = Palette.Gold, Paper = Palette.Paper, Red = Palette.Vermilion;
+        // 힘준 것과 곁들인 것. 앞뒤를 견줄 때는 이제까지를 옅게, 달라진 것을 희게 그린다
+        static readonly Color High = Palette.Mark, Low = Palette.MarkDim;
 
         // ─── 때 ───────────────────────────────────────────────────────
 
@@ -108,19 +112,10 @@ namespace Maengnori.UI
             p.At(0, 0, 1, near).Hand(x, y, s, press);
         }
 
-        static void Water(in Pen p)
-        {
-            var c = Ink.A(Palette.Frost, 0.13f);
-            p.Line(c, 1, 6, 40, 20, 40);
-            p.Line(c, 1, 110, 37, 126, 37);
-            p.Line(c, 1, 50, 59, 66, 59);
-            p.Line(c, 1, 92, 60, 100, 60);
-        }
-
         /// <summary>쉬는 연꽃이 깨어나기까지 남은 때.</summary>
         static void Rest(in Pen p, float x, float y, float r, float k, Color c)
         {
-            p.Oval(Ink.A(Paper, 0.20f), 2.2f, x, y, r, r);
+            p.Oval(Ink.A(Low, 0.20f), 2.2f, x, y, r, r);
             if (k > 0.01f) p.Arc(c, 2.4f, x, y, r, r, -90, -90 + 360 * Mathf.Min(0.999f, k));
         }
 
@@ -129,10 +124,9 @@ namespace Maengnori.UI
         {
             if (good > 0.02f)
             {
-                p.Glow(Ink.A(Gold, 0.6f * good), x, y, 13, 13);
-                p.Oval(Ink.A(Gold, good), 2.6f, x, y, 5.6f, 5.6f);
+                p.Oval(Ink.A(High, good), 2.6f, x, y, 5.6f, 5.6f);
             }
-            if (bad > 0.02f) p.Cross(Ink.A(Red, bad), x, y, 4.4f, 2.4f);
+            if (bad > 0.02f) p.Cross(Ink.A(High, bad), x, y, 4.4f, 2.4f);
         }
 
         static void Pips(in Pen p, float x, float y, int full, int of, Color c, float gap = 7)
@@ -161,7 +155,6 @@ namespace Maengnori.UI
             if (k <= 0 || x > 127) return;
             float y = Way(x) + 1, turn = Mathf.Atan(Mathf.Cos(x * .052f) * .47f) * Mathf.Rad2Deg;
             var q = p.At(x, y, 1, 1, turn);
-            q.Glow(Ink.A(Gold, .75f), 0, 0, 13, 13);
             q.Arc(c, 2.8f, -9, 0, 13, 15, -56, 56);
             q.Arc(Ink.A(c, .45f), 1.6f, -15, 0, 12, 13, -50, 50);
         }
@@ -173,7 +166,7 @@ namespace Maengnori.UI
         internal static void Cloud(in Pen p, Color c)
         {
             p.Blob(c, 6.6f, 19.6f, 3.4f, 16.4f, 6.0f, 12.6f, 9.8f, 12.4f, 11.2f, 8.4f, 15.2f, 6.8f, 19.4f, 8.4f, 20.6f, 12.2f, 24.4f, 12.6f, 26.6f, 16.4f, 23.6f, 19.6f, 15, 19.9f, 6.6f, 19.6f);
-            p.Dot(Ink.A(Palette.Shade, .5f * c.a), 15, 13.8f, 1.7f);
+            p.Dot(Ink.A(Palette.Ground, c.a), 15, 13.8f, 1.7f);
         }
 
         // ─── 장면 ─────────────────────────────────────────────────────
@@ -181,14 +174,13 @@ namespace Maengnori.UI
         public static void Draw(in Pen p, Scene scene, int tone, float t)
         {
             float u;
-            Water(p);
             switch (scene)
             {
                 // 한 송이가 우는 크기가 두 배로 커진다
                 case Scene.Clear:
                 {
                     u = R(t, 3.4f);
-                    Color c = tone == 0 ? Gold : Palette.Tones[tone];
+                    Color c = tone == 0 ? High : p.Hue(tone);
                     p.Ring(Ink.A(c, 0.7f), 66, 47, K(u, .05f, .36f), 22);
                     for (int i = 0; i < 3; i++) p.Ring(c, 66, 47, K(u, .48f + i * .05f, .84f + i * .05f), 52, 2.1f);
                     p.Flower(tone, 66, 47, 27, Max(.55f * Hit(u, .05f), Hit(u, .48f, .2f)));
@@ -200,13 +192,13 @@ namespace Maengnori.UI
                 // 저절로 울 때보다 손으로 두드릴 때 크게 운다
                 case Scene.Strike:
                     u = R(t, 3.8f);
-                    p.Ring(Paper, 62, 47, K(u, .04f, .30f), 20);
-                    p.Ring(Gold, 62, 47, K(u, .55f, .86f), 44, 2.4f);
-                    p.Ring(Gold, 62, 47, K(u, .60f, .91f), 44, 1.6f);
+                    p.Ring(Low, 62, 47, K(u, .04f, .30f), 20);
+                    p.Ring(High, 62, 47, K(u, .55f, .86f), 44, 2.4f);
+                    p.Ring(High, 62, 47, K(u, .60f, .91f), 44, 1.6f);
                     p.Flower(0, 62, 47, 26, Max(.45f * Hit(u, .04f), Hit(u, .55f, .2f)));
-                    p.Motes(62, 27, 1, K(u, .06f, .36f), Gold);
-                    p.Motes(62, 24, 4, K(u, .57f, .97f), Gold);
-                    p.Spark(Paper, 62, 42, 15, K(u, .55f, .72f));
+                    p.Motes(62, 27, 1, K(u, .06f, .36f), High);
+                    p.Motes(62, 24, 4, K(u, .57f, .97f), High);
+                    p.Spark(Low, 62, 42, 15, K(u, .55f, .72f));
                     Tap(p, 64, 45, u, .55f, .48f);
                     break;
 
@@ -214,14 +206,14 @@ namespace Maengnori.UI
                 case Scene.Wide:
                 {
                     u = R(t, 4.2f);
-                    Color c = Palette.Tones[tone];
+                    Color c = p.Hue(tone);
                     float reach = Mathf.Lerp(25, 43, E(K(u, .40f, .52f)) * E(Back(u)));
-                    p.Dashes(Ink.A(Paper, .5f), 1.3f, 28, 47, reach, reach * Pen.Flat, 18);
+                    p.Dashes(Ink.A(Low, .5f), 1.3f, 28, 47, reach, reach * Pen.Flat, 18);
                     float grow = Span(u, .38f, .56f, .05f);
                     if (grow > 0)
                     {
-                        p.Tip(Ink.A(Gold, grow), 28 + reach + 5, 47, 3.4f, 0);
-                        p.Tip(Ink.A(Gold, grow), 28, 47 - reach * Pen.Flat - 4, 3.0f, -90);
+                        p.Tip(Ink.A(High, grow), 28 + reach + 5, 47, 3.4f, 0);
+                        p.Tip(Ink.A(High, grow), 28, 47 - reach * Pen.Flat - 4, 3.0f, -90);
                     }
                     p.Ring(c, 28, 47, K(u, .06f, .34f), 25, 2);
                     p.Ring(c, 28, 47, K(u, .58f, .82f), 43, 2);
@@ -243,9 +235,9 @@ namespace Maengnori.UI
                         if (u < at[i]) continue;
                         lit = Hit(u, at[i], .06f);
                         rest = K(u, at[i], i + 1 < at.Length ? at[i + 1] : 1);
-                        p.Ring(Gold, 66, 46, K(u, at[i], at[i] + .14f), 40, 1.8f);
+                        p.Ring(High, 66, 46, K(u, at[i], at[i] + .14f), 40, 1.8f);
                     }
-                    Rest(p, 66, 35, 23, rest, Gold);
+                    Rest(p, 66, 35, 23, rest, High);
                     p.Flower(0, 66, 47, 26, lit);
                     break;
                 }
@@ -254,18 +246,18 @@ namespace Maengnori.UI
                 case Scene.Overlap:
                 {
                     u = R(t, 4.4f);
-                    p.Ring(Paper, 22, 48, K(u, .03f, .30f), 48, 1.8f);
-                    p.Ring(Paper, 22, 48, K(u, .46f, .73f), 48, 2);
-                    p.Ring(Paper, 110, 48, K(u, .46f, .73f), 48, 2);
-                    p.Dot(Ink.A(Paper, .8f * Hit(u, .03f) + .8f * Hit(u, .46f)), 22, 48, 2);
-                    p.Dot(Ink.A(Paper, .8f * Hit(u, .46f)), 110, 48, 2);
-                    p.Ring(Gold, 66, 48, K(u, .62f, .92f), 34, 2.2f);
+                    p.Ring(Low, 22, 48, K(u, .03f, .30f), 48, 1.8f);
+                    p.Ring(Low, 22, 48, K(u, .46f, .73f), 48, 2);
+                    p.Ring(Low, 110, 48, K(u, .46f, .73f), 48, 2);
+                    p.Dot(Ink.A(Low, .8f * Hit(u, .03f) + .8f * Hit(u, .46f)), 22, 48, 2);
+                    p.Dot(Ink.A(Low, .8f * Hit(u, .46f)), 110, 48, 2);
+                    p.Ring(High, 66, 48, K(u, .62f, .92f), 34, 2.2f);
                     p.Flower(0, 66, 48, 24, Max(.4f * Hit(u, .19f), Hit(u, .62f, .16f)));
-                    p.Motes(66, 31, 1, K(u, .20f, .42f), Gold);
-                    p.Motes(66, 29, 4, K(u, .63f, .96f), Gold);
+                    p.Motes(66, 31, 1, K(u, .20f, .42f), High);
+                    p.Motes(66, 29, 4, K(u, .63f, .96f), High);
                     float full = .30f + (.06f * E(K(u, .20f, .30f)) + .38f * E(K(u, .62f, .78f))) * E(Back(u));
-                    p.Beat(Ink.A(Paper, .28f), 1.2f, 36, 8.5f, 60, 6, 1, t);
-                    p.Beat(Gold, 1.9f, 36, 8.5f, 60, 6, full, t);
+                    p.Beat(Ink.A(Low, .28f), 1.2f, 36, 8.5f, 60, 6, 1, t);
+                    p.Beat(High, 1.9f, 36, 8.5f, 60, 6, full, t);
                     break;
                 }
 
@@ -275,9 +267,9 @@ namespace Maengnori.UI
                     for (int i = 0; i < 7; i++)
                     {
                         float at = .04f + i * .085f, x = 12 + i * 18, s = 14 + i * 2.1f, y = 50 - Mathf.Sin(i / 6f * Mathf.PI) * 5;
-                        p.Ring(Gold, x, y, K(u, at, at + .22f), 13 + i * 3, 1.5f);
+                        p.Ring(High, x, y, K(u, at, at + .22f), 13 + i * 3, 1.5f);
                         p.Flower(0, x, y, s, Hit(u, at, .15f + i * .015f));
-                        p.Motes(x, y - s * .7f, 1 + i / 2, K(u, at + .01f, at + .33f), Gold);
+                        p.Motes(x, y - s * .7f, 1 + i / 2, K(u, at + .01f, at + .33f), High);
                     }
                     break;
 
@@ -287,10 +279,10 @@ namespace Maengnori.UI
                     for (int i = 0; i < 5; i++)
                     {
                         float at = .06f + i * .13f, x = 14 + i * 26;
-                        p.Ring(Palette.Tones[i], x, 49, K(u, at, at + .24f), 16 + i * 4, 1.7f);
-                        if (i < 4) p.Arrow(Ink.A(Paper, .25f + .75f * Hit(u, at + .06f, .3f)), 1.3f, x + 9.5f, 57.5f, x + 15.5f, 57.5f, 2.8f);
+                        p.Ring(p.Hue(i), x, 49, K(u, at, at + .24f), 16 + i * 4, 1.7f);
+                        if (i < 4) p.Arrow(Ink.A(Low, .25f + .75f * Hit(u, at + .06f, .3f)), 1.3f, x + 9.5f, 57.5f, x + 15.5f, 57.5f, 2.8f);
                         p.Flower(i, x, 49, 19, Hit(u, at, .17f));
-                        p.Motes(x, 34, i + 1, K(u, at + .01f, at + .36f), Palette.Tones[i]);
+                        p.Motes(x, 34, i + 1, K(u, at + .01f, at + .36f), p.Hue(i));
                     }
                     break;
 
@@ -305,26 +297,26 @@ namespace Maengnori.UI
                     {
                         float at = .12f + i * .14f, x = 14 + i * 26;
                         p.Flower(i, x, 57, 16, Hit(v, at, .22f));
-                        if (i < 4) p.Tip(Ink.A(Paper, .25f + .75f * Hit(v, at + .06f, .2f)), x + 13, 51, 3, 0);
+                        if (i < 4) p.Tip(Ink.A(Low, .25f + .75f * Hit(v, at + .06f, .2f)), x + 13, 51, 3, 0);
                         for (int j = 0; j <= i && j < (more ? 5 : 4); j++)
                         {
                             float k = Pop(K(v, at + j * .012f, at + .10f + j * .012f)) * on;
-                            if (k > .02f) p.Dot(j == 4 ? Gold : Ink.A(Palette.Tones[i], .9f), x, 40.4f - j * 6.5f, (j == 4 ? 3.2f : 2.5f) * k);
+                            if (k > .02f) p.Dot(j == 4 ? High : Ink.A(p.Hue(i), .9f), x, 40.4f - j * 6.5f, (j == 4 ? 3.2f : 2.5f) * k);
                         }
                     }
-                    p.Curve(Ink.A(Paper, .34f), 1.3f, 118, 60, 108, 65.6f, 66, 67.4f, 24, 65.6f, 14, 60);
-                    p.Tip(Ink.A(Paper, .5f), 14.6f, 60.4f, 2.8f, -120);
-                    var c = lift > .02f ? Color.Lerp(Paper, Gold, lift) : Color.Lerp(Paper, Red, Mathf.Min(1, bump * 2));
+                    p.Curve(Ink.A(Low, .34f), 1.3f, 118, 60, 108, 65.6f, 66, 67.4f, 24, 65.6f, 14, 60);
+                    p.Tip(Ink.A(Low, .5f), 14.6f, 60.4f, 2.8f, -120);
+                    var c = lift > .02f ? Color.Lerp(Low, High, lift) : Low;
                     for (int i = 0; i < 16; i++) p.Line(Ink.A(c, .85f), 1.6f, 4 + i * 8, roof, 8.4f + i * 8, roof);
                     float push = Span(u, .45f, .60f, .04f);
-                    if (push > 0) for (int i = 0; i < 2; i++) p.Tip(Ink.A(Gold, push), 40 + i * 52, roof + 7, 3.6f, -90);
-                    if (more) p.Spark(Gold, 118, 14.4f, 10, K(v, .74f, .90f));
+                    if (push > 0) for (int i = 0; i < 2; i++) p.Tip(Ink.A(High, push), 40 + i * 52, roof + 7, 3.6f, -90);
+                    if (more) p.Spark(High, 118, 14.4f, 10, K(v, .74f, .90f));
                     else if (v > .72f)
                     {
                         // 다섯째 단은 천장에 막힌다
                         float stuck = Span(v, .72f, .95f, .05f);
-                        p.Dot(Ink.A(Red, .35f * stuck), 118, 9.8f, 4);
-                        p.Cross(Ink.A(Red, stuck), 118, 9.8f, 2.8f, 2);
+                        p.Dot(Ink.A(High, .35f * stuck), 118, 9.8f, 4);
+                        p.Cross(Ink.A(High, stuck), 118, 9.8f, 2.8f, 2);
                     }
                     break;
                 }
@@ -334,24 +326,24 @@ namespace Maengnori.UI
                 {
                     u = R(t, 5.4f);
                     float[] x = { 58, 86, 114 }, y = { 50, 42, 52 }, at = { .12f, .44f, .76f };
-                    p.Curve(Ink.A(Paper, .5f), 2, 2, 8, 14, 8.4f, 26, 6.8f, 38, 3);
+                    p.Curve(Ink.A(Low, .5f), 2, 2, 8, 14, 8.4f, 26, 6.8f, 38, 3);
                     float swing = Mathf.Sin(t * 5.2f) * 9;
                     var bell = p.At(20, 8, 1, 1, swing);
-                    bell.Line(Paper, 1, 0, 0, 0, 3);
-                    bell.Bell(Paper, 1.6f, 0, 4, .86f);
-                    bell.Line(Paper, 1, 0, 16, 0, 21);
-                    bell.Blob(Gold, -6, 24, 0, 21, 5, 24, 0, 27, -6, 24);
-                    bell.Area(Gold, 4, 24, 8.4f, 21.4f, 8.4f, 26.6f);
+                    bell.Line(Low, 1, 0, 0, 0, 3);
+                    bell.Bell(Low, 1.6f, 0, 4, .86f);
+                    bell.Line(Low, 1, 0, 16, 0, 21);
+                    bell.Blob(High, -6, 24, 0, 21, 5, 24, 0, 27, -6, 24);
+                    bell.Area(High, 4, 24, 8.4f, 21.4f, 8.4f, 26.6f);
                     for (int i = 0; i < 3; i++)
                     {
                         float k = K(u, at[i] - .11f, at[i]), a = Span(u, at[i] - .12f, at[i] + .05f, .05f);
                         if (a > 0)
                         {
                             float hx = Mathf.Lerp(30, x[i] - 4, E(k)), hy = Mathf.Lerp(20, y[i] - 8, E(k));
-                            p.Curve(Ink.A(Palette.Frost, .9f * a), 1.7f, hx - 18, hy - 5, hx - 11, hy - 1, hx - 5, hy - 4, hx, hy);
-                            p.Curve(Ink.A(Palette.Frost, .55f * a), 1.3f, hx - 15, hy + 1, hx - 9, hy + 4, hx - 4, hy + 1);
+                            p.Curve(Ink.A(High, .9f * a), 1.7f, hx - 18, hy - 5, hx - 11, hy - 1, hx - 5, hy - 4, hx, hy);
+                            p.Curve(Ink.A(High, .55f * a), 1.3f, hx - 15, hy + 1, hx - 9, hy + 4, hx - 4, hy + 1);
                         }
-                        p.Ring(Paper, x[i], y[i], K(u, at[i], at[i] + .24f), 26, 1.7f);
+                        p.Ring(Low, x[i], y[i], K(u, at[i], at[i] + .24f), 26, 1.7f);
                         // 다음 차례가 올 때까지 천천히 어두워진다
                         p.Flower(0, x[i], y[i], 20, Mathf.Exp(-Mathf.Repeat(u - at[i], 1) * 2.6f));
                     }
@@ -363,21 +355,21 @@ namespace Maengnori.UI
                 {
                     u = R(t, 4.2f);
                     int[] turn = { 2, 0, 3, 1, 4 };
-                    p.Line(Ink.A(Paper, .6f), 1.3f, 58, 0, 58, 6);
-                    p.Line(Ink.A(Paper, .6f), 1.3f, 74, 0, 74, 6);
-                    Cloud(p.At(66 - 26, -7, 1.74f), Paper);
+                    p.Line(Ink.A(Low, .6f), 1.3f, 58, 0, 58, 6);
+                    p.Line(Ink.A(Low, .6f), 1.3f, 74, 0, 74, 6);
+                    Cloud(p.At(66 - 26, -7, 1.74f), Low);
                     for (int i = 0; i < 5; i++)
                     {
                         float at = .02f + turn[i] * .16f, hit = at + .13f, x = 16 + i * 25, y = i % 2 == 0 ? 51 : 57, k = K(u, at, hit), from = 66 + (i - 2) * 8;
                         if (k > 0 && k < 1)
                         {
                             float px = Mathf.Lerp(from, x, k), py = Mathf.Lerp(28, y - 8, k);
-                            p.Line(Ink.A(Palette.Frost, .5f), 1.8f, Mathf.Lerp(px, from, .22f), Mathf.Lerp(py, 28, .22f) - 3, px, py - 3);
-                            Drop(p, Palette.Frost, px, py, 2.1f);
+                            p.Line(Ink.A(High, .5f), 1.8f, Mathf.Lerp(px, from, .22f), Mathf.Lerp(py, 28, .22f) - 3, px, py - 3);
+                            Drop(p, High, px, py, 2.1f);
                         }
-                        p.Ring(Palette.Frost, x, y, K(u, hit, hit + .20f), 20, 2);
+                        p.Ring(High, x, y, K(u, hit, hit + .20f), 20, 2);
                         p.Flower(i % 3, x, y, 18, Hit(u, hit, .13f));
-                        p.Motes(x, y - 16, 1, K(u, hit + .01f, hit + .20f), Gold);
+                        p.Motes(x, y - 16, 1, K(u, hit + .01f, hit + .20f), High);
                     }
                     break;
                 }
@@ -391,7 +383,7 @@ namespace Maengnori.UI
                     for (int i = 0; i < 4; i++)
                     {
                         float at = (x[i] + 14) / 162f;
-                        p.Ring(Palette.Tones[4], x[i], 43 + Mathf.Sin(at * 11) * 6, K(u, at, Mathf.Min(1, at + .30f)), 24, 1.6f);
+                        p.Ring(p.Hue(4), x[i], 43 + Mathf.Sin(at * 11) * 6, K(u, at, Mathf.Min(1, at + .30f)), 24, 1.6f);
                         p.Flower(i % 3, x[i], y[i], 18, Hit(u, at + .03f, .16f));
                     }
                     p.Carp(hx, hy, 1.35f, Mathf.Cos(u * 11) * 22, t);
@@ -401,8 +393,8 @@ namespace Maengnori.UI
                 // 북소리 하나가 온 호수를 차례로 지난다
                 case Scene.Drum:
                     u = R(t, 3.2f);
-                    for (int i = 0; i < 3; i++) p.Ring(Gold, 22, 48, K(u, .06f + i * .05f, .74f + i * .05f), 128, 2.4f - i * .5f);
-                    SignAt(p, Sign.Drum, 20, 27, 34 + 5 * Hit(u, .06f, .05f), Paper);
+                    for (int i = 0; i < 3; i++) p.Ring(High, 22, 48, K(u, .06f + i * .05f, .74f + i * .05f), 128, 2.4f - i * .5f);
+                    SignAt(p, Sign.Drum, 20, 27, 34 + 5 * Hit(u, .06f, .05f), Low);
                     for (int i = 0; i < 4; i++) p.Flower(i % 4, 52 + i * 22, i % 2 == 0 ? 52 : 44, 19, Hit(u, .13f + i * .055f, .16f));
                     break;
 
@@ -412,10 +404,10 @@ namespace Maengnori.UI
                     u = R(t, 3f);
                     int n = Mathf.FloorToInt(t / 3f) % 3;
                     float hit = Hit(u, .36f, .12f), crack = (n + (u > .36f ? 1 : 0)) / 3f;
-                    p.Ring(Gold, 34, 50, K(u, .16f, .56f), 66, 2);
+                    p.Ring(High, 34, 50, K(u, .16f, .56f), 66, 2);
                     p.Flower(0, 34, 50, 24, Hit(u, .16f, .18f));
                     p.At(0, 0, 1, Span(R(t, 9), 0, 1, .02f)).Stone(98, 55, 29, crack, hit);
-                    p.Spark(Gold, 98, 38, 20, K(u, .36f, .56f));
+                    p.Spark(High, 98, 38, 20, K(u, .36f, .56f));
                     Tap(p, 36, 48, u, .14f, .46f);
                     break;
                 }
@@ -425,18 +417,17 @@ namespace Maengnori.UI
                 {
                     u = R(t, 5.6f);
                     float slide = E(K(u, .42f, .58f)), mx = Mathf.Lerp(22, 94, slide);
-                    var moon = new Color(1, .94f, .78f);
+                    var moon = High;
                     var q = p.At(0, 0, 1, Span(u, 0, 1));
-                    q.Area(Ink.A(moon, .07f), mx - 5, 10, mx + 5, 10, mx + 25, 54, mx - 25, 54);
-                    q.Glow(Ink.A(moon, .85f), mx, 54, 32, 12);
-                    q.Glow(Ink.A(moon, .6f), mx, 8, 14, 14);
+                    // 물에 비친 달빛은 가로로 끊긴 획이다
+                    for (int i = 0; i < 6; i++) q.Line(Ink.A(moon, .85f - Mathf.Abs(i - 2.5f) * .12f), 1.5f, mx - 17 + Mathf.Abs(i - 2.5f) * 4.5f + i % 2 * 3, 45 + i * 3.4f, mx + 17 - Mathf.Abs(i - 2.5f) * 4.5f - (i + 1) % 2 * 3, 45 + i * 3.4f);
                     q.Dot(moon, mx, 8, 6);
-                    p.Ring(Paper, 56, 52, K(u, .06f, .30f), 50, 1.8f);
-                    p.Ring(Gold, 56, 52, K(u, .62f, .86f), 50, 2);
+                    p.Ring(Low, 56, 52, K(u, .06f, .30f), 50, 1.8f);
+                    p.Ring(High, 56, 52, K(u, .62f, .86f), 50, 2);
                     p.Flower(1, 56, 52, 20, Max(Hit(u, .06f), Hit(u, .62f)));
                     float good = Hit(u, .71f, .14f);
                     q.Stone(96, 56, 26, u > .71f ? 1 : 0, good);
-                    p.Spark(Gold, 96, 40, 18, K(u, .71f, .86f));
+                    p.Spark(High, 96, 40, 18, K(u, .71f, .86f));
                     Mark(p, 122, 12, Span(u, .71f, .97f), Span(u, .15f, .38f));
                     break;
                 }
@@ -446,12 +437,12 @@ namespace Maengnori.UI
                 {
                     u = R(t, 5f);
                     float[] x = { 18, 114, 36, 96 }, y = { 54, 54, 28, 28 };
-                    p.Ring(Paper, x[0], y[0], K(u, .06f, .32f), 54, 1.8f);
-                    for (int i = 0; i < 4; i++) p.Ring(Gold, x[i], y[i], K(u, .54f, .80f), i < 2 ? 54 : 42, 2);
+                    p.Ring(Low, x[0], y[0], K(u, .06f, .32f), 54, 1.8f);
+                    for (int i = 0; i < 4; i++) p.Ring(High, x[i], y[i], K(u, .54f, .80f), i < 2 ? 54 : 42, 2);
                     for (int i = 2; i < 4; i++) p.Flower(i - 1, x[i], y[i], 16, Hit(u, .54f));
                     p.At(0, 0, 1, Span(u, 0, 1)).Stone(66, 57, 27, u > .66f ? 1 : 0, Hit(u, .66f, .14f));
                     for (int i = 0; i < 2; i++) p.Flower(i * 3, x[i], y[i], 19, Max(i == 0 ? Hit(u, .06f) : 0, Hit(u, .54f)));
-                    p.Spark(Gold, 66, 40, 20, K(u, .66f, .82f));
+                    p.Spark(High, 66, 40, 20, K(u, .66f, .82f));
                     Mark(p, 66, 9, Span(u, .67f, .97f), Span(u, .19f, .44f));
                     break;
                 }
@@ -461,16 +452,16 @@ namespace Maengnori.UI
                 {
                     u = R(t, 5.6f);
                     float[] at = { .50f, .57f, .64f };
-                    p.Ring(Palette.Tones[2], 62, 50, K(u, .06f, .30f), 48, 1.8f);
+                    p.Ring(p.Hue(2), 62, 50, K(u, .06f, .30f), 48, 1.8f);
                     for (int i = 0; i < 3; i++)
                     {
                         float x = 14 + i * 24;
-                        p.Ring(Palette.Tones[i], x, 50, K(u, at[i], at[i] + .24f), i == 2 ? 48 : 28, 2);
-                        if (i < 2) p.Arrow(Ink.A(Gold, .22f + .78f * Hit(u, at[i] + .04f, .35f)), 1.6f, x + 8.5f, 59.5f, x + 15, 59.5f, 3.2f);
+                        p.Ring(p.Hue(i), x, 50, K(u, at[i], at[i] + .24f), i == 2 ? 48 : 28, 2);
+                        if (i < 2) p.Arrow(Ink.A(High, .22f + .78f * Hit(u, at[i] + .04f, .35f)), 1.6f, x + 8.5f, 59.5f, x + 15, 59.5f, 3.2f);
                     }
                     for (int i = 0; i < 3; i++) p.Flower(i, 14 + i * 24, 50, 19, Max(i == 2 ? Hit(u, .06f) : 0, Hit(u, at[i], .16f)));
                     p.At(0, 0, 1, Span(u, 0, 1)).Stone(102, 56, 26, u > .73f ? 1 : 0, Hit(u, .73f, .14f));
-                    p.Spark(Gold, 102, 40, 18, K(u, .73f, .88f));
+                    p.Spark(High, 102, 40, 18, K(u, .73f, .88f));
                     Mark(p, 122, 12, Span(u, .73f, .98f), Span(u, .15f, .40f));
                     break;
                 }
@@ -480,17 +471,13 @@ namespace Maengnori.UI
                 {
                     u = R(t, 5.4f);
                     float hot = Span(u, .46f, .97f, .06f);
-                    if (hot > 0)
-                    {
-                        p.Glow(Ink.A(Red, .42f * hot), 66, 36, 78, 40);
-                    }
-                    p.Beat(Ink.A(Paper, .30f), 1.2f, 22, 9, 74, 2 + 6 * hot, 1, t);
-                    if (hot > 0) p.Beat(Ink.A(Red, hot), 2.3f, 22, 9, 74, 7, 1, t * 2);
-                    p.Ring(Paper, 38, 50, K(u, .08f, .32f), 60, 1.8f);
-                    for (int i = 0; i < 2; i++) p.Ring(Gold, 38, 50, K(u, .60f + i * .04f, .84f + i * .04f), 60, 2.2f);
+                    p.Beat(Ink.A(Low, .30f), 1.2f, 22, 9, 74, 2 + 6 * hot, 1, t);
+                    if (hot > 0) p.Beat(Ink.A(High, hot), 2.3f, 22, 9, 74, 7, 1, t * 2);
+                    p.Ring(Low, 38, 50, K(u, .08f, .32f), 60, 1.8f);
+                    for (int i = 0; i < 2; i++) p.Ring(High, 38, 50, K(u, .60f + i * .04f, .84f + i * .04f), 60, 2.2f);
                     p.Flower(4, 38, 50, 23, Max(.6f * Hit(u, .08f), Hit(u, .60f, .2f)));
                     p.At(0, 0, 1, Span(u, 0, 1)).Stone(98, 56, 28, u > .70f ? 1 : u > .18f ? .2f : 0, Hit(u, .70f, .14f));
-                    p.Spark(Gold, 98, 39, 20, K(u, .70f, .86f));
+                    p.Spark(High, 98, 39, 20, K(u, .70f, .86f));
                     Mark(p, 122, 12, Span(u, .70f, .97f), Span(u, .18f, .42f));
                     break;
                 }
@@ -511,10 +498,10 @@ namespace Maengnori.UI
                     for (int i = 1; i < 5; i++)
                     {
                         float x = i == 1 ? 13 : i == 2 ? 33 : i == 3 ? 99 : 119, y = i == 1 || i == 4 ? 47 : 58;
-                        if (flash > 0) p.Curve(Ink.A(Gold, .75f * flash), 1.5f, 66, 40, (66 + x) * .5f, 24, x, y - 27);
+                        if (flash > 0) p.Curve(Ink.A(High, .75f * flash), 1.5f, 66, 40, (66 + x) * .5f, 24, x, y - 27);
                         p.Flower(i, x, y, 16, .30f + .20f * up);
-                        SignAt(p, Sign.Echo, x, y - 21, 6.5f + 3.4f * up, Gold);
-                        if (flash > 0) p.Tip(Ink.A(Gold, flash), x + 9 + up, y - 21, 3, -90);
+                        SignAt(p, Sign.Echo, x, y - 21, 6.5f + 3.4f * up, High);
+                        if (flash > 0) p.Tip(Ink.A(High, flash), x + 9 + up, y - 21, 3, -90);
                     }
                     for (int n = 0; n < 3; n++)
                     {
@@ -527,11 +514,11 @@ namespace Maengnori.UI
                 // 상의 물결은 남보다 멀리 간다
                 case Scene.Far:
                     u = R(t, 3.6f);
-                    p.Line(Ink.A(Paper, .12f), 1, 8, 34, 124, 34);
+                    p.Line(Ink.A(Low, .12f), 1, 8, 34, 124, 34);
                     for (int i = 0; i < 2; i++)
                     {
                         float y = i == 0 ? 25 : 57, reach = i == 0 ? 34 : 60;
-                        Color c = Palette.Tones[i];
+                        Color c = p.Hue(i);
                         p.Dashes(Ink.A(c, .45f), 1.2f, 28, y, reach, reach * .26f, 18);
                         float k = K(u, .08f, .46f);
                         if (k > 0 && k < 1)
@@ -551,10 +538,10 @@ namespace Maengnori.UI
                     for (int i = 0; i < 2; i++)
                     {
                         float at = .04f + i * .38f, k = Pop(K(u, at, at + .10f)) * (1 - K(u, .93f, 1));
-                        p.Ring(Palette.Tones[2], 36, 50, K(u, at, at + .30f), 62, 2.4f);
-                        p.Motes(96, 32, 1, K(u, at + .17f, at + .40f), Gold);
-                        p.Oval(Ink.A(Palette.Tones[2], .55f), 1.4f, 29 + i * 14, 14, 3.6f, 3.6f);
-                        if (k > .02f) p.Dot(Palette.Tones[2], 29 + i * 14, 14, 3.8f * k);
+                        p.Ring(p.Hue(2), 36, 50, K(u, at, at + .30f), 62, 2.4f);
+                        p.Motes(96, 32, 1, K(u, at + .17f, at + .40f), High);
+                        p.Oval(Ink.A(p.Hue(2), .55f), 1.4f, 29 + i * 14, 14, 3.6f, 3.6f);
+                        if (k > .02f) p.Dot(p.Hue(2), 29 + i * 14, 14, 3.8f * k);
                     }
                     p.Flower(2, 36, 50, 26, Max(Hit(u, .04f, .13f), Hit(u, .42f, .13f)));
                     p.Flower(0, 96, 50, 22, Max(Hit(u, .20f), Hit(u, .58f)));
@@ -571,8 +558,8 @@ namespace Maengnori.UI
                         float at = .05f + i * .20f;
                         s += 6.5f * Pop(K(u, at, at + .16f));
                         lit = Max(lit, Hit(u, at, .07f));
-                        p.Ring(Palette.Tones[3], 66, 53, K(u, at, at + .18f), 20 + i * 11, 1.8f);
-                        p.Motes(66 + (i % 2 == 0 ? 25 : -25), 40, i + 1, K(u, at + .01f, at + .24f), Palette.Tones[3]);
+                        p.Ring(p.Hue(3), 66, 53, K(u, at, at + .18f), 20 + i * 11, 1.8f);
+                        p.Motes(66 + (i % 2 == 0 ? 25 : -25), 40, i + 1, K(u, at + .01f, at + .24f), p.Hue(3));
                     }
                     p.Flower(3, 66, 53, Mathf.Lerp(13, s, E(Back(u))), Max(.15f, lit));
                     break;
@@ -584,13 +571,13 @@ namespace Maengnori.UI
                     u = R(t, 4f);
                     float rest = u < .40f ? .06f + .22f * K(u, 0, .40f) : Mathf.Lerp(.28f, 1, E(K(u, .40f, .53f)));
                     float awake = E(K(u, .52f, .60f)) * (1 - K(u, .95f, 1)), fast = Span(u, .38f, .62f, .04f);
-                    for (int i = 0; i < 2; i++) p.Ring(Palette.Tones[4], 30, 49, K(u, .13f + i * .05f, .51f + i * .05f), 66, 2.4f - i * .9f);
+                    for (int i = 0; i < 2; i++) p.Ring(p.Hue(4), 30, 49, K(u, .13f + i * .05f, .51f + i * .05f), 66, 2.4f - i * .9f);
                     p.Flower(4, 30, 49, 26, Max(.2f, Hit(u, .13f, .22f)));
-                    if (u < .60f) Rest(p.At(0, 0, 1, K(u, 0, .05f) * (1 - awake)), 90, 35, 21, rest, u > .40f ? Palette.Tones[4] : Ink.A(Paper, .8f));
+                    if (u < .60f) Rest(p.At(0, 0, 1, K(u, 0, .05f) * (1 - awake)), 90, 35, 21, rest, u > .40f ? p.Hue(4) : Ink.A(Low, .8f));
                     p.Flower(0, 90, 49, 17 + 8 * awake, .85f * awake);
-                    p.Spark(Gold, 90, 38, 25, K(u, .53f, .72f), 10);
+                    p.Spark(High, 90, 38, 25, K(u, .53f, .72f), 10);
                     // 빨리 감기
-                    for (int i = 0; i < 2; i++) if (fast > 0) p.Tip(Ink.A(Palette.Tones[4], fast), 118 + i * 7, 35, 4.4f, 0);
+                    for (int i = 0; i < 2; i++) if (fast > 0) p.Tip(Ink.A(p.Hue(4), fast), 118 + i * 7, 35, 4.4f, 0);
                     break;
                 }
 
@@ -600,15 +587,15 @@ namespace Maengnori.UI
                 {
                     u = R(t, 4.6f);
                     var q = p.At(0, 0, 1, Span(u, 0, 1, .07f));
-                    q.Crescent(new Color(1, .94f, .78f), 66, Mathf.Lerp(26, 11, E(K(u, .02f, .26f))), 8);
-                    q.Line(Ink.A(Paper, .30f), 1.2f, 14, 33, 118, 33);
+                    q.Crescent(High, 66, Mathf.Lerp(26, 11, E(K(u, .02f, .26f))), 8);
+                    q.Line(Ink.A(Low, .30f), 1.2f, 14, 33, 118, 33);
                     q.Flower(5, 66, 53, 20, .55f);
                     for (int i = 0; i < 6; i++)
                     {
                         float x = i < 3 ? 12 + i * 17 : 86 + (i - 3) * 17, y = i % 2 == 0 ? 51 : 59, k = Pop(K(u, .30f + i * .025f, .46f + i * .025f));
                         int tn = tone < 0 ? i % 5 : tone;
                         if (k > .02f) q.Flower(tn, x, y, 18 * k, .25f + .75f * Hit(u, .32f + i * .025f, .30f));
-                        q.Spark(Palette.Tones[tn], x, y - 7, 13, K(u, .32f + i * .025f, .48f + i * .025f), 6);
+                        q.Spark(p.Hue(tn), x, y - 7, 13, K(u, .32f + i * .025f, .48f + i * .025f), 6);
                     }
                     break;
                 }
@@ -624,13 +611,13 @@ namespace Maengnori.UI
                         for (int j = 0; j < 3; j++)
                         {
                             float d = K(u, at + j * .02f, at + .11f + j * .02f);
-                            if (d > 0 && d < 1) p.Dot(Ink.A(Gold, Mathf.Min(1, d * 6)), x + (1 - d) * (j - 1) * 11, Mathf.Lerp(5, y - 5, d * d), 2.5f);
+                            if (d > 0 && d < 1) p.Dot(Ink.A(High, Mathf.Min(1, d * 6)), x + (1 - d) * (j - 1) * 11, Mathf.Lerp(5, y - 5, d * d), 2.5f);
                         }
-                        if (k < .5f) p.Dashes(Ink.A(Paper, .4f), 1, x, y, 11, 4.6f, 12);
+                        if (k < .5f) p.Dashes(Ink.A(Low, .4f), 1, x, y, 11, 4.6f, 12);
                         if (k > .02f) p.Flower(0, x, y, 21 * k, .12f + Hit(u, at + .14f, .12f));
                         beat = Max(beat, Hit(u, at + .12f, .06f));
                     }
-                    SignAt(p, Sign.Auto, 14, 20, 23 + 5 * beat, Gold, t * 90);
+                    SignAt(p, Sign.Auto, 14, 20, 23 + 5 * beat, High, t * 90);
                     break;
                 }
 
@@ -638,12 +625,12 @@ namespace Maengnori.UI
                 case Scene.Deep:
                 {
                     u = R(t, 4f);
-                    p.Ring(Paper, 26, 52, K(u, .02f, .26f), 60, 1.8f);
-                    p.Ring(Gold, 26, 52, K(u, .46f, .70f), 60, 2.4f);
+                    p.Ring(Low, 26, 52, K(u, .02f, .26f), 60, 1.8f);
+                    p.Ring(High, 26, 52, K(u, .46f, .70f), 60, 2.4f);
                     p.Flower(0, 26, 52, 21, Max(.6f * Hit(u, .02f), Hit(u, .46f)));
                     p.At(0, 0, 1, Span(u, 0, 1)).Stone(84, 58, 34, u > .57f ? 1 : u > .13f ? .30f : 0, Max(.25f * Hit(u, .13f), Hit(u, .57f, .16f)));
-                    p.Spark(Paper, 84, 38, 13, K(u, .13f, .26f), 6);
-                    p.Spark(Gold, 84, 38, 27, K(u, .57f, .80f), 12);
+                    p.Spark(Low, 84, 38, 13, K(u, .13f, .26f), 6);
+                    p.Spark(High, 84, 38, 27, K(u, .57f, .80f), 12);
                     break;
                 }
 
@@ -651,7 +638,7 @@ namespace Maengnori.UI
                 case Scene.Harvest:
                 {
                     u = R(t, 4.4f);
-                    var glow = Palette.Tones[5];
+                    var glow = p.Hue(5);
                     for (int i = 0; i < 4; i++)
                     {
                         float x = i == 0 ? 16 : i == 1 ? 38 : i == 2 ? 94 : 116, y = i % 3 == 0 ? 50 : 56, k = K(u, .06f + i * .02f, .40f), gone = k * Back(u);
@@ -662,7 +649,7 @@ namespace Maengnori.UI
                     for (int i = 0; i < 3; i++)
                     {
                         float k = Pop(K(u, .42f + i * .10f, .60f + i * .10f)) * (1 - K(u, .94f, 1));
-                        if (k > .02f) SignAt(p, Sign.Glow, 66 + (i == 0 ? 0 : i == 1 ? -21 : 21), i == 0 ? 16 : 20, 17 * k, i == 0 ? glow : Gold);
+                        if (k > .02f) SignAt(p, Sign.Glow, 66 + (i == 0 ? 0 : i == 1 ? -21 : 21), i == 0 ? 16 : 20, 17 * k, i == 0 ? glow : High);
                     }
                     break;
                 }
@@ -676,19 +663,19 @@ namespace Maengnori.UI
                     for (int i = 0; i < 3; i++)
                     {
                         float at = .03f + i * .28f, x = 50 + i * 33, lit = Hit(u, at + .13f, .16f), up = Pop(K(u, at + .13f, at + .24f)) * (1 - K(u, .94f, 1));
-                        p.Area(Ink.A(Palette.GoldDeep, .20f + .60f * lit), x - 13, 18, x + 13, 18, x + 13, 45, x - 13, 45);
-                        p.Poly(Ink.A(Gold, .35f + .65f * lit), 1.4f, x - 13, 18, x + 13, 18, x + 13, 45, x - 13, 45, x - 13, 18);
-                        SignAt(p, s[i], x, 31.5f, 20 + 3 * lit, Color.Lerp(Ink.A(Paper, .75f), Gold, lit));
+                        p.Area(Color.Lerp(Palette.Ground, High, lit), x - 13, 18, x + 13, 18, x + 13, 45, x - 13, 45);
+                        p.Poly(Low, 1.2f, x - 13, 18, x + 13, 18, x + 13, 45, x - 13, 45, x - 13, 18);
+                        SignAt(p, s[i], x, 31.5f, 20 + 3 * lit, Color.Lerp(High, Palette.Ground, lit));
                         for (int j = 0; j < 3; j++)
                         {
                             float d = K(u, at + j * .02f, at + .11f + j * .02f);
-                            if (d > 0 && d < 1) p.Dot(Ink.A(Gold, Mathf.Min(1, d * 6)), x + (1 - d) * (j - 1) * 11, Mathf.Lerp(4, 28, d * d), 2.5f);
+                            if (d > 0 && d < 1) p.Dot(Ink.A(High, Mathf.Min(1, d * 6)), x + (1 - d) * (j - 1) * 11, Mathf.Lerp(4, 28, d * d), 2.5f);
                         }
-                        Pips(p, x, 53, 1, 3, Gold, 7.5f);
-                        if (up > .02f) p.Dot(Gold, x, 53, 2.9f * up);
+                        Pips(p, x, 53, 1, 3, High, 7.5f);
+                        if (up > .02f) p.Dot(High, x, 53, 2.9f * up);
                         beat = Max(beat, Hit(u, at + .12f, .06f));
                     }
-                    SignAt(p, Sign.Auto, 17, 32, 24 + 5 * beat, Gold, t * 90);
+                    SignAt(p, Sign.Auto, 17, 32, 24 + 5 * beat, High, t * 90);
                     break;
                 }
 
@@ -697,13 +684,13 @@ namespace Maengnori.UI
                 {
                     u = R(t, 5f);
                     int pips = u < .30f ? 2 : u < .66f ? 1 : 0;
-                    Pips(p, 66, 9, pips, 2, Gold, 11);
-                    if (u > .94f) Pips(p, 66, 9, 2, 2, Ink.A(Gold, K(u, .94f, 1)), 11);
+                    Pips(p, 66, 9, pips, 2, High, 11);
+                    if (u > .94f) Pips(p, 66, 9, 2, 2, Ink.A(High, K(u, .94f, 1)), 11);
                     for (int i = 0; i < 2; i++)
                     {
                         float at = .30f + i * .36f, k = K(u, at - .20f, at - .02f);
-                        if (k > 0 && u < at) p.Oval(Ink.A(Gold, .9f), 1.6f + 1.4f * k, 58, 46, Mathf.Lerp(24, 7, k), Mathf.Lerp(24, 7, k) * Pen.Flat);
-                        for (int j = 0; j < 2; j++) p.Ring(Gold, 58, 46, K(u, at + j * .03f, at + .26f + j * .03f), 78, 2.4f);
+                        if (k > 0 && u < at) p.Oval(Ink.A(High, .9f), 1.6f + 1.4f * k, 58, 46, Mathf.Lerp(24, 7, k), Mathf.Lerp(24, 7, k) * Pen.Flat);
+                        for (int j = 0; j < 2; j++) p.Ring(High, 58, 46, K(u, at + j * .03f, at + .26f + j * .03f), 78, 2.4f);
                     }
                     for (int j = 0; j < 4; j++) p.Flower(0, j < 2 ? 14 + j * 20 : 60 + j * 18, j % 2 == 0 ? 52 : 40, 16, Max(Hit(u, .35f), Hit(u, .71f)));
                     p.At(0, 0, 1, Span(u, .02f, .74f, .05f)).Hand(60, 45, .46f, u < .10f ? K(u, .04f, .10f) : u < .30f ? 1 : u < .46f ? 1 - Span(u, .30f, .46f, .06f) : u < .66f ? 1 : 0);
@@ -715,19 +702,19 @@ namespace Maengnori.UI
                 {
                     u = R(t, 6f);
                     bool two = u >= .44f;
-                    p.Curve(Ink.A(Gold, .42f), 3, 8, Way(8), 34, Way(34), 60, Way(60), 86, Way(86), 124, Way(124));
-                    p.Ring(Paper, 16, Way(16), K(u, .08f, .22f), 20, 2);
-                    p.Ring(Gold, 16, Way(16), K(u, .51f, .65f), 20, 2);
+                    p.Curve(Ink.A(High, .42f), 3, 8, Way(8), 34, Way(34), 60, Way(60), 86, Way(86), 124, Way(124));
+                    p.Ring(Low, 16, Way(16), K(u, .08f, .22f), 20, 2);
+                    p.Ring(High, 16, Way(16), K(u, .51f, .65f), 20, 2);
                     for (int i = 0; i < 6; i++)
                     {
                         float x = 16 + i * 21, d = .27f * (i * 21 - 4) / 126f;
                         p.Flower(i % 2, x, Way(x), 17, Max(Hit(u, .09f + d, .05f), Max(Hit(u, .52f + d, .05f), Hit(u, .63f + d, .05f))));
                     }
-                    Flow(p, Paper, K(u, .09f, .36f));
-                    Flow(p, Gold, K(u, .52f, .79f));
-                    Flow(p, Gold, K(u, .63f, .90f));
+                    Flow(p, Low, K(u, .09f, .36f));
+                    Flow(p, High, K(u, .52f, .79f));
+                    Flow(p, High, K(u, .63f, .90f));
                     float show = two ? Span(u, .44f, 1, .03f) : Span(u, 0, .44f, .03f);
-                    for (int i = 0; i < (two ? 2 : 1); i++) p.Arc(Ink.A(two ? Gold : Paper, show), 2.8f, 104 + i * 11, 13, 7, 8.5f, -56, 56);
+                    for (int i = 0; i < (two ? 2 : 1); i++) p.Arc(Ink.A(two ? High : Low, show), 2.8f, 104 + i * 11, 13, 7, 8.5f, -56, 56);
                     Tap(p, 18, Way(16) - 2, u, .08f, .44f);
                     Tap(p, 18, Way(16) - 2, u, .51f, .44f);
                     break;
@@ -747,14 +734,14 @@ namespace Maengnori.UI
                             q[i * 2] = Mathf.Lerp(8, head, i / 16f);
                             q[i * 2 + 1] = Way(q[i * 2]);
                         }
-                        p.Poly(Ink.A(Gold, (drawn < 1 ? .85f : .34f) * off), 3, q);
+                        p.Poly(Ink.A(High, (drawn < 1 ? .85f : .34f) * off), 3, q);
                     }
                     for (int i = 0; i < 6; i++)
                     {
                         float x = 16 + i * 21, k = E(K(head, x - 12, x + 4)) * E(off) * K(u, .02f, .08f);
                         p.Flower(i % 2, Mathf.Lerp(sx[i], x, k), Mathf.Lerp(sy[i], Way(x), k), 17, Hit(u, .53f + .36f * (i * 21 - 4) / 126f, .07f));
                     }
-                    Flow(p, Paper, K(u, .53f, .89f));
+                    Flow(p, Low, K(u, .53f, .89f));
                     float hold = Span(u, .02f, .43f, .04f);
                     if (hold > 0) p.At(0, 0, 1, hold).Hand(head, Way(head) - 1, .44f, u < .06f ? K(u, .03f, .06f) : drawn < 1 ? 1 : 0);
                     Tap(p, 18, Way(16) - 2, u, .52f, .44f);
@@ -771,11 +758,11 @@ namespace Maengnori.UI
                     for (int i = 0; i < n; i++)
                     {
                         float a = (i * 360f / n - 90) * Mathf.Deg2Rad, x = 66 + Mathf.Cos(a) * 46, y = 44 + Mathf.Sin(a) * 17;
-                        p.Ring(i == 3 ? Gold : Paper, x, y, K(v, .06f, .66f), 48, 1.9f);
-                        p.Dot(Ink.A(i == 3 ? Gold : Paper, (.25f + Hit(v, .06f, .2f) * .7f) * Span(v, 0, 1)), x, y, 2.4f);
+                        p.Ring(i == 3 ? High : Low, x, y, K(v, .06f, .66f), 48, 1.9f);
+                        p.Dot(Ink.A(i == 3 ? High : Low, (.25f + Hit(v, .06f, .2f) * .7f) * Span(v, 0, 1)), x, y, 2.4f);
                     }
                     p.Flower(2, 66, 50, 24, Hit(v, .46f, .22f));
-                    p.Motes(66, 31, n, K(v, .48f, .98f), more ? Gold : Paper);
+                    p.Motes(66, 31, n, K(v, .48f, .98f), more ? High : Low);
                     break;
                 }
 
@@ -784,12 +771,12 @@ namespace Maengnori.UI
                 {
                     u = R(t, 5f);
                     float a = Mathf.Lerp(200, 340, u) * Mathf.Deg2Rad;
-                    p.Crescent(Ink.A(new Color(1, .94f, .78f), Span(u, 0, 1, .10f)), 66 + Mathf.Cos(a) * 52, 40 + Mathf.Sin(a) * 34, 7);
-                    p.Arc(Ink.A(Paper, .18f), 1.1f, 66, 40, 52, 34, 200, 340);
-                    SignAt(p, Sign.Time, 66, 23, 19, Paper, Mathf.Floor(u * 2) * 180 + 180 * E(K(R(u, .5f), .83f, 1)));
+                    p.Crescent(Ink.A(High, Span(u, 0, 1, .10f)), 66 + Mathf.Cos(a) * 52, 40 + Mathf.Sin(a) * 34, 7);
+                    p.Arc(Ink.A(Low, .18f), 1.1f, 66, 40, 52, 34, 200, 340);
+                    SignAt(p, Sign.Time, 66, 23, 19, Low, Mathf.Floor(u * 2) * 180 + 180 * E(K(R(u, .5f), .83f, 1)));
                     for (int i = 0; i < 4; i++) p.Flower(i, 20 + i * 30.7f, i % 2 == 0 ? 48 : 55, 16, .75f * Hit(R(u + i * .07f, .25f), .05f, .3f));
                     int got = Mathf.FloorToInt(u * 11);
-                    for (int i = 0; i < got; i++) p.Dot(Ink.A(Gold, Back(u)), 34 + i * 6.4f, 61, 2.1f);
+                    for (int i = 0; i < got; i++) p.Dot(Ink.A(High, Back(u)), 34 + i * 6.4f, 61, 2.1f);
                     break;
                 }
 
@@ -801,7 +788,7 @@ namespace Maengnori.UI
                     for (int i = 0; i < 2; i++)
                     {
                         float at = .03f + i * .44f;
-                        var c = i == 0 ? Paper : Gold;
+                        var c = i == 0 ? Low : High;
                         p.Ring(c, 20, 52, K(u, at, at + .22f), 50, 1.9f);
                         p.Ring(c, 112, 52, K(u, at, at + .22f), 50, 1.9f);
                         lit = Max(lit, Hit(u, at + .16f, .12f));
@@ -813,12 +800,12 @@ namespace Maengnori.UI
                         }
                         full += (i == 0 ? .14f : .62f) * E(K(u, at + .26f, at + .36f));
                     }
-                    p.Dot(Ink.A(Paper, .8f * lit), 20, 52, 2);
-                    p.Dot(Ink.A(Paper, .8f * lit), 112, 52, 2);
+                    p.Dot(Ink.A(Low, .8f * lit), 20, 52, 2);
+                    p.Dot(Ink.A(Low, .8f * lit), 112, 52, 2);
                     p.Flower(0, 66, 54, 22, lit);
-                    p.Beat(Ink.A(Paper, .26f), 1.4f, 16, 12, 100, 8, 1, t);
-                    p.Beat(u > .74f ? Gold : Ink.A(Paper, .85f), 2.5f, 16, 12, 100, 8, full * K(u, 0, .04f) * (1 - K(u, .96f, 1)), t);
-                    p.Spark(Gold, 102, 12, 13, K(u, .82f, .95f));
+                    p.Beat(Ink.A(Low, .26f), 1.4f, 16, 12, 100, 8, 1, t);
+                    p.Beat(u > .74f ? High : Ink.A(Low, .85f), 2.5f, 16, 12, 100, 8, full * K(u, 0, .04f) * (1 - K(u, .96f, 1)), t);
+                    p.Spark(High, 102, 12, 13, K(u, .82f, .95f));
                     break;
                 }
 
@@ -833,13 +820,13 @@ namespace Maengnori.UI
                         for (int j = 0; j < n; j++)
                         {
                             float d = K(u, at + j * .03f, at + .20f + j * .03f);
-                            p.Dot(Ink.A(Gold, (1 - .999f * K(d, .85f, 1)) * K(u, 0, .05f)), x + (j - (n - 1) * .5f) * 7 * (1 - d), Mathf.Lerp(11, 44, d * d), 2.7f);
+                            p.Dot(Ink.A(High, (1 - .999f * K(d, .85f, 1)) * K(u, 0, .05f)), x + (j - (n - 1) * .5f) * 7 * (1 - d), Mathf.Lerp(11, 44, d * d), 2.7f);
                         }
                         float k = Pop(K(u, at + .20f, at + .42f)) * (1 - K(u, .95f, 1));
-                        if (k < .5f) p.Dashes(Ink.A(Paper, .4f), 1, x, 51, 13, 5.4f, 12);
+                        if (k < .5f) p.Dashes(Ink.A(Low, .4f), 1, x, 51, 13, 5.4f, 12);
                         if (k > .02f) p.Flower(0, x, 51, 25 * k, Hit(u, at + .24f, .3f));
                     }
-                    p.Arrow(Ink.A(Paper, .6f), 1.8f, 60, 40, 72, 40, 4);
+                    p.Arrow(Ink.A(Low, .6f), 1.8f, 60, 40, 72, 40, 4);
                     break;
                 }
 
@@ -848,17 +835,17 @@ namespace Maengnori.UI
                 {
                     u = R(t, 5f);
                     float n = 10 * K(u, .03f, .58f), off = 1 - K(u, .94f, 1), up = Pop(K(u, .60f, .76f)) * off;
-                    p.Oval(Ink.A(Paper, .22f), 2.6f, 66, 24, 19, 19);
-                    if (n >= 1) p.Arc(Ink.A(Gold, off), 3, 66, 24, 19, 19, -90, -90 + 36 * Mathf.Min(9.99f, Mathf.Floor(n)));
+                    p.Oval(Ink.A(Low, .22f), 2.6f, 66, 24, 19, 19);
+                    if (n >= 1) p.Arc(Ink.A(High, off), 3, 66, 24, 19, 19, -90, -90 + 36 * Mathf.Min(9.99f, Mathf.Floor(n)));
                     for (int i = 0; i < 10; i++)
                     {
                         float a = (i * 36 - 90) * Mathf.Deg2Rad, k = Pop(Mathf.Clamp01(n - i)) * off;
-                        p.Line(Ink.A(Palette.Shade, .9f), 1.4f, 66 + Mathf.Cos(a) * 17, 24 + Mathf.Sin(a) * 17, 66 + Mathf.Cos(a) * 21, 24 + Mathf.Sin(a) * 21);
+                        p.Line(Palette.Ground, 1.4f, 66 + Mathf.Cos(a) * 17, 24 + Mathf.Sin(a) * 17, 66 + Mathf.Cos(a) * 21, 24 + Mathf.Sin(a) * 21);
                         if (k > .02f) p.Flower(0, 12 + i * 12, i % 2 == 0 ? 58 : 63, 11.5f * k, .15f + .85f * Max(Mathf.Exp((i - n) * 2), Hit(u, .60f, .25f)));
                     }
                     p.Flower(0, 66, 33, 19 + 9 * up, .15f + .85f * up);
-                    p.Spark(Gold, 66, 24, 32, K(u, .58f, .78f), 12);
-                    p.Motes(66, 12, 4, K(u, .62f, .94f), Gold);
+                    p.Spark(High, 66, 24, 32, K(u, .58f, .78f), 12);
+                    p.Motes(66, 12, 4, K(u, .62f, .94f), High);
                     break;
                 }
 
@@ -870,11 +857,11 @@ namespace Maengnori.UI
                     {
                         float at = .10f + i * .34f, k = K(u, at - .10f, at + .46f), x = Mathf.Lerp(-12, 146, k), y = 26 - Mathf.Sin(k * Mathf.PI) * 9 + i * 7;
                         bool met = x > 66;
-                        if (k > 0 && k < 1) p.Wings(met ? Gold : Paper, x, y, met ? 1.15f : 1, t + i);
+                        if (k > 0 && k < 1) p.Wings(met ? High : Low, x, y, met ? 1.15f : 1, t + i);
                         float hit = at - .10f + .56f * 78 / 158f;
-                        p.Ring(Gold, 66, 50, K(u, hit - .12f, hit + .14f), 38, 2);
-                        p.Spark(Gold, 66, 20 + i * 7, 15, K(u, hit, hit + .16f));
-                        p.Motes(66 + (i == 0 ? -16 : 16), 40, 3, K(u, hit + .02f, hit + .30f), Gold);
+                        p.Ring(High, 66, 50, K(u, hit - .12f, hit + .14f), 38, 2);
+                        p.Spark(High, 66, 20 + i * 7, 15, K(u, hit, hit + .16f));
+                        p.Motes(66 + (i == 0 ? -16 : 16), 40, 3, K(u, hit + .02f, hit + .30f), High);
                     }
                     p.Flower(0, 66, 53, 20, Max(Hit(u, .15f), Hit(u, .49f)));
                     break;
@@ -890,13 +877,12 @@ namespace Maengnori.UI
                     bool more = u >= cut;
                     float v = more ? (u - cut) / (1 - cut) : u / cut, edge = .10f / (more ? 1 - cut : cut) * .5f;
                     float hot = Span(v, .06f, .90f, edge), big = more && tall ? 1 : 0;
-                    if (hot > 0) p.Glow(Ink.A(Red, (.30f + .22f * big) * hot), 66, 38, 80, 40);
-                    p.Beat(Ink.A(Paper, .24f), 1.3f, 22, 12, 88, 7, 1, t);
-                    if (hot > 0) p.Beat(Ink.A(Red, hot), 2.4f, 22, 12, 88, 6 + 5 * big, 1 - K(v, .06f, .90f), t * 2);
+                    p.Beat(Ink.A(Low, .24f), 1.3f, 22, 12, 88, 7, 1, t);
+                    if (hot > 0) p.Beat(Ink.A(High, hot), 2.4f, 22, 12, 88, 6 + 5 * big, 1 - K(v, .06f, .90f), t * 2);
                     for (int i = 0; i < 5; i++)
                     {
                         float x = 18 + i * 24, y = i % 2 == 0 ? 51 : 58, beat = .55f + .45f * Mathf.Sin(t * 9 - i * 1.2f);
-                        if (hot > 0) p.Ring(more ? Gold : Paper, x, y, R(t + i * .13f, .7f), 13 + 9 * big, 1.5f + big * .6f);
+                        if (hot > 0) p.Ring(more ? High : Low, x, y, R(t + i * .13f, .7f), 13 + 9 * big, 1.5f + big * .6f);
                         p.Flower(i, x, y, 15 + (2 + 7 * big) * hot, hot * beat);
                     }
                     break;
@@ -911,11 +897,11 @@ namespace Maengnori.UI
                     {
                         float at = .05f + i * .17f, x = 21 + i * 30, lit = Hit(u, at, .14f), up = Pop(K(u, at, at + .10f)) * off;
                         sum += E(K(u, at + .06f, at + .14f)) * off;
-                        SignAt(p, Sign.WindBell + i, x, 13, 21 + 3 * lit, Color.Lerp(Ink.A(Paper, .65f), Gold, lit));
-                        p.Dot(Gold, x - 4, 29, 2.2f);
-                        p.Oval(Ink.A(Gold, .5f), 1.1f, x + 4, 29, 2.2f, 2.2f);
-                        if (up > .02f) p.Dot(Gold, x + 4, 29, 2.8f * up);
-                        p.Ring(Gold, 66, 54, K(u, at + .05f, at + .24f), 58, 1.8f);
+                        SignAt(p, Sign.WindBell + i, x, 13, 21 + 3 * lit, Color.Lerp(Ink.A(Low, .65f), High, lit));
+                        p.Dot(High, x - 4, 29, 2.2f);
+                        p.Oval(Ink.A(High, .5f), 1.1f, x + 4, 29, 2.2f, 2.2f);
+                        if (up > .02f) p.Dot(High, x + 4, 29, 2.8f * up);
+                        p.Ring(High, 66, 54, K(u, at + .05f, at + .24f), 58, 1.8f);
                     }
                     for (int i = 0; i < 3; i++) p.Flower(i == 1 ? 0 : i == 0 ? 1 : 2, 32 + i * 34, i == 1 ? 58 : 55, 13 + sum * 2.4f, .15f + sum * .2f);
                     break;
@@ -926,8 +912,8 @@ namespace Maengnori.UI
                 {
                     u = R(t, 3.8f);
                     float k = K(u, .14f, .46f);
-                    if (k > 0 && u < .48f) p.Oval(Ink.A(Gold, .95f), 1.6f + 1.8f * k, 58, 46, Mathf.Lerp(28, 7, k), Mathf.Lerp(28, 7, k) * Pen.Flat);
-                    for (int j = 0; j < 3; j++) p.Ring(Gold, 58, 46, K(u, .48f + j * .04f, .82f + j * .04f), 82, 2.6f - j * .5f);
+                    if (k > 0 && u < .48f) p.Oval(Ink.A(High, .95f), 1.6f + 1.8f * k, 58, 46, Mathf.Lerp(28, 7, k), Mathf.Lerp(28, 7, k) * Pen.Flat);
+                    for (int j = 0; j < 3; j++) p.Ring(High, 58, 46, K(u, .48f + j * .04f, .82f + j * .04f), 82, 2.6f - j * .5f);
                     for (int j = 0; j < 4; j++) p.Flower(j % 2, j < 2 ? 14 + j * 20 : 60 + j * 18, j % 2 == 0 ? 52 : 40, 17, Hit(u, .53f + (j == 1 ? 0 : .05f), .16f));
                     p.At(0, 0, 1, Span(u, .02f, .62f, .06f)).Hand(60, 45, .48f, u < .14f ? K(u, .08f, .14f) : u < .48f ? 1 : 1 - K(u, .48f, .52f));
                     break;
@@ -938,27 +924,26 @@ namespace Maengnori.UI
                 {
                     u = R(t, 6.6f);
                     float hot = Span(u, .55f, .97f, .04f), full = 0, meet = 0;
-                    if (hot > 0) p.Glow(Ink.A(Red, .42f * hot), 66, 38, 80, 40);
                     for (int i = 0; i < 3; i++)
                     {
                         float at = .01f + i * .14f, d = K(u, at + .13f, at + .20f);
-                        p.Ring(Paper, 18, 51, K(u, at, at + .18f), 54, 1.7f);
-                        p.Ring(Paper, 114, 51, K(u, at, at + .18f), 54, 1.7f);
+                        p.Ring(Low, 18, 51, K(u, at, at + .18f), 54, 1.7f);
+                        p.Ring(Low, 114, 51, K(u, at, at + .18f), 54, 1.7f);
                         meet = Max(meet, Hit(u, at + .13f, .06f));
-                        if (d > 0 && d < 1) p.Dot(Gold, Mathf.Lerp(66, 40 + i * 26, E(d)), Mathf.Lerp(40, 11, d), 2.8f);
+                        if (d > 0 && d < 1) p.Dot(High, Mathf.Lerp(66, 40 + i * 26, E(d)), Mathf.Lerp(40, 11, d), 2.8f);
                         full += E(K(u, at + .18f, at + .23f)) / 3;
                     }
                     if (u >= .55f) full = 1 - K(u, .58f, .97f);
-                    for (int i = 1; i < 3; i++) p.Line(Ink.A(full * 3 > i - .1f ? Gold : Paper, .6f), 1.2f, 26 + i * 80 / 3f, 3, 26 + i * 80 / 3f, 19);
-                    p.Beat(Ink.A(Paper, .28f), 1.3f, 26, 11, 80, 7, 1, t);
-                    p.Beat(Color.Lerp(Gold, Red, hot), 2.4f, 26, 11, 80, 7 + 3 * hot, full, t * (1 + hot));
+                    for (int i = 1; i < 3; i++) p.Line(Ink.A(full * 3 > i - .1f ? High : Low, .6f), 1.2f, 26 + i * 80 / 3f, 3, 26 + i * 80 / 3f, 19);
+                    p.Beat(Ink.A(Low, .28f), 1.3f, 26, 11, 80, 7, 1, t);
+                    p.Beat(High, 2.4f, 26, 11, 80, 7 + 3 * hot, full, t * (1 + hot));
                     for (int i = 0; i < 5; i++)
                     {
                         float x = 18 + i * 24, y = i % 2 == 0 ? 51 : 58, beat = .55f + .45f * Mathf.Sin(t * 9 - i * 1.2f);
-                        if (hot > 0) p.Ring(Gold, x, y, R(t + i * .13f, .7f), 18, 1.6f);
+                        if (hot > 0) p.Ring(High, x, y, R(t + i * .13f, .7f), 18, 1.6f);
                         p.Flower(i, x, y, 16 + 6 * hot, Mathf.Lerp(i == 2 ? meet : i % 4 == 0 ? .5f * Hit(R(u, .14f), .07f, .3f) * Span(u, 0, .46f) : 0, beat, hot));
                     }
-                    p.Spark(Gold, 66, 11, 30, K(u, .53f, .66f), 12);
+                    p.Spark(High, 66, 11, 30, K(u, .53f, .66f), 12);
                     Tap(p, 88, 13, u, .53f, .38f);
                     break;
                 }
@@ -968,31 +953,30 @@ namespace Maengnori.UI
                 {
                     float v = R(t, 4.6f), off = 1 - K(v, .94f, 1), fly = K(v, .08f, .36f), lit = Pop(K(v, .36f, .46f)) * off, grow = Pop(K(v, .62f, .76f)) * off;
                     float[] q = { 20, 15, 40, 9, 60, 18, 84, 12, 108, 20 };
-                    p.Poly(Ink.A(Paper, .60f), 1.5f, q[0], q[1], q[2], q[3], q[4], q[5]);
-                    p.Poly(Ink.A(Paper, .20f + .40f * lit), 1.5f, q[4], q[5], q[6], q[7]);
-                    p.Poly(Ink.A(Paper, .20f), 1.5f, q[6], q[7], q[8], q[9]);
+                    p.Poly(Ink.A(Low, .60f), 1.5f, q[0], q[1], q[2], q[3], q[4], q[5]);
+                    p.Poly(Ink.A(Low, .20f + .40f * lit), 1.5f, q[4], q[5], q[6], q[7]);
+                    p.Poly(Ink.A(Low, .20f), 1.5f, q[6], q[7], q[8], q[9]);
                     for (int i = 0; i < 5; i++)
                     {
                         float on = i < 3 ? 1 : i == 3 ? lit : 0;
-                        if (on > .02f) p.Glow(Ink.A(Gold, .8f * Mathf.Min(1, on)), q[i * 2], q[i * 2 + 1], 10, 10);
-                        if (on < .5f) p.Oval(Ink.A(Paper, .6f), 1.3f, q[i * 2], q[i * 2 + 1], 2.6f, 2.6f);
-                        else p.Dot(Color.white, q[i * 2], q[i * 2 + 1], 3 * on);
+                        if (on < .5f) p.Oval(Ink.A(Low, .6f), 1.3f, q[i * 2], q[i * 2 + 1], 2.6f, 2.6f);
+                        else p.Dot(High, q[i * 2], q[i * 2 + 1], 3.4f * on);
                     }
-                    p.Spark(Gold, q[6], q[7], 13, K(v, .36f, .52f));
-                    if (fly < 1 && off > 0) SignAt(p, Sign.Glow, Mathf.Lerp(34, q[6], E(fly)), Mathf.Lerp(47, q[7], E(fly)), Mathf.Lerp(19, 11, fly) * K(v, 0, .06f), Palette.Tones[5]);
+                    p.Spark(High, q[6], q[7], 13, K(v, .36f, .52f));
+                    if (fly < 1 && off > 0) SignAt(p, Sign.Glow, Mathf.Lerp(34, q[6], E(fly)), Mathf.Lerp(47, q[7], E(fly)), Mathf.Lerp(19, 11, fly) * K(v, 0, .06f), p.Hue(5));
                     float beam = Span(v, .48f, .70f, .05f), to = Mathf.Lerp(18, 40, K(v, .48f, .60f));
-                    if (beam > 0) p.Line(Ink.A(Gold, .8f * beam), 1.8f, 84, 18, 84, to);
-                    p.Ring(Gold, 84, 55, K(v, .62f, .86f), 34, 2);
+                    if (beam > 0) p.Line(Ink.A(High, .8f * beam), 1.8f, 84, 18, 84, to);
+                    p.Ring(High, 84, 55, K(v, .62f, .86f), 34, 2);
                     p.Flower(0, 84, 55, 17 + 9 * grow, .15f + .75f * grow);
-                    p.Motes(84, 34, 3, K(v, .64f, .92f), Gold);
+                    p.Motes(84, 34, 3, K(v, .64f, .92f), High);
                     break;
                 }
                 case Scene.Rest:
                 {
                     u = R(t, 5.4f);
-                    var glow = Palette.Tones[5];
+                    var glow = p.Hue(5);
                     float calm = E(K(u, .10f, .46f)) * (1 - K(u, .95f, 1));
-                    p.Crescent(Ink.A(new Color(1, .94f, .78f), calm), 66, Mathf.Lerp(24, 11, calm), 7);
+                    p.Crescent(Ink.A(High, calm), 66, Mathf.Lerp(24, 11, calm), 7);
                     for (int i = 0; i < 6; i++)
                     {
                         float x = 10 + i * 22.4f, y = i % 2 == 0 ? 50 : 57, k = K(u, .08f + i * .02f, .42f + i * .02f);

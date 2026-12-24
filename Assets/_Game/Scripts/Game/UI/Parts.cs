@@ -4,68 +4,6 @@ using Maengnori.Core;
 
 namespace Maengnori.UI
 {
-    /// <summary>그림 하나에 수 하나. 글 없이 「무엇이 얼마」를 적는 가장 작은 단위다.</summary>
-    public sealed class Worth : VisualElement
-    {
-        public readonly SignIcon Icon;
-        readonly Label _v;
-
-        public Worth(Sign sign, string cls = null, float size = 16)
-        {
-            pickingMode = PickingMode.Ignore;
-            AddToClassList("worth");
-            Ui.Classes(this, cls);
-            Add(Icon = new SignIcon(sign, size));
-            Add(_v = Ui.Text("", "worth__v"));
-        }
-
-        public Worth Of(Color c)
-        {
-            Icon.Tint = c;
-            return this;
-        }
-
-        public Worth Set(string v)
-        {
-            _v.Set(v);
-            return this;
-        }
-    }
-
-    /// <summary>둘레를 따라 차오르는 고리.</summary>
-    public sealed class RingGauge : VisualElement
-    {
-        readonly float _w;
-        float _v = -1;
-        Color _c = Palette.Gold;
-
-        public RingGauge(float width = 3)
-        {
-            _w = width;
-            pickingMode = PickingMode.Ignore;
-            AddToClassList("fill");
-            generateVisualContent += Draw;
-        }
-
-        /// <param name="v">0에서 1. 0보다 작으면 아무것도 그리지 않는다.</param>
-        public void Set(float v, Color c)
-        {
-            if (Mathf.Abs(_v - v) < 0.002f && _c == c) return;
-            _v = v;
-            _c = c;
-            MarkDirtyRepaint();
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            float w = contentRect.width, h = contentRect.height, r = Mathf.Min(w, h) * 0.5f - _w * 0.5f - 0.5f;
-            if (_v < 0 || r < 3) return;
-            var p = new Pen(ctx, new Vector2(w * 0.5f, h * 0.5f), 1);
-            p.Oval(Ink.A(Palette.Empty, 0.75f), _w, 0, 0, r, r);
-            if (_v > 0.004f) p.Arc(_c, _w, 0, 0, r, r, -90, -90 + 360 * Mathf.Min(0.9995f, _v));
-        }
-    }
-
     /// <summary>놀이의 이름. 처음과 끝에 같은 것을 건다.</summary>
     public sealed class Logo : VisualElement
     {

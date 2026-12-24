@@ -105,22 +105,6 @@ namespace Maengnori.UI
             return kind == FeatKind.First || kind == FeatKind.Season || feat == 7 || feat == 28 ? Name(feat) : Goal(feat);
         }
 
-        public static Sign Of(Feel f)
-        {
-            switch (f)
-            {
-                case Feel.Reach: return Sign.Wide;
-                case Feel.Rest: return Sign.Breath;
-                case Feel.Price: return Sign.Price;
-                case Feel.Tap: return Sign.Hand;
-                case Feel.Overlap: return Sign.Overlap;
-                case Feel.Streak: return Sign.Harmony;
-                case Feel.Fever: return Sign.Pulse;
-                case Feel.Band: return Sign.Drum;
-                default: return Sign.Echo;
-            }
-        }
-
         /// <summary>화두가 북돋는 것을 보여 주는 장면.</summary>
         public static Scene Play(Feel f)
         {
@@ -171,46 +155,6 @@ namespace Maengnori.UI
                 case Boon.StreakCap: return (Scene.Loop, 0);
                 case Boon.Band: return (Scene.Band, 0);
                 default: return (Scene.Clear, 0);
-            }
-        }
-
-        public static Sign Of(FeatKind k)
-        {
-            switch (k)
-            {
-                case FeatKind.Chain: return Sign.Ensemble;
-                case FeatKind.Streak: return Sign.Harmony;
-                case FeatKind.Ring: return Sign.Echo;
-                case FeatKind.Lotus: return Sign.Flower;
-                case FeatKind.Star: return Sign.Star;
-                case FeatKind.Guest: return Sign.Guest;
-                case FeatKind.Ghost: return Sign.Ghost;
-                case FeatKind.Koan: return Sign.Awake;
-                case FeatKind.Fever: return Sign.Pulse;
-                case FeatKind.Season: return Sign.LateSummer;
-                case FeatKind.Alone: return Sign.Auto;
-                case FeatKind.Vast: return Sign.Sunrise;
-                default: return Sign.Hand;
-            }
-        }
-
-        /// <summary>업적 하나의 그림. 계절과 첫걸음은 저마다 다른 그림을 쓴다.</summary>
-        public static Sign Feat(int i)
-        {
-            switch (i)
-            {
-                case 2: return Sign.Brush;
-                case 3: return Sign.Stone;
-                case 6: return Sign.Overlap;
-                case 11: return Sign.Wide;
-                case 12: return Sign.Autumn;
-                case 18: return Sign.Winter;
-                case 23: return Sign.Spring;
-                case 28: return Sign.Sky;
-                case 29: return Sign.Harmony;
-                case 31: return Sign.Summer;
-                case 37: case 39: return Sign.NewYear;
-                default: return Of(Content.Achievements[i].Kind);
             }
         }
 

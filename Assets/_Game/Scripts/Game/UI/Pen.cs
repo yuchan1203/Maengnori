@@ -19,9 +19,12 @@ namespace Maengnori.UI
         readonly MeshGenerationContext _ctx;
         readonly Vector2 _o;
         readonly float _cos, _sin, _turn, _fade;
+        readonly bool _tinted;
 
-        public Pen(MeshGenerationContext ctx, Vector2 origin, float scale, float fade = 1, float turn = 0)
+        /// <param name="tinted">꽃을 제 음의 빛깔로 그린다. 아니면 흰 자국으로만 그린다.</param>
+        public Pen(MeshGenerationContext ctx, Vector2 origin, float scale, float fade = 1, float turn = 0, bool tinted = false)
         {
+            _tinted = tinted;
             _ctx = ctx;
             P = ctx.painter2D;
             S = scale;
@@ -35,7 +38,7 @@ namespace Maengnori.UI
         }
 
         /// <summary>한 자리를 새 원점으로 삼은 붓.</summary>
-        public Pen At(float x, float y, float scale = 1, float fade = 1, float turn = 0) => new Pen(_ctx, V(x, y), S * scale, _fade * fade, _turn + turn);
+        public Pen At(float x, float y, float scale = 1, float fade = 1, float turn = 0) => new Pen(_ctx, V(x, y), S * scale, _fade * fade, _turn + turn, _tinted);
 
         public Vector2 V(float x, float y) => new Vector2(_o.x + (x * _cos - y * _sin) * S, _o.y + (x * _sin + y * _cos) * S);
 
@@ -239,39 +242,6 @@ namespace Maengnori.UI
 
         public void Dot(Color c, float x, float y, float r) => Disc(c, x, y, r, r);
 
-        static readonly float[] GlowR = { 0.20f, 0.40f, 0.58f, 0.78f, 1 }, GlowA = { 0.78f, 0.41f, 0.145f, 0.022f, 0 };
-
-        /// <summary>가장자리로 갈수록 스러지는 빛무리.</summary>
-        public void Glow(Color c, float x, float y, float rx, float ry)
-        {
-            const int N = 20;
-            c = C(c);
-            if (c.a < 0.004f || rx * S < 1) return;
-            int rings = GlowR.Length;
-            var m = _ctx.Allocate(1 + N * rings, N * (rings * 6 - 3));
-            void Put(Vector2 at, float a) => m.SetNextVertex(new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = new Color(c.r, c.g, c.b, c.a * a) });
-            Put(V(x, y), 1);
-            for (int k = 0; k < rings; k++)
-            for (int i = 0; i < N; i++)
-            {
-                float a = i * Mathf.PI * 2 / N;
-                Put(V(x + Mathf.Cos(a) * rx * GlowR[k], y + Mathf.Sin(a) * ry * GlowR[k]), GlowA[k]);
-            }
-            for (int i = 0; i < N; i++)
-            {
-                int j = (i + 1) % N;
-                m.SetNextIndex(0);
-                m.SetNextIndex((ushort)(1 + i));
-                m.SetNextIndex((ushort)(1 + j));
-                for (int k = 0; k < rings - 1; k++)
-                {
-                    int q = 1 + k * N;
-                    m.SetNextIndex((ushort)(q + i)); m.SetNextIndex((ushort)(q + N + i)); m.SetNextIndex((ushort)(q + j));
-                    m.SetNextIndex((ushort)(q + j)); m.SetNextIndex((ushort)(q + N + i)); m.SetNextIndex((ushort)(q + N + j));
-                }
-            }
-        }
-
         /// <summary>납작한 활꼴. 각도는 오른쪽이 0이고 아래로 돈다.</summary>
         public void Arc(Color c, float w, float x, float y, float rx, float ry, float from, float to)
         {
@@ -309,14 +279,19 @@ namespace Maengnori.UI
         // ─── 되풀이해 나오는 것 ───────────────────────────────────────
 
         static readonly float[] Fan = { -74, 74, -46, 46, -21, 21, 0 };
-        static readonly Color Pad = new Color(0.09f, 0.20f, 0.18f);
 
-        /// <summary>음마다 색과 모양이 다른 연꽃. y는 꽃이 물에 닿는 자리다.</summary>
-        public void Lotus(int tone, float x, float y, float s, float lit, bool rim = true)
+        /// <summary>그 음의 빛깔. 흑백으로 뜨는 그림에서는 흰 자국이다.</summary>
+        public Color Hue(int tone) => _tinted ? Palette.Tones[tone] : Palette.Mark;
+
+        /// <summary>
+        /// 음마다 모양이 다른 연꽃. 쉬는 꽃은 새긴 윤곽뿐이고, 울리면 꽃잎이 희게 차며 흑백이 뒤집힌다. y는 꽃이 물에 닿는 자리다.
+        /// </summary>
+        public void Lotus(int tone, float x, float y, float s, float lit)
         {
             var shape = Palette.ToneShapes[tone];
-            var sleep = Ink.A(Color.Lerp(Palette.Asleep, Palette.Tones[tone], 0.30f), 1);
-            var c = Color.Lerp(sleep, Palette.Tones[tone], Mathf.Clamp01(lit));
+            // 판화에는 잿빛이 없다. 중간에 면과 선이 같은 빛이 되어 뭉치지 않게 단번에 뒤집는다
+            float k = lit > 0.3f ? 1 : 0;
+            Color on = Hue(tone), fill = Color.Lerp(Palette.Ground, on, k), line = Color.Lerp(on, Palette.Ground, k);
             float len = s * 0.62f * shape.x, wid = s * 0.155f * shape.y, bulge = Mathf.Lerp(0.62f, 0.42f, shape.w);
             for (int i = 0; i < Fan.Length; i++)
             {
@@ -328,22 +303,18 @@ namespace Maengnori.UI
                 P.BezierCurveTo(At(this, 0.25f, 1.15f), At(this, bulge, 1.25f), At(this, 1, 0));
                 P.BezierCurveTo(At(this, bulge, -1.25f), At(this, 0.25f, -1.15f), V(x, y));
                 P.ClosePath();
-                float k = 0.52f + 0.48f * (i / (float)(Fan.Length - 1));
-                Fill(new Color(c.r * k, c.g * k, c.b * k, c.a));
-                if (rim) Stroke(Ink.A(Palette.Outline, 0.55f), s * 0.022f);
+                Fill(fill);
+                Stroke(line, Mathf.Max(0.7f, s * 0.034f));
             }
         }
 
-        /// <summary>잎 위에 앉은 연꽃. 우는 동안 둘레가 밝다.</summary>
+        /// <summary>잎 위에 앉은 연꽃. 잎은 뒤의 물결을 가린다.</summary>
         public void Flower(int tone, float x, float y, float s, float lit)
         {
-            Disc(Pad, x, y, s * 0.62f, s * 0.62f * Flat);
-            if (lit > 0.03f)
-            {
-                // 흰 빛은 같은 세기에도 훨씬 밝아 보인다
-                Glow(Ink.A(Palette.Tones[tone], (tone == 1 ? 0.30f : 0.60f) * lit), x, y - s * 0.18f, s * 1.25f, s * 0.92f);
-            }
-            Lotus(tone, x, y + s * 0.08f, s * (1 + 0.10f * lit), lit, false);
+            if (s < 1) return;
+            Disc(Palette.Ground, x, y, s * 0.62f, s * 0.62f * Flat);
+            Oval(Palette.MarkFaint, Mathf.Max(0.6f, s * 0.028f), x, y, s * 0.62f, s * 0.62f * Flat);
+            Lotus(tone, x, y + s * 0.08f, s * (1 + 0.10f * lit), lit);
         }
 
         /// <summary>번지는 물결 하나. k는 0에서 1까지 자라며 옅어진다.</summary>
@@ -362,32 +333,28 @@ namespace Maengnori.UI
             for (int i = 0; i < n; i++)
             {
                 float side = (i - (n - 1) * 0.5f) * 5.4f, arch = Mathf.Abs(i - (n - 1) * 0.5f) * 1.3f;
-                Glow(Ink.A(c, 0.55f * a), x + side, y - rise + arch, 5, 5);
                 Dot(Ink.A(c, a), x + side, y - rise + arch, 1.8f);
             }
         }
 
         static readonly float[] StoneBody = { -.52f, 0, -.63f, -.34f, -.43f, -.88f, -.15f, -1.20f, .10f, -1.03f, .29f, -1.24f, .53f, -.70f, .61f, -.22f, .47f, 0 };
-        static readonly float[] StoneLight = { -.43f, -.88f, -.15f, -1.20f, .10f, -1.03f, -.02f, -.52f, -.24f, -.30f };
+        static readonly float[] StoneLight = { .10f, -1.03f, -.02f, -.52f, -.24f, -.30f, -.30f, 0 };
 
-        /// <summary>침묵석. crack은 금이 간 정도, flash는 방금 제대로 맞은 빛이다.</summary>
+        /// <summary>침묵석. crack은 금이 간 정도다. 제대로 맞은 순간(flash)에는 흑백이 뒤집힌다.</summary>
         public void Stone(float x, float y, float s, float crack, float flash = 0)
         {
-            Disc(new Color(0, 0, 0, 0.45f), x, y, s * 0.74f, s * 0.24f);
             var q = At(x, y, s);
-            if (flash > 0.02f) q.Glow(Ink.A(Palette.Gold, 0.75f * flash), 0, -.55f, 1.6f, 1.4f);
-            q.Area(new Color(0.16f, 0.17f, 0.23f), StoneBody);
-            q.Area(new Color(0.25f, 0.27f, 0.35f), StoneLight);
-            if (flash > 0.02f) q.Area(Ink.A(Palette.Gold, 0.34f * flash), StoneBody);
-            q.Poly(Ink.A(Palette.Paper, 0.62f), 1.1f / s, StoneBody);
+            float k = Mathf.SmoothStep(0, 1, (flash - 0.25f) / 0.3f), w = 1.7f / s;
+            Color body = Color.Lerp(Palette.Ground, Palette.Mark, k), line = Color.Lerp(Palette.Mark, Palette.Ground, k);
+            q.Area(body, StoneBody);
+            q.Poly(Palette.Mark, 1.3f / s, StoneBody);
+            q.Poly(Ink.A(line, 0.6f), 0.9f / s, StoneLight);
             if (crack <= 0.01f) return;
-            var gold = Color.Lerp(Palette.Gold, Palette.Paper, flash * 0.5f);
-            float w = 1.7f / s;
-            q.Poly(gold, w, .02f, -1.02f, -.10f, -.80f, .08f, -.66f);
-            if (crack > 0.35f) q.Poly(gold, w, .08f, -.66f, -.06f, -.42f, .12f, -.24f);
-            if (crack > 0.35f) q.Poly(gold, w * 0.8f, -.10f, -.80f, -.34f, -.64f);
-            if (crack > 0.7f) q.Poly(gold, w, .12f, -.24f, .02f, -.02f);
-            if (crack > 0.7f) q.Poly(gold, w * 0.8f, .08f, -.66f, .36f, -.52f, .46f, -.34f);
+            q.Poly(line, w, .02f, -1.02f, -.10f, -.80f, .08f, -.66f);
+            if (crack > 0.35f) q.Poly(line, w, .08f, -.66f, -.06f, -.42f, .12f, -.24f);
+            if (crack > 0.35f) q.Poly(line, w * 0.8f, -.10f, -.80f, -.34f, -.64f);
+            if (crack > 0.7f) q.Poly(line, w, .12f, -.24f, .02f, -.02f);
+            if (crack > 0.7f) q.Poly(line, w * 0.8f, .08f, -.66f, .36f, -.52f, .46f, -.34f);
         }
 
         /// <summary>금이 가며 튀는 빛.</summary>
@@ -418,17 +385,17 @@ namespace Maengnori.UI
             arm.Disc(line, 7, 45.6f, 15.4f, 3.8f);
             arm.HandShape(skin, line);
             // 저고리 소매. 품이 넉넉하고 아래 배래가 둥글게 처지며, 끝에는 먹빛 끝동을 두른다
-            arm.Blob(Palette.MarkFaint, SleeveUnder);
-            arm.Blob(Palette.MarkDim, SleeveOver);
+            arm.Blob(skin, SleeveOver);
+            arm.Curve(line, 1.5f, SleeveOver);
             arm.Area(line, SleeveBand);
-            arm.Curve(Ink.A(Palette.Paper, 0.55f), 0.9f, -8.4f, 45.6f, 0, 48.6f, 8, 49.3f, 16, 48.0f, 22.4f, 45.2f);
+            arm.Curve(Ink.A(line, 0.55f), 1.0f, 3.4f, 60, 1.6f, 66, 3.0f, 71.6f);
+            arm.Curve(Ink.A(line, 0.40f), 1.0f, 13, 60.4f, 13.4f, 65, 12.4f, 69);
         }
 
         static readonly float[] SleeveBand =
         {
             -8.4f, 45.4f, -4.4f, 47.4f, 0, 48.6f, 4, 49.2f, 8, 49.3f, 12, 48.9f, 17, 47.6f, 22.4f, 45f, 23.5f, 54.4f, 19.4f, 56.3f, 15.6f, 57.4f, 11.6f, 58.1f, 7.6f, 58.4f, 3.4f, 58.4f, -1, 57.9f, -4.4f, 57.3f, -7.6f, 56.5f, -12.6f, 54.4f
         };
-        static readonly float[] SleeveUnder = { -10, 51, -14.8f, 57, -17, 64, -15.4f, 71, -9.6f, 75.4f, 0, 76.6f, 6, 70, 2, 54, -10, 51 };
         static readonly float[] SleeveOver = { -7.6f, 52, -12, 59, -12.6f, 66, -9, 72, 0, 75.4f, 11, 76.4f, 21.6f, 75, 25.4f, 70, 24.6f, 62, 22, 50, 7, 53, -7.6f, 52 };
 
         void HandShape(Color skin, Color line)
@@ -447,7 +414,7 @@ namespace Maengnori.UI
             P.BezierCurveTo(V(-6.0f, 29.6f), V(-5.0f, 31.0f), V(-3.9f, 31.6f));
             P.ClosePath();
             Fill(skin);
-            Stroke(line, 1.7f);
+            Stroke(line, 1.4f);
             Line(Ink.A(line, 0.55f), 1.2f, 10.5f, 21, 10.2f, 27);
             Line(Ink.A(line, 0.55f), 1.2f, 16.5f, 23.4f, 16.0f, 28.6f);
             Curve(Ink.A(line, 0.40f), 1.0f, -1.8f, 5.6f, 0, 4.4f, 1.8f, 5.6f);
@@ -490,15 +457,15 @@ namespace Maengnori.UI
             Stroke(c, w);
         }
 
-        /// <summary>붉은 잉어. heading은 헤엄치는 쪽이다.</summary>
+        /// <summary>잉어. heading은 헤엄치는 쪽이다.</summary>
         public void Carp(float x, float y, float s, float heading, float t)
         {
             var q = At(x, y, s, 1, heading);
             float wag = Mathf.Sin(t * 9) * 1.6f;
-            q.Blob(new Color(0.96f, 0.42f, 0.26f), 8, 0, 3, -3.2f, -4, -1.9f, -7, wag * 0.4f, -4, 1.9f, 3, 3.2f, 8, 0);
-            q.Area(new Color(0.96f, 0.42f, 0.26f), -6.4f, wag * 0.4f, -11.4f, -3.2f + wag, -9.6f, wag, -11.4f, 3.2f + wag);
-            q.Dot(Palette.Paper, 1.5f, -0.6f, 1.3f);
-            q.Dot(Palette.Outline, 6.0f, -1.1f, 0.6f);
+            q.Blob(Palette.Mark, 8, 0, 3, -3.2f, -4, -1.9f, -7, wag * 0.4f, -4, 1.9f, 3, 3.2f, 8, 0);
+            q.Area(Palette.Mark, -6.4f, wag * 0.4f, -11.4f, -3.2f + wag, -9.6f, wag, -11.4f, 3.2f + wag);
+            q.Curve(Palette.Ground, 0.7f, 3.2f, -2.6f, 2.0f, 0, 3.2f, 2.6f);
+            q.Dot(Palette.Ground, 5.8f, -1.0f, 0.7f);
         }
 
         /// <summary>날개를 편 손님.</summary>

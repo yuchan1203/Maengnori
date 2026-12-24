@@ -35,7 +35,6 @@ namespace Maengnori.UI
         float _timer;
         int _saidUsed;
         bool _played;
-        Rub _way;
 
         /// <summary>왼쪽에 펼 때 넘어서야 하는 판. 상점의 다른 칸을 가리지 않는다.</summary>
         public VisualElement Panel;
@@ -49,7 +48,7 @@ namespace Maengnori.UI
             else AddToClassList("tip--set");
             var body = Ui.Box();
             body.Add(_head = Ui.Box("tip__head", _name = Ui.Text("", "tip__name"), _level = Ui.Text("", "tip__level")).Rubbed(Rub.Small, 61));
-            body.Add(_picto);
+            body.Add(_picto.Rubbed(Rub.Small, 62));
             body.Add(_note = Ui.Text("", "tip__note").Rubbed(Rub.Small, 63));
             body.Add(_lines = Ui.Box().Rubbed(Rub.Small, 64));
             Add(body);
@@ -116,13 +115,11 @@ namespace Maengnori.UI
             return this;
         }
 
-        /// <summary>규칙을 보여 주는 움직이는 그림. 그림도 색을 거두고 탁본으로 뜬다. 음의 그림만 그 음의 색을 남긴다.</summary>
-        public Tip Play(Scene scene, int tone = 0, bool colored = false)
+        /// <summary>규칙을 보여 주는 움직이는 그림. 흰 자국으로만 그리고, 음을 풀이하는 그림에만 그 음의 색을 쓴다.</summary>
+        public Tip Play(Scene scene, int tone = 0, bool tinted = false)
         {
             _played = true;
-            _picto.Set(scene, tone);
-            var way = colored ? Rub.Small : Rub.Gray;
-            if (_way != way) _picto.Rubbed(_way = way, 62);
+            _picto.Set(scene, tone, tinted);
             return this;
         }
 

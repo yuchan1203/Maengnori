@@ -15,8 +15,6 @@ namespace Maengnori.UI
         public static readonly Rub Big = new Rub(0.8f, 1.9f, 11, 2.75f, 0);
         /// <summary>읽어야 하는 작은 글자. 거의 닳지 않는다.</summary>
         public static readonly Rub Small = new Rub(0.4f, 1.1f, 11, 1.6f, 0) { _keep = 1 };
-        /// <summary>색을 거두고 뜬다. 금빛으로 그려 둔 움직이는 그림에 쓴다.</summary>
-        public static readonly Rub Gray = new Rub(0.4f, 1.2f, 11, 1.7f, 0) { _gray = true, _keep = 0.8f };
         /// <summary>찢은 종이의 가장자리.</summary>
         public static readonly Rub Torn = new Rub(5, 3, 0, -1, 0);
 
@@ -25,7 +23,6 @@ namespace Maengnori.UI
 
         readonly float _slow, _fine, _gain, _cut, _patch;
         FilterFunctionDefinition _def;
-        bool _gray;
         float _keep;
 
         /// <param name="slow">느린 휘어짐의 크기(점).</param>
@@ -76,15 +73,7 @@ namespace Maengnori.UI
             if (_def == null) return;
             var f = new FilterFunction(_def);
             f.AddParameter(new FilterParameter(seed));
-            var all = new List<FilterFunction>();
-            if (_gray)
-            {
-                var gray = new FilterFunction(FilterFunctionType.Grayscale);
-                gray.AddParameter(new FilterParameter(1f));
-                all.Add(gray);
-            }
-            all.Add(f);
-            e.style.filter = all;
+            e.style.filter = new List<FilterFunction> { f };
         }
     }
 
