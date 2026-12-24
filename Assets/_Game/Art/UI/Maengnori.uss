@@ -90,6 +90,7 @@ Label { margin: 0; padding: 0; }
 .key-cell__seal { width: 13px; height: 13px; margin-left: 6px; }
 .tool__name Label { font-size: 23px; -unity-font-definition: var(--f-seal); }
 .tool__name--long Label { font-size: 19px; }
+.tool__word { font-size: 18px; }
 
 .pulse { position: absolute; left: 372px; right: 392px; bottom: 32px; align-items: center; }
 .pulse__in { flex-direction: row; align-items: flex-end; justify-content: center; width: 100%; max-width: 1010px; }
