@@ -9,10 +9,10 @@ namespace Maengnori.UI
     /// </summary>
     public sealed class Slip : VisualElement
     {
-        const float W = 92, H = 440, In = 0.35f, Stay = 4.4f, Burn = 1.3f;
+        const float W = 92, H = 440, In = 0.35f, Stay = 4.4f, Burn = 1.3f, Rag = 14;
         const int N = 14;
 
-        readonly VisualElement _clip;
+        readonly VisualElement _clip, _cut;
         readonly Down _text;
         int _who = -1;
         float _t;
@@ -29,7 +29,8 @@ namespace Maengnori.UI
             sheet.generateVisualContent += Paper;
             var mark = Ui.Box("slip__mark");
             mark.generateVisualContent += ctx => { if (_who >= 0) Keepsakes.Draw(new Pen(ctx, Vector2.zero, mark.contentRect.width / 30f), _who, Palette.Ground); };
-            Add(_clip = Ui.Box("slip__clip", sheet, Ui.Box("slip__in", mark, _text = new Down("slip__text", 32)).Rubbed(Rub.Small, 82)));
+            Add(_clip = Ui.Box("slip__clip", sheet));
+            Add(_cut = Ui.Box("slip__clip", Ui.Box("slip__in", mark, _text = new Down("slip__text", 32)).Rubbed(Rub.Small, 82)));
             this.Show(false);
         }
 
@@ -42,7 +43,7 @@ namespace Maengnori.UI
             _text.Set(text);
             this.Show(true);
             Tick(0);
-            _clip.Query().ForEach(e => e.MarkDirtyRepaint());
+            this.Query().ForEach(e => e.MarkDirtyRepaint());
         }
 
         public void Drop() => this.Show(false);
@@ -54,8 +55,11 @@ namespace Maengnori.UI
             float a = Mathf.Clamp01(_t / In), k = Gone;
             style.opacity = a * (_still ? 1 - k : Mathf.Clamp01((1 - k) * 5));
             style.translate = new Translate(0, _still ? 0 : 18 * (1 - a) * (1 - a) - 70 * k * k);
-            _clip.style.height = k > 0 && !_still ? Edge(k) + 14 : H;
-            if (k > 0 && !_still) _clip[0].MarkDirtyRepaint();
+            // 타는 끝은 위아래로 Rag만큼 들쭉날쭉하다. 글은 가장 깊이 탄 데서 끊어 종이 없는 자리에 먹이 남지 않게 한다
+            bool burns = k > 0 && !_still;
+            _clip.style.height = burns ? Edge(k) + Rag : H;
+            _cut.style.height = burns ? Edge(k) - Rag : H;
+            if (burns) _clip[0].MarkDirtyRepaint();
             if (k >= 1) Drop();
         }
 
@@ -70,7 +74,7 @@ namespace Maengnori.UI
             for (int i = 0; i <= N; i++)
             {
                 // 위의 두 모서리를 접는다. 타는 끝은 들쭉날쭉하고 검게 그을린다
-                float x = W * i / N, edge = Mathf.Min(x, W - x), top = 3 + Mathf.Max(0, 13 - edge), rag = k > 0 ? rng.Range(-9f, 9f) + 5 * Mathf.Sin(i * 1.3f + _t * 5) : 0;
+                float x = W * i / N, edge = Mathf.Min(x, W - x), top = 3 + Mathf.Max(0, 13 - edge), rag = k > 0 ? rng.Range(5 - Rag, Rag - 5) + 5 * Mathf.Sin(i * 1.3f + _t * 5) : 0;
                 float y = low + rag, burnt = k > 0 ? Mathf.Clamp01(k * 8) : 0;
                 x = Mathf.Clamp(x, 3, W - 3);
                 m.SetNextVertex(new Vertex { position = new Vector3(x, top, Vertex.nearZ), tint = Palette.Leaf });
