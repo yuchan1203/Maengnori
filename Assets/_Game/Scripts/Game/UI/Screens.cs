@@ -484,7 +484,8 @@ namespace Maengnori.UI
 
     /// <summary>
     /// 업적은 정간보 한 장이다. 마흔두 칸을 여섯 줄에 일곱 칸씩 채우고, 옛 악보처럼 갈래마다 굵은 선으로 묶어 곁줄에 이름을 적는다.
-    /// 이룬 것만 흰 글자로 남는다. 갈래마다 다음에 이룰 칸 하나에는 온 만큼을 적고, 상점의 값처럼 아랫줄이 차오른다.
+    /// 이룬 것은 목표만 흰 글자로 남는다. 다음에 이룰 칸에는 온 만큼을 함께 적고, 상점의 값처럼 아랫줄이 차오른다.
+    /// 앞 칸을 먼저 이루어야 하는 칸은 아직 적지 않은 악보처럼 비워 둔다.
     /// </summary>
     public sealed class FeatScreen : SheetScreen
     {
@@ -505,12 +506,16 @@ namespace Maengnori.UI
         {
             public int Index;
             public VisualElement Root, Fill;
-            public Label Came;
+            public Label Word, Came;
+            /// <summary>지금 이룰 수 있다. 이 칸만 자세히 풀어 보인다.</summary>
+            public bool Open;
         }
 
         sealed class Kind
         {
             public VisualElement Side;
+            /// <summary>앞 칸을 이루어야 다음 칸이 열린다. 저마다 다른 일을 모은 갈래는 그렇지 않다.</summary>
+            public bool Staged;
             public readonly List<Note> Notes = new List<Note>();
         }
 
@@ -527,7 +532,7 @@ namespace Maengnori.UI
                 float x = c * ColWide, y = 0;
                 foreach (var kind in Lines[c])
                 {
-                    var k = new Kind();
+                    var k = new Kind { Staged = !Loose(kind) };
                     var line = new List<int>();
                     for (int i = 0; i < Content.Achievements.Length; i++) if (Content.Achievements[i].Kind == kind) line.Add(i);
                     // 서른세 번째 종은 제야 다음에 놓는다
@@ -547,10 +552,12 @@ namespace Maengnori.UI
             Add(Leaf("feats", 10, new BrushName(74, "업적"), under, board));
         }
 
+        static bool Loose(FeatKind kind) => kind == FeatKind.First || kind == FeatKind.Alone;
+
         static double Order(int i)
         {
             var d = Content.Achievements[i];
-            return i == 39 ? double.MaxValue : d.Kind == FeatKind.First || d.Kind == FeatKind.Alone ? i : d.Goal;
+            return i == 39 ? double.MaxValue : Loose(d.Kind) ? i : d.Goal;
         }
 
         Note Cell(Board board, int i, float x, float y, bool left)
@@ -560,17 +567,19 @@ namespace Maengnori.UI
             bool season = Content.Achievements[i].Kind == FeatKind.Season && i != 3 && i != 39;
             // 말이거나, 말이 붙어 칸을 다 채우는 긴 수는 조금 작게 적는다
             bool small = word[0] >= '가' || word.Length > 4 && word[word.Length - 1] >= '가';
-            n.Root = Ui.Box("feat", n.Fill, Ui.Text(word, season ? "feat__season" : small ? "feat__word" : "feat__n"), n.Came);
+            n.Root = Ui.Box("feat", n.Fill, n.Word = Ui.Text(word, season ? "feat__season" : small ? "feat__word" : "feat__n"), n.Came);
             n.Root.pickingMode = PickingMode.Position;
             // 제 갈래를 가리지 않게 바깥쪽으로 편다
-            UI.Tip.Attach(n.Root, left ? Side.Right : Side.Left, t => Explain(t, i));
+            UI.Tip.Attach(n.Root, left ? Side.Right : Side.Left, t => Explain(t, n));
             board.Put(x, y, CellWide, CellHigh, n.Root);
             return n;
         }
 
-        /// <summary>업적 하나를 풀어 보인다. 이루는 길과 온 만큼, 이루면 얻는 것이다.</summary>
-        void Explain(Tip t, int i)
+        /// <summary>업적 하나를 풀어 보인다. 이루는 길과 온 만큼, 이루면 얻는 것이다. 지금 이룰 수 없는 것은 이름과 목표만 적는다.</summary>
+        void Explain(Tip t, Note n)
         {
+            int i = n.Index;
+            if (!n.Open) { t.Name(Boons.Title(i)); return; }
             var scene = Boons.PlayFeat(i);
             t.Name(Boons.Name(i));
             if (scene.HasValue) t.Play(scene.Value);
@@ -588,23 +597,23 @@ namespace Maengnori.UI
             int got = 0;
             foreach (var k in _kinds)
             {
-                bool next = true;
+                bool all = true;
                 foreach (var n in k.Notes)
                 {
-                    bool on = G.Perm.achievements[n.Index], here = !on && next;
-                    var (far, came) = here ? Boons.Toward(n.Index, G) : (0, "");
-                    // 아직 한 걸음도 떼지 않은 것은 멀리 있는 것과 다르지 않다
-                    here &= far > 0;
+                    bool on = G.Perm.achievements[n.Index];
+                    n.Open = !on && (all || !k.Staged);
                     if (on) got++;
-                    else next = false;
+                    else all = false;
+                    var (far, came) = n.Open ? Boons.Toward(n.Index, G) : (0, "");
                     n.Root.EnableInClassList("cell--on", _new.Contains(n.Index));
-                    n.Root.EnableInClassList("feat--next", here);
-                    n.Root.EnableInClassList("feat--far", !on && !here);
-                    n.Came.Show(here);
+                    n.Root.EnableInClassList("feat--next", n.Open);
+                    n.Word.Show(on || n.Open);
+                    // 아직 한 걸음도 떼지 않았으면 목표만 적는다
+                    n.Came.Show(far > 0);
                     n.Came.Set(came);
-                    n.Fill.style.width = Length.Percent(here ? far * 100 : 0);
+                    n.Fill.style.width = Length.Percent(far * 100);
                 }
-                k.Side.EnableInClassList("feat__side--done", next);
+                k.Side.EnableInClassList("feat__side--done", all);
             }
             var s = G.Stats;
             _sum.Set(got + " / " + Content.Achievements.Length);

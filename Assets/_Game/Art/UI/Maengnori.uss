@@ -151,6 +151,7 @@ Label { margin: 0; padding: 0; }
 /* ─── 풀이 쪽지 ─── */
 .tip { position: absolute; min-width: 170px; max-width: 344px; padding: 20px 26px; transition-property: opacity; transition-duration: 0.10s; }
 .tip__head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+.tip__head--only { justify-content: center; }
 .tip__name { font-size: 26px; -unity-font-definition: var(--f-seal); }
 .tip__level { font-size: 19px; margin-left: 22px; margin-bottom: 2px; color: var(--mark-dim); }
 .tip .picto { align-self: center; margin: 8px 0; }
@@ -342,7 +343,8 @@ Label { margin: 0; padding: 0; }
 .feat:hover { background-color: var(--touch); }
 /* 이룬 것만 희다 */
 .feat--next { color: var(--mark-dim); }
-.feat--far { color: var(--mark-faint); }
+/* 아랫줄이 붙은 계절은 칸 선에 닿지 않게 조금 작게 쓴다 */
+.feat--next .feat__season { font-size: 50px; height: 50px; margin: -4px 0; }
 
 /* 설정 */
 .set .cell { font-size: 21px; }

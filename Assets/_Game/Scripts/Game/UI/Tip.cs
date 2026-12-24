@@ -101,10 +101,13 @@ namespace Maengnori.UI
             _note.Set("");
             _fill(this);
             _head.Show(_name.text != "" || _level.text != "");
+            _level.Show(_level.text != "");
             _picto.Show(_played);
             _note.Show(_note.text != "");
             for (int i = 0; i < _said.Count; i++) _said[i].Show(i < _saidUsed);
             _lines.Show(_saidUsed > 0);
+            // 이름 한 줄뿐이면 가운데에 놓는다
+            _head.EnableInClassList("tip__head--only", !_played && _saidUsed == 0 && _note.text == "" && _level.text == "");
             visible = _head.Shown() || _played || _saidUsed > 0;
         }
 

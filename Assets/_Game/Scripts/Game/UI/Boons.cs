@@ -109,6 +109,13 @@ namespace Maengnori.UI
             return kind == FeatKind.First || kind == FeatKind.Season || feat == 7 || feat == 28 ? Name(feat) : Goal(feat);
         }
 
+        /// <summary>업적의 이름과 목표를 한 줄로 적는 말.</summary>
+        public static string Title(int feat)
+        {
+            string name = Name(feat), goal = Cell(feat);
+            return name == goal ? name : name + " " + goal;
+        }
+
         /// <summary>화두가 북돋는 것을 보여 주는 장면.</summary>
         public static Scene Play(Feel f)
         {
