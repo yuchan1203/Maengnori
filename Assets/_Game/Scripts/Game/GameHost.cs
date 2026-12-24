@@ -49,6 +49,12 @@ namespace Maengnori
         public event System.Action Replaced;
 
         float _saveIn = AutoSaveSeconds;
+        // 앞 프레임의 벽시계(초)와, 창이 비기를 기다리는 자리 비운 몫
+        double _seenAt = Clock, _owed, _owedFor;
+        bool _full;
+        // 웹에서 「빛」을 맞춰 본 무게의 끝, 내가 정해 둔 값, 지켜본 시간(초)과 밀린 몫
+        int _fitted, _given;
+        float _watched, _late;
         // 타이틀 뒤에서 호수가 도는 동안 일어난 일. 플레이가 시작되면 차례로 보여 준다
         readonly System.Collections.Generic.List<GameEvent> _missed = new System.Collections.Generic.List<GameEvent>();
 
@@ -68,6 +74,8 @@ namespace Maengnori
             var kept = SaveSystem.LoadSettings();
             Game.Data.settings = kept ?? Game.Data.settings;
             if (kept == null && data == null) Game.Data.settings.uiScale = FirstTextSize();
+            // 브라우저는 누른 것이 없으면 전체 화면을 열어 주지 않는다. 늘 창 안에서 시작한다
+            if (Web.On) Game.Data.settings.fullscreen = _full = Screen.fullScreen;
             Num.Scientific = Game.Data.settings.scientific;
             ShownLakeRadius = Game.LakeRadius;
 
@@ -96,6 +104,9 @@ namespace Maengnori
             Audio.Init(this);
             if (Game.Perm.finished) Sky.Dawn = 1;
             ApplySettings();
+            Web.Watch(Leave);
+            int.TryParse(Web.Read(FitKey), out _fitted);
+            _given = Quality;
         }
 
         T Child<T>(string label) where T : Component
@@ -116,7 +127,9 @@ namespace Maengnori
         /// <summary>작고 촘촘한 화면에서는 처음부터 글자를 키운다. 윈도우 배율로 나눈 높이로 가늠한다.</summary>
         static int FirstTextSize()
         {
-            float tall = Screen.dpi > 0 ? Screen.currentResolution.height * 96f / Screen.dpi : 1080;
+            // 웹에서는 모니터가 아니라 놀이가 놓인 자리를 잰다
+            int high = Web.On ? Screen.height : Screen.currentResolution.height;
+            float tall = Screen.dpi > 0 ? high * 96f / Screen.dpi : 1080;
             return tall < 850 ? 3 : tall < 1000 ? 2 : 1;
         }
 
@@ -132,7 +145,13 @@ namespace Maengnori
             var rp = UniversalRenderPipeline.asset;
             rp.renderScale = s.effects == 0 ? 0.7f : 1;
             rp.msaaSampleCount = s.effects == 0 ? 2 : 4;
-            if (Screen.fullScreen != s.fullscreen)
+            if (Web.On)
+            {
+                // 글자와 창을 그리는 몫은 캔버스의 칸 수를 따라간다
+                Web.Cells(s.effects == 0 ? 2.0e6f : s.effects == 1 ? 3.5e6f : 0);
+                if (Screen.fullScreen != s.fullscreen) Web.Full(s.fullscreen);
+            }
+            else if (Screen.fullScreen != s.fullscreen)
             {
                 _screenAt = Time.unscaledTime;
                 var d = Screen.mainWindowDisplayInfo;
@@ -157,11 +176,7 @@ namespace Maengnori
             if (!Game.Perm.introSeen) { Story.PlayIntro(); return; }
             // 자리를 비운 몫부터 보여 준다. 창이 열려 있는 동안 밀린 이야기는 차례를 기다린다
             double gain = AwaySeconds > 60 ? Game.ApplyOffline(AwaySeconds) : 0;
-            if (gain > 0)
-            {
-                Ui.Offline.Fill(gain, AwaySeconds);
-                Ui.Open(Ui.Offline);
-            }
+            if (gain > 0) Welcome(gain, AwaySeconds);
             Cam.Cut(Shot.Play, false, 3.4f);
             bool cleared = false;
             foreach (var e in _missed)
@@ -172,6 +187,12 @@ namespace Maengnori
             }
             _missed.Clear();
             if (Game.ActClearPending && !cleared) Story.ResumeActClear();
+        }
+
+        void Welcome(double gain, double seconds)
+        {
+            Ui.Offline.Fill(gain, seconds);
+            Ui.Open(Ui.Offline);
         }
 
         /// <summary>처음부터 다시. 설정은 남긴다.</summary>
@@ -191,6 +212,7 @@ namespace Maengnori
         {
             Game = new Game(data);
             _missed.Clear();
+            _owed = _owedFor = 0;
             ShownLakeRadius = Game.LakeRadius;
             Lake.Snap();
             Pavilion.Snap();
@@ -258,10 +280,80 @@ namespace Maengnori
             Sky.Tick(dt);
             Ui.Tick(dt);
             Audio.Tick(dt);
+            if (Web.On)
+            {
+                Page();
+                // 에디터의 빠르기로는 맞추지 않는다
+                if (!Application.isEditor) Fit();
+            }
 
             if (!Started) return;
             _saveIn -= dt;
             if (_saveIn <= 0) Save();
+        }
+
+        static double Clock => System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 0.001;
+
+        /// <summary>
+        /// 브라우저가 놀이 밖에서 바꾼 것을 따라간다. 탭이 가려진 동안에는 프레임이 돌지 않으므로,
+        /// 벽시계가 건너뛴 만큼 자리를 비운 것으로 친다.
+        /// </summary>
+        void Page()
+        {
+            if (Screen.fullScreen != _full)
+            {
+                Game.Data.settings.fullscreen = _full = Screen.fullScreen;
+                Ui.Settings.Refresh();
+            }
+            double now = Clock, gap = now - _seenAt;
+            _seenAt = now;
+            // 타이틀에 세워 둔 동안은 시작할 때 함께 셈한다
+            if (!Started) { if (gap >= 60) AwaySeconds += gap; return; }
+            if (gap >= 60)
+            {
+                Game.Leave();
+                double gain = Game.ApplyOffline(gap);
+                if (gain > 0) { _owed += gain; _owedFor += gap; }
+            }
+            // 읽던 창이나 이야기를 밀어내지 않고 비기를 기다린다
+            if (_owed <= 0 || Input.Mode != InputMode.Play) return;
+            Welcome(_owed, _owedFor);
+            _owed = _owedFor = 0;
+        }
+
+        const string FitKey = "maengnori.fitted";
+
+        /// <summary>
+        /// 브라우저는 흔히 내장 그래픽으로 그리고 요즘 화면은 촘촘하다. 30초 동안 지켜보아 프레임이 내내 밀리면 「빛」을
+        /// 한 칸씩 낮춘다. 화면이 커지거나 연꽃이 늘어 더 무거워지면 다시 지켜보고, 손으로 고른 뒤에는 건드리지 않는다.
+        /// </summary>
+        void Fit()
+        {
+            if (Quality != _given) Fitted(int.MaxValue);
+            // 연꽃 400송이는 빈 호수를 그리는 만큼 더 든다
+            int weight = (int)(Screen.width * Screen.height * (1 + Game.TotalLotus / 400f));
+            // 막 열었을 때의 걸림은 세지 않는다
+            if (weight <= _fitted || ViewTime < 2) return;
+            // 한 번 걸린 것은 곧 지워지고, 늘 늦는 것만 쌓인다
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.4f);
+            _late = Mathf.Max(0, _late + (dt > 0.024f ? dt : -dt));
+            _watched += dt;
+            if (_late >= 1 && Quality > 0)
+            {
+                _late = _watched = 0;
+                _given = --Game.Data.settings.effects;
+                ApplySettings();
+                Ui.Settings.Refresh();
+            }
+            else if (_watched >= 30) Fitted(weight + weight / 5);
+        }
+
+        void Fitted(int weight)
+        {
+            _given = Quality;
+            _watched = _late = 0;
+            _fitted = weight;
+            Web.Write(FitKey, weight.ToString());
         }
 
         static bool Keeps(GameEventKind k) =>
@@ -276,6 +368,13 @@ namespace Maengnori
             Water.Draw(Sky.Look.WaterDeep, Sky.Look.WaterShallow);
         }
 
+        /// <summary>탭이 가려지거나 닫힌다. 다시 오지 않을 수도 있으니 적어 둔다.</summary>
+        void Leave()
+        {
+            SaveSettings();
+            if (Started) Save();
+        }
+
         void OnApplicationPause(bool paused)
         {
             if (paused && Started) Save();
@@ -287,8 +386,7 @@ namespace Maengnori
             // Alt+Enter로 바꾼 것도 남긴다. 방금 설정에서 바꿔 아직 옮겨 가는 중이면 고른 쪽을 따른다
             if (Time.unscaledTime - _screenAt > 1) Game.Data.settings.fullscreen = Screen.fullScreen;
 #endif
-            SaveSettings();
-            if (Started) Save();
+            Leave();
         }
 
         void OnDestroy()
