@@ -79,6 +79,7 @@ namespace Maengnori.UI
             }
             _wet.Begin(act * Content.StonesPerAct + layer);
             _past.MarkDirtyRepaint();
+            _now.MarkDirtyRepaint();
             this.Show(true);
             Tick(0);
             if (still) Finish();
@@ -145,7 +146,8 @@ namespace Maengnori.UI
             if (struck > _struck && _t < Fine) UiSound.Play?.Invoke(_t < Broad ? "dab" : "pat");
             _struck = struck;
             _now.style.scale = StyleKeyword.Null;
-            if (_t < Fine + 0.1f) _now.MarkDirtyRepaint();
+            // 바탕을 덮는 동안에는 새 획이 그대로다
+            if (_t >= Broad && _t < Fine + 0.1f) _now.MarkDirtyRepaint();
             if (_layer == Content.StonesPerAct - 1 && _t > Fine) _past.MarkDirtyRepaint();
             // 새 글은 읽는 차례로 밝아진다
             int all = 0, i = 0;
@@ -208,6 +210,8 @@ namespace Maengnori.UI
             int struck = 0;
             float w = contentRect.width, h = contentRect.height;
             for (int i = 0; i < _dabs.Length; i++) if (t >= When(i, broad, fine)) struck++;
+            // 다 걷힌 종이는 보이지 않는다. 마디마다 거리를 재는 일이 무거우므로 그만둔다
+            if (t >= fine) return struck;
             for (int y = 0, k = 0; y <= Ny; y++)
             for (int x = 0; x <= Nx; x++, k++)
             {
