@@ -1023,12 +1023,15 @@ namespace Maengnori.Core
         /// <summary>자리를 비운 동안 물결이 도는 가장 긴 시간(초).</summary>
         public double OfflineCap => (30 + 30 * StarLevel(StarId.Heo)) * 60;
 
+        /// <summary>켜 둔 채로 자리를 비웠을 때 ApplyOffline에 앞서 부른다. 지금의 울림을 떠나던 때의 값으로 적는다.</summary>
+        public void Leave() => _leftRate = Run.calm;
+
         /// <summary>돌아왔을 때 한 번 부른다. 지난 시간의 일부를 울림으로 돌려준다.</summary>
         public double ApplyOffline(double awaySeconds)
         {
             if (!(awaySeconds >= 60) || InFinale || _leftRate <= 0) return 0;
             double gain = _leftRate * Math.Min(awaySeconds, OfflineCap) * 0.35;
-            _leftRate = 0; // 한 번 켤 때 한 번만 받는다
+            _leftRate = 0; // 한 번 떠날 때 한 번만 받는다
             Gain(gain);
             Events.Push(GameEventKind.Offline, value: gain, index: (int)Math.Min(awaySeconds, int.MaxValue));
             return gain;

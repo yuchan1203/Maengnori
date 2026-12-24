@@ -537,6 +537,24 @@ namespace Maengnori.Tests
         }
 
         [Test]
+        public void 켜_둔_채_비운_자리도_그때마다_한_번씩_받는다()
+        {
+            var d = At(1, 0);
+            d.run.calm = 1000;
+            var g = new Game(d);
+            Assert.Greater(g.ApplyOffline(600), 0);
+            Run(g, 30);
+            double calm = g.Run.calm;
+            Assert.Greater(calm, 0);
+            for (int i = 0; i < 2; i++)
+            {
+                g.Leave();
+                Assert.AreEqual(calm * 600 * 0.35, g.ApplyOffline(600), calm);
+                Assert.AreEqual(0, g.ApplyOffline(600));
+            }
+        }
+
+        [Test]
         public void 깨진_저장은_앞_저장본으로_이어지고_그것을_덮지_않는다()
         {
             string name = SaveSystem.FileName, dir = Application.persistentDataPath;
