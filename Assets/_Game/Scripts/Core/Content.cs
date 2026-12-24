@@ -127,7 +127,7 @@ namespace Maengnori.Core
                 LakeRadius = 15f, StoneRule = TargetRule.Streak, StoneMult = 3,
                 StoneHp = new double[] { 1e35, 1.6e36, 1.6e47, 2.5e51 },
                 Stones = new[] { (0.60f, 140f), (0.66f, 30f), (0.62f, 255f), (0.66f, 200f) },
-                Epitaph = new[] { "울지 못한 종이\n밤을 붙들었다.", "해는\n오지 않았다.", "누각이\n가라앉았다.", "소리는\n멀어질 뿐이다." }
+                Epitaph = new[] { "울지 못한 종이\n밤을 붙들었다.", "해는\n오지 않았다.", "종각이\n가라앉았다.", "소리는\n멀어질 뿐이다." }
             },
             new ActDef
             {
