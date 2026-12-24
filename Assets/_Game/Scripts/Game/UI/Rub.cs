@@ -42,6 +42,7 @@ namespace Maengnori.UI
         /// <summary>화면을 짜기 전에 재질을 건넨다.</summary>
         public static void Init(Material material)
         {
+            Sheets.Clear();
             foreach (var r in All) r.Make(material);
         }
 
@@ -73,7 +74,46 @@ namespace Maengnori.UI
             if (_def == null) return;
             var f = new FilterFunction(_def);
             f.AddParameter(new FilterParameter(seed));
-            e.style.filter = new List<FilterFunction> { f };
+            var sheet = new Sheet(e, f);
+            e.RegisterCallback<AttachToPanelEvent>(_ => Sheets.Add(sheet));
+            e.RegisterCallback<DetachFromPanelEvent>(_ => Sheets.Remove(sheet));
+            if (e.panel != null) Sheets.Add(sheet);
+        }
+
+        // ─── 숨은 것은 뜨지 않는다 ────────────────────────────────────
+
+        static readonly List<Sheet> Sheets = new List<Sheet>();
+
+        /// <summary>
+        /// 엔진은 숨긴 요소의 필터도 매 프레임 그린다. 닫아 둔 창이 계속 그려지고, 필터 안에 겹친 필터는 이미 지운 그림을 찾다 오류를 낸다.
+        /// 그래서 보이지 않게 된 것은 필터를 떼고, 다시 보이면 건다. 화면을 그리기 전에 프레임마다 부른다.
+        /// </summary>
+        public static void Tick()
+        {
+            foreach (var s in Sheets) s.Look();
+        }
+
+        sealed class Sheet
+        {
+            readonly VisualElement _e;
+            readonly FilterFunction _way;
+            bool _on;
+
+            public Sheet(VisualElement e, FilterFunction way)
+            {
+                _e = e;
+                _way = way;
+            }
+
+            public void Look()
+            {
+                bool seen = true;
+                for (var e = _e; e != null && seen; e = e.hierarchy.parent) seen = e.resolvedStyle.display != DisplayStyle.None && e.resolvedStyle.opacity > 0;
+                if (seen == _on) return;
+                _on = seen;
+                // 엔진이 떼면서 건넨 목록을 비우므로 걸 때마다 새로 만든다
+                _e.style.filter = seen ? new List<FilterFunction> { _way } : new StyleList<FilterFunction>(StyleKeyword.Null);
+            }
         }
     }
 

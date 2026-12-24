@@ -315,6 +315,8 @@ namespace Maengnori.UI
 
         // ─── 매 프레임 ────────────────────────────────────────────────
 
+        void LateUpdate() => Rub.Tick();
+
         public void Tick(float dt)
         {
             bool started = Host.Started, finished = G.Perm.finished;
