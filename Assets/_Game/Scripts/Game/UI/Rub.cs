@@ -17,13 +17,15 @@ namespace Maengnori.UI
         public static readonly Rub Small = new Rub(0.4f, 1.1f, 11, 1.6f, 0) { _keep = 1 };
         /// <summary>찢은 종이의 가장자리.</summary>
         public static readonly Rub Torn = new Rub(5, 3, 0, -1, 0);
+        /// <summary>돌에 붙인 젖은 종이. 옅어지는 자리가 흐려지지 않고 알갱이로 끊긴다.</summary>
+        public static readonly Rub Wet = new Rub(4, 3, 0, -1, 0) { _bite = 6 };
 
         static readonly int Scale = Shader.PropertyToID("_Scale"), Slow = Shader.PropertyToID("_Slow"), Fine = Shader.PropertyToID("_Fine"),
-            Gain = Shader.PropertyToID("_Gain"), Cut = Shader.PropertyToID("_Cut"), Patch = Shader.PropertyToID("_Patch"), Keep = Shader.PropertyToID("_Keep"), Seed = Shader.PropertyToID("_Seed");
+            Gain = Shader.PropertyToID("_Gain"), Cut = Shader.PropertyToID("_Cut"), Patch = Shader.PropertyToID("_Patch"), Keep = Shader.PropertyToID("_Keep"), Bite = Shader.PropertyToID("_Bite"), Seed = Shader.PropertyToID("_Seed");
 
         readonly float _slow, _fine, _gain, _cut, _patch;
         FilterFunctionDefinition _def;
-        float _keep;
+        float _keep, _bite;
 
         /// <param name="slow">느린 휘어짐의 크기(점).</param>
         /// <param name="fine">잔 떨림의 크기(점).</param>
@@ -65,6 +67,7 @@ namespace Maengnori.UI
             block.SetFloat(Cut, _cut);
             block.SetFloat(Patch, _patch);
             block.SetFloat(Keep, _keep);
+            block.SetFloat(Bite, _bite);
             block.SetFloat(Seed, at.filterFunction.GetParameter(0).floatValue);
         }
 

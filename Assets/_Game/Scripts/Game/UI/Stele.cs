@@ -11,9 +11,9 @@ namespace Maengnori.UI
     /// </summary>
     public sealed class Stele : VisualElement
     {
-        const float W = 940, H = 740, Pad = 38, PictureHigh = 360, Col = (W - Pad * 2) / Content.StonesPerAct, TextHigh = 250, MultHigh = 46;
+        const float W = 940, H = 730, Pad = 38, PictureHigh = 360, Col = (W - Pad * 2) / Content.StonesPerAct, TextHigh = 250, MultHigh = 46;
         /// <summary>종이가 붙고, 큰 방망이로 바탕을 덮고, 작은 방망이로 새 획을 두드리고, 글이 다 드러나는 때(초).</summary>
-        const float Wet = 0.35f, Broad = 1.25f, Fine = 2.45f, Read = 3.35f;
+        const float Wet = 0.35f, Broad = 1.6f, Fine = 2.8f, Read = 3.7f;
         const float LeaveSeconds = 0.45f, LingerSeconds = 0.8f;
 
         readonly VisualElement _paper, _past, _now;
@@ -23,6 +23,7 @@ namespace Maengnori.UI
         readonly Label[] _multText = new Label[Content.StonesPerAct];
         int _act, _layer;
         float _t, _gone;
+        int _struck;
         bool _want, _still;
 
         public bool Shown => _want;
@@ -31,7 +32,7 @@ namespace Maengnori.UI
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("stele");
-            Add(_paper = Ui.Box("fill", new Takbon(ground, 61, 12), _wet = new WetSheet()));
+            Add(_paper = Ui.Box("fill", new Takbon(ground, 61, 12)));
             _paper.Add(_past = Ui.Box("stele__picture").Rubbed(Rub.Line, 62));
             _past.generateVisualContent += ctx => { for (int i = 0; i < _layer; i++) Paintings.Draw(Brush(ctx, 9, _layer == Content.StonesPerAct - 1 ? Mathf.Lerp(0.5f, 1, Bright(Fine, Read)) : 0.5f), _act, i); };
             _table = new Jeonggan(63, Jeonggan.Even(Content.StonesPerAct, Col), new[] { TextHigh, MultHigh });
@@ -42,14 +43,16 @@ namespace Maengnori.UI
             // 새 겹은 종이가 걷힌 뒤에도 밤하늘에 잠깐 남으므로 종이 밖에 둔다
             Add(_now = Ui.Box("stele__picture").Rubbed(Rub.Line, 64));
             _now.generateVisualContent += ctx => Paintings.Draw(Brush(ctx, _want ? Mathf.Clamp01((_t - Broad) / (Fine - Broad)) : 1, 1), _act, _layer);
+            // 젖은 종이는 새긴 것을 모두 덮는다. 두드린 자리에서만 흰 획이 솟는다
+            Add(_wet = new WetSheet());
             this.Show(false);
         }
 
-        static Groove Brush(MeshGenerationContext ctx, float k, float alpha)
+        Groove Brush(MeshGenerationContext ctx, float k, float alpha)
         {
             var r = ctx.visualElement.contentRect;
             float s = Mathf.Min(r.width / Paintings.W, r.height / Paintings.H);
-            return new Groove(new Pen(ctx, new Vector2((r.width - Paintings.W * s) * 0.5f, (r.height - Paintings.H * s) * 0.5f), s), k, alpha);
+            return new Groove(new Pen(ctx, new Vector2((r.width - Paintings.W * s) * 0.5f, (r.height - Paintings.H * s) * 0.5f), s), k, alpha, over: _want);
         }
 
         float Bright(float from, float to) => Mathf.SmoothStep(0, 1, (_t - from) / (to - from));
@@ -62,6 +65,7 @@ namespace Maengnori.UI
             _want = true;
             _still = still;
             _t = _gone = 0;
+            _struck = 0;
             var def = Content.Acts[act];
             for (int i = 0; i < _says.Length; i++)
             {
@@ -126,13 +130,14 @@ namespace Maengnori.UI
 
         void Dress()
         {
-            float lay = Mathf.Clamp01(_t / Wet), broad = Bright(Wet, Broad);
+            float lay = Mathf.Clamp01(_t / Wet);
             _paper.style.opacity = lay;
             _paper.style.translate = StyleKeyword.Null;
-            _wet.Set(Mathf.Max(0, _t - Wet), Broad - Wet, Fine - Wet);
-            // 먹을 두드리기 전의 획은 젖은 종이에 눌린 자국으로만 비친다
-            _past.style.opacity = _table.style.opacity = lay * Mathf.Lerp(0.25f, 1, broad);
-            _now.style.opacity = lay;
+            _wet.style.opacity = _now.style.opacity = lay;
+            int struck = _wet.Set(Mathf.Max(0, _t - Wet), Broad - Wet, Fine - Wet);
+            // 방망이가 닿을 때마다 소리가 하나씩 난다. 건너뛴 것은 울리지 않는다
+            if (struck > _struck && _t < Fine) UiSound.Play?.Invoke(_t < Broad ? "dab" : "pat");
+            _struck = struck;
             _now.style.scale = StyleKeyword.Null;
             if (_t < Fine + 0.1f) _now.MarkDirtyRepaint();
             if (_layer == Content.StonesPerAct - 1 && _t > Fine) _past.MarkDirtyRepaint();
@@ -149,24 +154,25 @@ namespace Maengnori.UI
 
     /// <summary>
     /// 돌에 붙인 젖은 종이. 먹방망이가 닿은 자리부터 걷혀 아래의 먹빛이 드러난다.
-    /// 큰 방망이로 바탕을 덮은 뒤 작은 방망이로 남은 자리를 메운다. 두드리는 사이는 고르지 않다.
+    /// 큰 방망이로 바탕을 덮은 뒤 작은 방망이로 그림을 메운다. 두 번, 한 번, 세 번으로 묶어 친다.
     /// </summary>
     sealed class WetSheet : VisualElement
     {
-        const int Nx = 62, Ny = 49, Large = 30, Small = 14;
+        const int Nx = 62, Ny = 49, Across = 5, Large = 15, Small = 10;
         const float Inset = 13;
-        static readonly Color Damp = Palette.Hex(0x8E8B82);
+        static readonly Color Damp = Palette.Hex(0xBBB8AF);
+        static readonly float[] Beat = { 0, -0.40f, 0.15f, 0, -0.42f, -0.84f };
 
         struct Dab { public Vector2 At; public float R, When; }
 
         readonly Dab[] _dabs = new Dab[Large + Small];
-        readonly float[] _left = new float[(Nx + 1) * (Ny + 1)], _grain = new float[(Nx + 1) * (Ny + 1)];
-        float _t;
+        readonly float[] _left = new float[(Nx + 1) * (Ny + 1)];
 
         public WetSheet()
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("fill");
+            this.Rubbed(Rub.Wet, 65);
             generateVisualContent += Draw;
         }
 
@@ -174,27 +180,27 @@ namespace Maengnori.UI
         public void Begin(int seed)
         {
             var rng = new Rng((uint)(seed * 7919 + 31));
-            for (int i = 0; i < _grain.Length; i++) _grain[i] = rng.Range(-1f, 1f);
             // 왼쪽 위에서 시작해 줄을 바꿔 가며 바탕을 덮는다
-            const int cols = 6;
             for (int i = 0; i < Large; i++)
             {
-                int row = i / cols, col = row % 2 == 0 ? i % cols : cols - 1 - i % cols;
-                // 두 번, 한 번, 세 번으로 묶어 친다
-                float beat = (i + new[] { 0, -0.35f, 0.2f, 0, -0.3f, -0.6f }[i % 6]) / Large;
-                _dabs[i] = new Dab { At = new Vector2((col + 0.5f + rng.Range(-0.28f, 0.28f)) / cols, (row + 0.5f + rng.Range(-0.3f, 0.3f)) / (Large / cols)), R = 128 * rng.Range(0.85f, 1.2f), When = Mathf.Max(0, beat) };
+                int row = i / Across, col = row % 2 == 0 ? i % Across : Across - 1 - i % Across;
+                _dabs[i] = new Dab
+                {
+                    At = new Vector2((col + 0.5f + rng.Range(-0.16f, 0.16f)) / Across, (row + 0.5f + rng.Range(-0.14f, 0.14f)) / (Large / Across)),
+                    R = 196 * rng.Range(0.92f, 1.12f), When = (i + Beat[i % 6]) / Large
+                };
             }
             for (int i = 0; i < Small; i++)
-                _dabs[Large + i] = new Dab { At = new Vector2(rng.Range(0.08f, 0.92f), rng.Range(0.06f, 0.5f)), R = 74 * rng.Range(0.8f, 1.25f), When = (i + new[] { 0, -0.4f, 0.2f, 0, -0.35f, -0.7f }[i % 6]) / Small };
+                _dabs[Large + i] = new Dab { At = new Vector2((i * 0.382f + rng.Range(-0.04f, 0.04f)) % 1 * 0.8f + 0.1f, rng.Range(0.10f, 0.46f)), R = 128 * rng.Range(0.9f, 1.15f), When = (i + Beat[i % 6]) / Small };
         }
 
-        public void Set(float t, float broad, float fine)
+        /// <returns>지금까지 두드린 수.</returns>
+        public int Set(float t, float broad, float fine)
         {
-            if (_t == t) return;
-            _t = t;
             this.Show(t < fine);
-            if (t >= fine) return;
+            int struck = 0;
             float w = contentRect.width, h = contentRect.height;
+            for (int i = 0; i < _dabs.Length; i++) if (t >= When(i, broad, fine)) struck++;
             for (int y = 0, k = 0; y <= Ny; y++)
             for (int x = 0; x <= Nx; x++, k++)
             {
@@ -203,17 +209,21 @@ namespace Maengnori.UI
                 for (int i = 0; i < _dabs.Length; i++)
                 {
                     ref var d = ref _dabs[i];
-                    float when = i < Large ? d.When * broad * 0.92f : broad + d.When * (fine - broad) * 0.9f;
+                    float when = When(i, broad, fine);
                     if (t < when) continue;
-                    float r = d.R * (1 + 0.07f * _grain[k]), far = Vector2.Distance(at, new Vector2(d.At.x * w, d.At.y * h)) / r;
-                    // 큰 방망이는 바탕만 지난다. 새 획이 있는 그림 둘레에는 옅게 남긴다
-                    float deep = i < Large ? 0.86f : 0.97f, dark = far >= 1 ? 0 : deep * Mathf.SmoothStep(0, 1, (1 - far) * 2.6f);
-                    left *= 1 - dark * Mathf.Clamp01((t - when) * 14);
+                    float far = Vector2.Distance(at, new Vector2(d.At.x * w, d.At.y * h)) / d.R;
+                    if (far >= 1) continue;
+                    // 큰 방망이는 바탕만 지난다. 새 획이 있는 그림 둘레에는 종이를 남긴다
+                    float deep = i >= Large ? 0.97f : Mathf.Lerp(0.62f, 0.94f, Mathf.SmoothStep(0, 1, (y / (float)Ny - 0.46f) * 9));
+                    left *= 1 - deep * Mathf.SmoothStep(0, 1, (1 - far) * 2.4f) * Mathf.Clamp01((t - when) * 16);
                 }
-                _left[k] = left * (1 - Mathf.Clamp01((t - fine + 0.25f) * 4));
+                _left[k] = left * (1 - Mathf.Clamp01((t - fine + 0.30f) / 0.30f));
             }
             MarkDirtyRepaint();
+            return struck;
         }
+
+        float When(int i, float broad, float fine) => i < Large ? _dabs[i].When * broad : broad + _dabs[i].When * (fine - broad) * 0.86f;
 
         void Draw(MeshGenerationContext ctx)
         {
@@ -222,7 +232,7 @@ namespace Maengnori.UI
             var m = ctx.Allocate((Nx + 1) * (Ny + 1), Nx * Ny * 6);
             for (int y = 0, k = 0; y <= Ny; y++)
             for (int x = 0; x <= Nx; x++, k++)
-                m.SetNextVertex(new Vertex { position = new Vector3(Inset + w * x / Nx, Inset + h * y / Ny, Vertex.nearZ), tint = new Color(Damp.r, Damp.g, Damp.b, _left[k] * (0.97f + 0.03f * _grain[k])) });
+                m.SetNextVertex(new Vertex { position = new Vector3(Inset + w * x / Nx, Inset + h * y / Ny, Vertex.nearZ), tint = Ink.A(Damp, _left[k]) });
             for (int y = 0; y < Ny; y++)
             for (int x = 0; x < Nx; x++)
             {
@@ -246,16 +256,27 @@ namespace Maengnori.UI
 
         public readonly Pen P;
         readonly float _k, _a, _wide;
+        readonly bool _over;
 
-        public Groove(in Pen p, float k, float alpha, float wide = 1)
+        /// <param name="over">돌 위에 새긴다. 앞에 놓인 것이 제 둘레만큼 뒤의 선을 끊는다. 종이를 걷고 밤하늘에 남은 획에서는 끊지 않는다.</param>
+        public Groove(in Pen p, float k, float alpha, float wide = 1, bool over = true)
         {
             P = p;
             _k = k;
             _a = alpha;
             _wide = wide;
+            _over = over;
         }
 
-        public Groove Fine => new Groove(P, _k, _a * 0.86f, 0.74f);
+        public Groove Fine => new Groove(P, _k, _a * 0.86f, 0.74f, _over);
+
+        /// <summary>뒤의 선을 지우고 새 것을 새길 자리를 비운다. 둘레까지 조금 더 지운다.</summary>
+        public void Clear(in Pen p, params float[] q)
+        {
+            if (!_over) return;
+            p.Area(Palette.Ground, q);
+            p.Poly(Palette.Ground, 7, q);
+        }
 
         public float U(float from, float to)
         {
@@ -271,8 +292,11 @@ namespace Maengnori.UI
         public void Line(float from, float to, float w, params float[] q) => P.Brush(Cut(from, to), w * _wide, 1, q);
         public void Thin(float from, float to, float w, params float[] q) => P.Brush(Cut(from, to, 0.82f), w * _wide, 1, q);
 
-        /// <summary>쪼아서 옅게 파낸 면.</summary>
-        public void Wash(float from, float to, float a, params float[] q) => P.Blob(Cut(from, to, a), q);
+        /// <summary>속까지 다 파낸 면. 통째로 희게 남는다.</summary>
+        public void Mass(float from, float to, params float[] q) => P.Blob(Cut(from, to), q);
+
+        /// <summary>파낸 면 위에 남겨 둔 돌. 먹이 묻어 검은 선이 된다.</summary>
+        public Color Left(float a = 1) => Ink.A(Palette.Ground, a);
 
         public void Dot(float from, float to, float x, float y, float r, float a = 1) => P.Dot(Cut(from, to, a), x, y, r);
 
@@ -303,7 +327,6 @@ namespace Maengnori.UI
                     break;
                 case 1: // 새해가 뜬다
                     m.Line(0, 0.35f, 1.8f, 238, 122, 262, 100, 280, 112, 300, 88, 322, 110, 336, 101, 354, 118);
-                    m.Wash(0.1f, 0.5f, 0.10f, 238, 124, 262, 100, 280, 112, 300, 88, 322, 110, 336, 101, 354, 120, 300, 128, 238, 124);
                     g.Ring(0.3f, 0.6f, 2, 312, 74, 17, 17);
                     for (int i = 0; i < 9; i++)
                     {
@@ -378,7 +401,6 @@ namespace Maengnori.UI
                     break;
                 case 10: // 호수를 건너는 소리
                     m.Line(0, 0.3f, 1.4f, 2, 66, 22, 54, 44, 64, 66, 48, 92, 66);
-                    m.Wash(0.1f, 0.4f, 0.10f, 2, 68, 22, 54, 44, 64, 66, 48, 92, 68, 46, 71, 2, 68);
                     m.Thin(0.1f, 0.4f, 1.2f, 2, 71, 60, 72, 140, 71);
                     for (int i = 0; i < 6; i++) g.Ring(0.25f + i * 0.09f, 0.55f + i * 0.09f, 2.1f - i * 0.22f, 206, 106, 30 + i * 31, 8 + i * 6.6f, 1 - i * 0.11f, 112, 136);
                     break;
@@ -394,19 +416,24 @@ namespace Maengnori.UI
 
                 // ─── 봄: 울지 못한 종 ───
                 case 12: // 밤이 붙들린다
-                    Bell(g, 216, 26, 3.0f, 0, 0.35f);
+                    // 바람 다섯 줄이 종에 붙들려 감긴다. 종은 그 앞에 서서 줄을 끊는다
                     for (int i = 0; i < 5; i++)
                     {
                         float y = 34 + i * 13, d = i % 2 == 0 ? 1 : -1;
                         m.Line(0.25f + i * 0.1f, 0.6f + i * 0.09f, 1.9f, 216 - d * 124, y + 10, 216 - d * 74, y - 7, 216 - d * 36, y + 4, 216, y + 9, 216 + d * 36, y + 1, 216 + d * 48, y - 12, 216 + d * 36, y - 17, 216 + d * 30, y - 9);
                     }
+                    Bell(g, 216, 25, 2.75f, 0, 0.35f);
                     break;
-                case 13: // 오지 않는 해
+                case 13: // 오지 않는 해. 물 밑에서 빛살만 뻗는다
                     m.Line(0, 0.4f, 1.8f, 4, 112, 96, 110, 180, 112, 264, 110, 356, 112);
-                    for (int i = 0; i < 14; i++) g.Ring(0.35f + i * 0.03f, 0.5f + i * 0.03f, 2.2f, 296, 131, 15, 15, 0.8f, i * 360f / 14, 15);
-                    m.Thin(0.7f, 1, 1.1f, 262, 119, 280, 117, 312, 117, 330, 119);
+                    g.Ring(0.35f, 0.6f, 1.9f, 296, 131, 7.5f, 7.5f);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float a = i * 30 * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                        g.Thin(0.55f + i * 0.02f, 0.75f + i * 0.02f, 1.3f, 296 + c * 11, 131 + s * 11, 296 + c * 15.5f, 131 + s * 15.5f);
+                    }
                     break;
-                case 14: // 가라앉는 누각
+                case 14: // 가라앉는 종각
                     Hall(g, 84, 0, 0.55f, 14, 26);
                     for (int i = 0; i < 4; i++) m.Line(0.5f + i * 0.08f, 0.8f + i * 0.06f, 1.5f, 34 + i * 7, 114 + i * 9, 66, 111 + i * 9, 98, 115 + i * 9, 130, 111 + i * 9, 158 - i * 7, 114 + i * 9);
                     break;
@@ -447,17 +474,40 @@ namespace Maengnori.UI
 
         // ─── 되풀이해 나오는 것 ───────────────────────────────────────
 
+        // 어깨가 좁고 아래로 부풀다가 입에서 살짝 오므라드는 우리 범종. 오른쪽 절반이고 왼쪽은 뒤집어 쓴다
+        static readonly float[] BellSide = { 0, 1.2f, 2.9f, 1.5f, 4.0f, 2.4f, 4.7f, 5.0f, 5.35f, 9.0f, 5.7f, 12.5f, 5.65f, 14.6f, 5.3f, 17.0f };
+
+        /// <summary>
+        /// 종. 속까지 희게 파내고 무늬만 먹선으로 남긴다. 위에는 구부린 용(용뉴)과 소리통(음통), 어깨와 입에는 띠, 가운데에는 젖꼭지 밭(유곽)과 당목이 닿는 연꽃 자리(당좌)가 있다.
+        /// </summary>
         static void Bell(in Groove g, float x, float y, float s, float from, float to)
         {
             float d = to - from;
-            g.Wash(from + d * 0.3f, from + d * 0.9f, 0.16f, x - 6.4f * s, y + 13.8f * s, x - 5.2f * s, y + 9.6f * s, x - 4.8f * s, y + 4.4f * s, x, y + 1.4f * s, x + 4.8f * s, y + 4.4f * s, x + 5.2f * s, y + 9.6f * s, x + 6.4f * s, y + 13.8f * s, x, y + 14.8f * s, x - 6.4f * s, y + 13.8f * s);
-            g.Line(from, from + d * 0.5f, 2, x - 6.6f * s, y + 14 * s, x - 5.2f * s, y + 9.6f * s, x - 4.8f * s, y + 4.4f * s, x, y + 1.4f * s, x + 4.8f * s, y + 4.4f * s, x + 5.2f * s, y + 9.6f * s, x + 6.6f * s, y + 14 * s);
-            g.Line(from + d * 0.4f, from + d * 0.7f, 2, x - 6.6f * s, y + 14 * s, x, y + 14.8f * s, x + 6.6f * s, y + 14 * s);
-            g.Thin(from + d * 0.5f, from + d * 0.8f, 1.3f, x - 5.3f * s, y + 10.6f * s, x, y + 11.2f * s, x + 5.3f * s, y + 10.6f * s);
-            g.Thin(from + d * 0.55f, from + d * 0.85f, 1.2f, x - 4.4f * s, y + 4.6f * s, x, y + 5.2f * s, x + 4.4f * s, y + 4.6f * s);
-            g.Ring(from + d * 0.6f, to, 1.8f, x, y, 1.6f * s, 1.6f * s);
-            g.Ring(from + d * 0.75f, to, 1.2f, x, y + 8 * s, 1.5f * s, 1.5f * s);
+            int n = BellSide.Length / 2;
+            var q = new float[(n * 2 + 1) * 2];
+            for (int i = 0; i < n; i++)
+            {
+                q[i * 2] = x + BellSide[i * 2] * s;
+                q[i * 2 + 1] = q[(n * 2 - i) * 2 + 1] = y + BellSide[i * 2 + 1] * s;
+                q[(n * 2 - i) * 2] = x - BellSide[i * 2] * s;
+            }
+            q[n * 2] = x;
+            q[n * 2 + 1] = y + 17.6f * s;
+            g.Clear(g.P, q);
+            g.Clear(g.P, x - 2.4f * s, y + 2 * s, x - 2.4f * s, y - 2.6f * s, x + 2.8f * s, y - 2.6f * s, x + 2.8f * s, y + 2 * s);
+            g.Line(from + d * 0.2f, from + d * 0.6f, 0.95f * s, x - 1.9f * s, y + 1.8f * s, x - 2.0f * s, y - 1.0f * s, x - 0.6f * s, y - 2.6f * s, x + 0.8f * s, y - 1.3f * s, x + 0.8f * s, y + 1.8f * s);
+            g.Line(from + d * 0.3f, from + d * 0.7f, 1.0f * s, x + 2.4f * s, y + 1.8f * s, x + 2.4f * s, y - 2.3f * s);
+            g.Mass(from, from + d * 0.5f, q);
+            var p = g.P;
+            Color ink = g.Left();
+            foreach (float h in BellBands) p.Curve(ink, 1.1f, x - 7 * s, y + h * s, x, y + (h + 0.6f) * s, x + 7 * s, y + h * s);
+            p.Poly(ink, 1.1f, x - 2.3f * s, y + 6.4f * s, x + 2.3f * s, y + 6.4f * s, x + 2.5f * s, y + 9.8f * s, x - 2.5f * s, y + 9.8f * s, x - 2.3f * s, y + 6.4f * s);
+            for (int i = 0; i < 9; i++) p.Dot(ink, x + (i % 3 - 1) * 1.35f * s, y + (7.15f + i / 3 * 1.0f) * s, 0.34f * s);
+            p.Dot(ink, x, y + 12.2f * s, 0.42f * s);
+            for (int i = 0; i < 8; i++) p.Dot(ink, x + Mathf.Cos(i * 45 * Mathf.Deg2Rad) * 1.15f * s, y + (12.2f + Mathf.Sin(i * 45 * Mathf.Deg2Rad) * 1.15f) * s, 0.36f * s);
         }
+
+        static readonly float[] BellBands = { 3.7f, 4.9f, 14.3f, 15.5f };
 
         /// <summary>종각. 물에 잠기는 그림에서는 기울고 다리가 짧다.</summary>
         static void Hall(in Groove g, float x, float from, float to, float turn = 0, float down = 0)
@@ -470,7 +520,7 @@ namespace Maengnori.UI
         /// <summary>용마루가 살짝 처지고 처마 끝이 들린 팔작지붕.</summary>
         static void Roof(in Groove g, in Pen p, float a0, float a1, float b0, float b1, float c0, float c1, bool sunk)
         {
-            p.Area(g.Cut(b0, b1, 0.13f), -23, -122, 0, -120, 23, -122, 36, -111, 52, -102, 69, -99, 40, -93, 0, -91, -40, -93, -69, -99, -52, -102, -36, -111);
+            g.Clear(p, -23, -122, 0, -120, 23, -122, 36, -111, 52, -102, 69, -99, 40, -93, 0, -91, -40, -93, -69, -99, -52, -102, -36, -111, -23, -122);
             p.Brush(g.Cut(a0, a1), g.Thick(2.4f), 1, -69, -99, -52, -102, -36, -111, -23, -122, 0, -120, 23, -122, 36, -111, 52, -102, 69, -99);
             p.Brush(g.Cut(b0, b1, 0.9f), g.Thick(2), 1, -69, -99, -40, -93, 0, -91, 40, -93, 69, -99);
             for (int i = -5; i <= 5; i++)
@@ -493,7 +543,7 @@ namespace Maengnori.UI
         static void Keeper(in Groove g, float x, float y, float s, float from, float to, bool reach)
         {
             float d = to - from;
-            g.Wash(from + d * 0.4f, from + d * 0.9f, 0.17f, x - 3.6f * s, y - 30 * s, x - 9 * s, y - 20 * s, x - 12 * s, y - 8 * s, x - 13.5f * s, y, x, y + 1.4f * s, x + 11.5f * s, y, x + 10 * s, y - 8 * s, x + 8 * s, y - 20 * s, x + 3.6f * s, y - 30 * s, x - 3.6f * s, y - 30 * s);
+            g.Clear(g.P, x - 3.6f * s, y - 30 * s, x - 9 * s, y - 20 * s, x - 12 * s, y - 8 * s, x - 13.5f * s, y, x, y + 1.4f * s, x + 11.5f * s, y, x + 10 * s, y - 8 * s, x + 8 * s, y - 20 * s, x + 3.6f * s, y - 30 * s, x - 3.6f * s, y - 30 * s);
             g.Ring(from, from + d * 0.35f, 1.8f, x, y - 37 * s, 5 * s, 5.8f * s);
             g.Line(from + d * 0.2f, from + d * 0.75f, 2, x - 3.6f * s, y - 30 * s, x - 9 * s, y - 20 * s, x - 12 * s, y - 8 * s, x - 13.5f * s, y);
             g.Line(from + d * 0.3f, from + d * 0.8f, 2, x + 3.6f * s, y - 30 * s, x + 8 * s, y - 20 * s, x + 10 * s, y - 8 * s, x + 11.5f * s, y);

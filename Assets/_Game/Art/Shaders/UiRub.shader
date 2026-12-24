@@ -26,6 +26,7 @@ Shader "Maengnori/UiRub"
             float _Slow, _Fine;           // 느린 휘어짐과 잔 떨림의 크기(점)
             float _Gain, _Cut, _Patch;    // 닳는 세기. 결 × Gain − Cut 만큼만 남는다. Patch는 넓게 바랜 자리의 몫
             float _Keep;                  // 획의 가장자리를 닳지 않게 지키는 몫. 작은 글자는 점 하나로도 다른 글자가 된다
+            float _Bite;                  // 옅은 자리를 결과 견주어 알갱이로 끊는 세기. 먹방망이가 지나간 젖은 종이에 쓴다
             float _Seed;
 
             struct v2f
@@ -81,6 +82,14 @@ Shader "Maengnori/UiRub"
                     wear = lerp(wear, 1, _Keep * saturate(edge * 3));
                 }
                 c *= wear;
+                if (_Bite > 0)
+                {
+                    // 결보다 짙게 남은 알갱이만 남긴다. 가장 짙은 자리에도 아래에 눌린 자국이 조금 비친다
+                    half left = c.a, grain = saturate((lerp(n.b, wide, 0.3) - 0.5) * 2.4 + 0.5);
+                    c *= saturate((left - grain) * _Bite + left) * 0.9 / max(left, 0.004);
+                    // 물 먹은 종이는 두께가 고르지 않다
+                    c.rgb *= 0.90 + 0.20 * wide;
+                }
                 return c;
             }
             ENDCG
