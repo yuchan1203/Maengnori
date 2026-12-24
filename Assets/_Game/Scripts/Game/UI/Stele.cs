@@ -134,7 +134,7 @@ namespace Maengnori.UI
             _paper.style.opacity = lay;
             _paper.style.translate = StyleKeyword.Null;
             _wet.style.opacity = _now.style.opacity = lay;
-            int struck = _wet.Set(Mathf.Max(0, _t - Wet), Broad - Wet, Fine - Wet);
+            int struck = _wet.Set(_t - Wet, Broad - Wet, Fine - Wet);
             // 방망이가 닿을 때마다 소리가 하나씩 난다. 건너뛴 것은 울리지 않는다
             if (struck > _struck && _t < Fine) UiSound.Play?.Invoke(_t < Broad ? "dab" : "pat");
             _struck = struck;
@@ -194,6 +194,7 @@ namespace Maengnori.UI
                 _dabs[Large + i] = new Dab { At = new Vector2((i * 0.382f + rng.Range(-0.04f, 0.04f)) % 1 * 0.8f + 0.1f, rng.Range(0.10f, 0.46f)), R = 128 * rng.Range(0.9f, 1.15f), When = (i + Beat[i % 6]) / Small };
         }
 
+        /// <param name="t">종이가 다 붙은 뒤로 흐른 때. 붙는 동안에는 음수이고 아직 두드리지 않는다.</param>
         /// <returns>지금까지 두드린 수.</returns>
         public int Set(float t, float broad, float fine)
         {
