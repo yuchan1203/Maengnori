@@ -100,7 +100,7 @@ Label { margin: 0; padding: 0; }
 .pulse__name { font-size: 24px; -unity-font-definition: var(--f-seal); margin-right: 9px; }
 .pulse__key { font-size: 16px; color: var(--mark-dim); margin-left: 6px; }
 .pulse__wave { height: 92px; }
-.pulse__core:hover .pulse__line { background-color: var(--touch); }
+.pulse__core--can:hover .pulse__line { background-color: var(--touch); }
 .pulse__core--call .pulse__line, .pulse__core--call:hover .pulse__line { background-color: var(--mark); color: var(--ground); }
 .pulse__core--call .pulse__key { color: var(--ground); }
 .pulse .jeong { margin-left: 40px; margin-bottom: 6px; }

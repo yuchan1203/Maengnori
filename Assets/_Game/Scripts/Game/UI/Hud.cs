@@ -428,6 +428,7 @@ namespace Maengnori.UI
             if (g.PulseUnlocked)
             {
                 bool can = g.CanRelease;
+                _core.EnableInClassList("pulse__core--can", can);
                 _pulseSeal.Show(can);
                 _pulseKey.Show(can);
                 _pulseName.Show(can || fever);
