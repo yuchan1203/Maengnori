@@ -653,11 +653,13 @@ namespace Maengnori.UI
     public sealed class SettingScreen : SheetScreen
     {
         const float Wide = 80, NameHigh = 164, Cell = 80;
+        // 웹에는 수직 동기화와 끝내기가 없다. 그리는 때는 브라우저가 정하고, 닫을 창도 없다
+        static readonly int Cols = Web.On ? 9 : 10;
 
         readonly List<Action> _refresh = new List<Action>();
         readonly List<VolumeString> _strings = new List<VolumeString>();
         readonly HoldCell _reset;
-        readonly Board _board = new Board(91, Wide * 10, NameHigh + Cell * 4);
+        readonly Board _board = new Board(91, Wide * Cols, NameHigh + Cell * 4);
         int _col;
 
         SettingState S => G.Data.settings;
@@ -675,15 +677,16 @@ namespace Maengnori.UI
             for (int i = 0; i < sizes.Length; i++) sizes[i] = new Label("가") { pickingMode = PickingMode.Ignore, style = { fontSize = 32 - i * 5 } };
             Choice("글자", () => 3 - S.uiScale, v => S.uiScale = 3 - v, sizes);
             Toggle("전체 화면", () => S.fullscreen, v => S.fullscreen = v);
-            Toggle("수직 동기화", () => S.vsync, v => S.vsync = v);
+            if (!Web.On) Toggle("수직 동기화", () => S.vsync, v => S.vsync = v);
             Toggle("움직임 적게", () => S.reduceMotion, v => S.reduceMotion = v);
             Choice("큰 수", () => S.scientific ? 1 : 0, v => S.scientific = v == 1, Ui.Text(Sample(false), "set__num"), Ui.Text(Sample(true), "set__num"));
 
-            float x = Wide * 6, y = NameHigh + Cell * 2;
-            _board.Bar(x, y, Wide * 10, y);
+            float x = Wide * 6, y = NameHigh + Cell * 2, w = Wide * Cols - x;
+            _board.Bar(x, y, x + w, y);
             _board.Bar(x, y, x, y + Cell * 2);
-            _board.Put(x, y, Wide * 4, Cell, Ui.Box("cell--press", Ui.Text("끝내기"))).Press(ui.Quit);
-            _board.Put(x, y + Cell, Wide * 4, Cell, _reset = new HoldCell("처음부터", false, () => UI.StartOver()));
+            if (Web.On) _board.Put(x, y, w, Cell, Ui.Box());
+            else _board.Put(x, y, w, Cell, Ui.Box("cell--press", Ui.Text("끝내기"))).Press(ui.Quit);
+            _board.Put(x, y + Cell, w, Cell, _reset = new HoldCell("처음부터", false, () => UI.StartOver()));
             Add(Leaf("set", 9, new BrushName(94, "설정"), null, _board));
         }
 
@@ -740,9 +743,12 @@ namespace Maengnori.UI
             // Alt+Enter로 바꾼 상태를 그대로 보여 준다
             S.fullscreen = Screen.fullScreen;
 #endif
-            foreach (var f in _refresh) f();
+            Refresh();
             _reset.SetEnabled(Host.HadSave || Host.Started);
         }
+
+        /// <summary>고른 칸을 지금의 설정에 맞춘다.</summary>
+        public void Refresh() { foreach (var f in _refresh) f(); }
 
         public override void OnClose()
         {
@@ -820,10 +826,12 @@ namespace Maengnori.UI
             board.Bar(x + Say, 0, x + Say, High);
             _again = new HoldCell("처음부터", true, () => UI.StartOver());
             board.Put(0, 0, Press_, Tail, new FishTail(false));
-            board.Put(0, Tail, Press_, 178, Ui.Box("end__press end__press--first", new Seal("end__seal", 8), new Down("", 30, "호수 보기"))).Press(() => UI.Close());
-            board.Put(0, Tail + 178, Press_, 82, Ui.Box("end__press", new Down("", 27, "설정"))).Press(() => UI.Open(UI.Settings));
-            board.Put(0, Tail + 260, Press_, 106, Ui.Box("end__press", new Down("", 27, "끝내기"))).Press(ui.Quit);
-            board.Put(0, Tail + 366, Press_, High - Tail * 2 - 366, _again);
+            // 웹에는 끝내기가 없어 그 높이를 나머지 칸이 나눠 갖는다
+            float lake = Web.On ? 220 : 178, set = Web.On ? 122 : 82, quit = Web.On ? 0 : 106, low = Tail + lake + set + quit;
+            board.Put(0, Tail, Press_, lake, Ui.Box("end__press end__press--first", new Seal("end__seal", 8), new Down("", 30, "호수 보기"))).Press(() => UI.Close());
+            board.Put(0, Tail + lake, Press_, set, Ui.Box("end__press", new Down("", 27, "설정"))).Press(() => UI.Open(UI.Settings));
+            if (!Web.On) board.Put(0, Tail + lake + set, Press_, quit, Ui.Box("end__press", new Down("", 27, "끝내기"))).Press(ui.Quit);
+            board.Put(0, low, Press_, High - Tail - low, _again);
             board.Put(0, High - Tail, Press_, Tail, new FishTail(true));
             var frame = Ui.Box("end__frame").Rubbed(Rub.Line, 123);
             var page = Ui.Box("end", new Takbon(ui.Host.Art.rubbing, 16, 4, true), frame, board);

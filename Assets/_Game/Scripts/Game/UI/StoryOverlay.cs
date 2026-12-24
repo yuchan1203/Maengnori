@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Maengnori.Core;
@@ -239,9 +240,11 @@ namespace Maengnori.UI
             Insert(0, _slip = Ui.Box("cover", new Takbon(host.Art.rubbing, 18, done ? 4 : 9, done), Ui.Box("cover__frame").Rubbed(Rub.Line, 103), name));
 
             const float Where = 196;
-            _menu = _new
-                ? KeyCell.Table(104, 3)
-                : new Jeonggan(104, new[] { KeyCell.Wide, Where, KeyCell.Wide, KeyCell.Wide }, new[] { KeyCell.KeyHigh, KeyCell.NameHigh }, false, true);
+            var wide = new List<float> { KeyCell.Wide };
+            if (!_new) wide.Add(Where);
+            wide.Add(KeyCell.Wide);
+            if (!Web.On) wide.Add(KeyCell.Wide);
+            _menu = new Jeonggan(104, wide.ToArray(), new[] { KeyCell.KeyHigh, KeyCell.NameHigh }, false, true);
             _menu.Line = done ? Palette.Ground : Palette.Mark;
             _menu.AddToClassList("tools");
             KeyCell.Put(_menu, "", _new ? "시작" : "이어서", out var seal).Press(host.Begin);
@@ -252,7 +255,7 @@ namespace Maengnori.UI
                 _menu.Put(Ui.Box("key-cell", Ui.Text(Num.Span(g.Stats.playSeconds), "key-cell__k")), Ui.Box("where", Ui.Text(season, "where__season"), how == "" ? null : Ui.Text(how, "where__how"))).Press(host.Begin);
             }
             KeyCell.Put(_menu, "Esc", "설정", out _).Press(() => _ui.Open(_ui.Settings));
-            KeyCell.Put(_menu, "", "끝내기", out _).Press(_ui.Quit);
+            if (!Web.On) KeyCell.Put(_menu, "", "끝내기", out _).Press(_ui.Quit);
             Add(_menu);
             _slip.RegisterCallback<GeometryChangedEvent>(_ => Fit());
         }

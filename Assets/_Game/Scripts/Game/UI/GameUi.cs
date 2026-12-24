@@ -175,7 +175,7 @@ namespace Maengnori.UI
             Tip.Close();
         }
 
-        /// <summary>끝낸다. 저장은 GameHost가 꺼지면서 한다.</summary>
+        /// <summary>끝낸다. 저장은 GameHost가 꺼지면서 한다. 웹에는 닫을 창이 없어 이 칸을 놓지 않는다.</summary>
         public void Quit()
         {
 #if UNITY_EDITOR
