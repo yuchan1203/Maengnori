@@ -96,7 +96,13 @@ namespace Maengnori.UI
             _now.MarkDirtyRepaint();
         }
 
-        public void Close() => _want = false;
+        public void Close()
+        {
+            if (!_want) return;
+            _want = false;
+            // 뒤의 선을 끊던 먹빛은 종이와 함께 사라져야 한다
+            _now.MarkDirtyRepaint();
+        }
 
         /// <summary>종이는 옆으로 걷히고, 새로 드러난 획만 밤하늘에 조금 더 머문다.</summary>
         void Leave(float dt)
