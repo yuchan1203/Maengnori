@@ -599,7 +599,9 @@ namespace Maengnori.UI
         /// <summary>저장을 새로 열었다.</summary>
         public void Forget() => _new.Clear();
 
-        public override void OnOpen()
+        public override void OnOpen() => Refresh();
+
+        void Refresh()
         {
             int got = 0;
             foreach (var k in _kinds)
@@ -627,6 +629,16 @@ namespace Maengnori.UI
             _echo.Set("+" + got * 5 + "%");
             _nights.Set(Words.Night(G.Perm.nights + 1));
             _time.Set(Num.Span(s.playSeconds));
+        }
+
+        // 창을 보고 있는 동안에도 호수는 울린다
+        float _t;
+        public override void Tick(float dt)
+        {
+            _t -= dt;
+            if (_t > 0) return;
+            _t = 0.25f;
+            Refresh();
         }
 
         public override void OnClose() => _new.Clear();
