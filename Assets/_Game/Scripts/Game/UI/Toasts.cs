@@ -8,10 +8,13 @@ namespace Maengnori.UI
     /// <summary>왼쪽 아래에 쌓이는 알림. 한 줄 글로 적는다. 세 줄까지만 보이고 나머지는 기다린다.</summary>
     public sealed class ToastList : VisualElement
     {
+        const float FadeSeconds = 0.35f;
+
         readonly Queue<VisualElement> _wait = new Queue<VisualElement>();
         readonly List<(VisualElement e, float until)> _live = new List<(VisualElement, float)>();
-        float _t, _gap;
-        int _seed;
+        // 줄마다 뜨지 않고 통째로 뜬다. 필터 하나마다 그림 한 장을 따로 그린다
+        readonly VisualElement _lines;
+        float _t, _gap, _shown = 1;
 
         public ToastList()
         {
@@ -21,6 +24,7 @@ namespace Maengnori.UI
             var wash = new InkWash(Ink.A(Palette.Shade, 0.86f));
             wash.AddToClassList("toasts__wash");
             Add(wash);
+            Add(_lines = Ui.Box("toasts__in").Rubbed(Rub.Small, 70));
         }
 
         /// <param name="mark">글 앞에 놓는 그림. 어느 음의 일인지 알릴 때 쓴다.</param>
@@ -28,18 +32,27 @@ namespace Maengnori.UI
         {
             if (_wait.Count > 12) return;
             mark?.AddToClassList("toast__mark");
-            _wait.Enqueue(Ui.Box("toast", Ui.Box("toast__in", mark, Ui.Text(text, "toast__text")).Rubbed(Rub.Small, 70 + _seed++ % 5)));
+            _wait.Enqueue(Ui.Box("toast", mark, Ui.Text(text, "toast__text")));
         }
 
         public void ClearAll()
         {
             _wait.Clear();
-            foreach (var l in _live) l.e.RemoveFromHierarchy();
+            _lines.Clear();
             _live.Clear();
         }
 
+        /// <param name="hold">창이나 이야기가 떴다. 떠 있던 것도 거두어 두었다가, 닫힌 뒤에 남은 동안을 마저 보인다.</param>
         public void Tick(float dt, bool hold)
         {
+            float was = _shown;
+            _shown = Mathf.MoveTowards(_shown, hold ? 0 : 1, dt / FadeSeconds);
+            if (was != _shown)
+            {
+                style.opacity = _shown;
+                this.Show(_shown > 0);
+            }
+            if (hold) return;
             EnableInClassList("toasts--any", _live.Count > 1 || _live.Count == 1 && _live[0].until - _t > 0.4f);
             _t += dt;
             _gap -= dt;
@@ -51,10 +64,10 @@ namespace Maengnori.UI
                 _live[i].e.RemoveFromHierarchy();
                 _live.RemoveAt(i);
             }
-            if (hold || _wait.Count == 0 || _live.Count >= 3 || _gap > 0) return;
+            if (_wait.Count == 0 || _live.Count >= 3 || _gap > 0) return;
             _gap = 0.28f;
             var e = _wait.Dequeue();
-            Add(e);
+            _lines.Add(e);
             e.schedule.Execute(() => e.AddToClassList("toast--in")).StartingIn(16);
             _live.Add((e, _t + (_wait.Count > 3 ? 3.2f : 5.2f)));
         }

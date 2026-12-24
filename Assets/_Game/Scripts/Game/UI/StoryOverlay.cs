@@ -10,14 +10,12 @@ namespace Maengnori.UI
         const float HomeSeconds = 0.9f, FadeSeconds = 1.1f;
 
         readonly GameUi _ui;
-        readonly VisualElement _veil, _skip, _verse, _lines, _night, _logo;
-        readonly InkWash _skipWash, _verseWash, _nightWash;
+        readonly VisualElement _veil, _verse, _lines, _night, _book;
+        readonly Jeonggan _skip = KeyCell.Table(75, 1);
         readonly Stele _stele;
         readonly Slip _slip;
-        readonly BrushName _season;
-        readonly Label _nightName, _nightGain, _nightKoan;
-        readonly VisualElement _gainRow, _koanRow;
-        readonly Ledger _sums;
+        readonly BrushName _season, _nightName = new BrushName(73, "", 112);
+        readonly Label _nightGain, _nightKoan;
         float _veilNow, _veilTo, _veilSpeed = 1, _seasonIn, _home, _homeStay, _panel;
         bool _homing, _fading, _day;
 
@@ -31,21 +29,19 @@ namespace Maengnori.UI
             Ui.Classes(this, "fill story");
             Add(_stele = new Stele(ui.Host.Art.rubbing));
             Add(_slip = new Slip());
-            Add(_verse = Ui.Box("verse", _verseWash = new InkWash(Ink.A(Palette.Shade, 0.55f)), (_lines = Ui.Box("verse__in")).Rubbed(Rub.Small, 71)));
+            Add(_verse = Ui.Box("verse", (_lines = Ui.Box("verse__in")).Rubbed(Rub.Small, 71)));
             Add(_veil = Ui.Box("fill veil"));
             Add(_season = new BrushName(23));
             _season.AddToClassList("story__season");
-            _sums = new Ledger(74, 340);
-            _gainRow = _sums.Row(52, (110, Ui.Box("night__k", Ui.Text(Words.Afterglow))), (0, Ui.Box(null, _nightGain = Ui.Text("", "night__v"))));
-            _koanRow = _sums.Row(52, (110, Ui.Box("night__k", Ui.Text("화두"))), (0, Ui.Box(null, _nightKoan = Ui.Text("", "night__v"))));
-            Add(_night = Ui.Box("night", _nightWash = new InkWash(NightInk), (_nightName = Ui.Text("", "night__name")).Rubbed(Rub.Big, 73), _sums));
-            Add(_logo = new Logo("logo--end"));
-            Add(_skip = Ui.Box("skip", _skipWash = new InkWash(NightInk), Ui.Box("skip__in", new Seal("skip__seal", 5), Ui.Text("넘기기", "skip__t")).Rubbed(Rub.Small, 75)));
-            _skip.style.opacity = _night.style.opacity = _logo.style.opacity = _verse.style.opacity = 0;
+            Add(_night = Ui.Box("night", _nightName, Ui.Box("night__left", _nightGain = Ui.Text(""), _nightKoan = Ui.Text("")).Rubbed(Rub.Small, 74)));
+            Add(_book = Ui.Box("book", new BrushName(101, Words.Title, 230), new Down("book__sub", 34, Words.Subtitle).Rubbed(Rub.Small, 102)));
+            KeyCell.Put(_skip, "", "넘기기", out var seal);
+            seal.Show(true);
+            _skip.AddToClassList("skip");
+            Add(_skip);
+            _skip.style.opacity = _night.style.opacity = _book.style.opacity = _verse.style.opacity = 0;
             _season.Show(false);
         }
-
-        internal static readonly Color NightInk = Ink.A(Palette.Shade, 0.90f), DayWash = Ink.A(Palette.DayPaper, 0.84f);
 
         /// <summary>상점이 열려 있으면 그만큼 비켜 호수 가운데에 글을 놓는다.</summary>
         public void Beside(float panel) => _panel = panel;
@@ -54,8 +50,8 @@ namespace Maengnori.UI
         public void Day(bool on)
         {
             _day = on;
-            _skipWash.Tint = on ? DayWash : NightInk;
-            _verseWash.Show(!on);
+            _skip.Line = on ? Palette.Ground : Palette.Mark;
+            _skip.Repaint();
             EnableInClassList("day", on);
         }
 
@@ -84,7 +80,8 @@ namespace Maengnori.UI
         public void Line(string text)
         {
             if (_fading) Wipe();
-            var d = _day ? new Down("brush brush--3 verse__line", 0, text) : new Down("verse__line verse__line--night", 46, text);
+            VisualElement d = _day ? new BrushName(-1, text, 84) : new Down("verse__line--night", 46, text);
+            d.AddToClassList("verse__line");
             d.style.opacity = 0;
             _lines.Add(d);
             d.schedule.Execute(() => d.style.opacity = 1).StartingIn(20);
@@ -106,7 +103,7 @@ namespace Maengnori.UI
         }
 
         /// <summary>제야의 종이 부르는 한 사람을 흰 종이에 적어 세운다.</summary>
-        public void Call(int who) => _slip.Call(who, Content.BellLines[who]);
+        public void Call(int who) => _slip.Call(who, Content.BellLines[who], _ui.Host.Game.Data.settings.reduceMotion);
 
         // ─── 크게 거는 이름 ───────────────────────────────────────────
 
@@ -130,20 +127,18 @@ namespace Maengnori.UI
         /// <summary>새 밤의 차례와, 지난밤이 남긴 여운과 고른 화두.</summary>
         public void Night(int n, double gain, int koan)
         {
-            _nightName.text = n + "번째 밤";
-            _gainRow.Show(gain >= 1);
-            _nightGain.Set("+" + Num.Format(gain));
-            _koanRow.Show(koan > 0);
-            _nightKoan.Set(Content.Koans[koan].Name);
-            _sums.Show(gain >= 1 || koan > 0);
-            _sums.Redraw();
+            _nightName.Set(Words.Night(n));
+            _nightGain.Show(gain >= 1);
+            _nightGain.Set(Words.Afterglow + " +" + Num.Format(gain));
+            _nightKoan.Show(koan > 0);
+            _nightKoan.Set("화두 " + Content.Koans[koan].Name);
             _night.style.opacity = 1;
         }
 
         /// <summary>끝에 거는 놀이의 이름.</summary>
-        public void BigLogo() => _logo.style.opacity = 1;
+        public void BigLogo() => _book.style.opacity = 1;
 
-        public void HideBig() => _night.style.opacity = _logo.style.opacity = 0;
+        public void HideBig() => _night.style.opacity = _book.style.opacity = 0;
 
         void Place(float dt)
         {
@@ -200,39 +195,54 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>첫 화면. 이름과 저장한 데까지의 자취, 설정과 끝내기만 하늘에 바로 적는다. 상자는 두지 않는다.</summary>
+    /// <summary>
+    /// 첫 화면. 옛 책의 겉장처럼 왼쪽 위에 이름을 적은 종이 한 장(제첨)을 붙이고, 놀이 화면의 도구가 놓이는 자리에 이어 할 데와 설정, 끝내기를 둔다.
+    /// 끝까지 본 뒤에는 결말의 책장처럼 흰 종이가 된다.
+    /// </summary>
     public sealed class TitleScreen : VisualElement
     {
-        readonly VisualElement _state;
-        readonly Label _where, _what, _time;
-        readonly InkWash _menuWash;
+        readonly GameUi _ui;
         readonly GhostHand _hand;
+        VisualElement _slip;
+        Jeonggan _menu;
+        bool _new;
 
         public TitleScreen(GameUi ui)
         {
+            _ui = ui;
             pickingMode = PickingMode.Ignore;
             Ui.Classes(this, "fill title");
-            Add(new Logo("logo--title"));
-            Add(_state = Ui.Box("title__state", _where = Ui.Text("", "title__v"), _what = Ui.Text("", "title__v"), _time = Ui.Text("", "title__v")).Rubbed(Rub.Small, 103));
             Add(_hand = new GhostHand());
-            // 후반에는 이 자리까지 연꽃이 찬다
-            Add(Ui.Box("title__menu", _menuWash = new InkWash(StoryOverlay.NightInk), Menu("설정", () => { UiSound.Click(); ui.Open(ui.Settings); }), Menu("끝내기", ui.Quit)));
         }
-
-        static VisualElement Menu(string word, System.Action act) => Ui.Box("title__b", new Down("title__word", 29, word).Rubbed(Rub.Small, 104)).Press(act);
 
         public void Refresh(GameHost host)
         {
             var g = host.Game;
             bool done = g.Perm.finished;
-            // 밤을 마친 뒤에는 해가 뜬 호수에서 시작한다. 흰 글씨는 밝은 하늘에 묻히므로 먹빛으로 바꾼다
+            _new = !host.HadSave;
+            _slip?.RemoveFromHierarchy();
+            _menu?.RemoveFromHierarchy();
+            // 밤을 마친 뒤에는 해가 뜬 호수에서 시작한다. 먹 바탕의 흰 자국이 흰 종이의 먹으로 뒤집힌다
             EnableInClassList("day", done);
-            _menuWash.Tint = done ? StoryOverlay.DayWash : StoryOverlay.NightInk;
-            _state.Show(host.HadSave);
-            _where.Set(done ? "해가 떴다" : g.InFinale ? "제야의 종" : g.Act.Season);
-            _what.Show(!done);
-            _what.Set(g.InFinale ? g.Perm.bell + " / " + Content.BellCount : Words.Stone + " " + g.Perm.stones + " / " + Content.StonesPerAct);
-            _time.Set(Num.Span(g.Stats.playSeconds));
+            var name = Ui.Box("cover__in", new BrushName(101, Words.Title, 196), new Down("cover__sub", 33, Words.Subtitle).Rubbed(Rub.Small, 102));
+            Insert(0, _slip = Ui.Box("cover", new Takbon(host.Art.rubbing, 18, done ? 4 : 9, done), Ui.Box("cover__frame").Rubbed(Rub.Line, 103), name));
+
+            const float Where = 196;
+            _menu = _new
+                ? KeyCell.Table(104, 3)
+                : new Jeonggan(104, new[] { KeyCell.Wide, Where, KeyCell.Wide, KeyCell.Wide }, new[] { KeyCell.KeyHigh, KeyCell.NameHigh }, false, true);
+            _menu.Line = done ? Palette.Ground : Palette.Mark;
+            _menu.AddToClassList("tools");
+            KeyCell.Put(_menu, "", _new ? "시작" : "이어서", out var seal).Press(host.Begin);
+            seal.Show(true);
+            if (!_new)
+            {
+                string season = done ? "해가 떴다" : g.Act.Season, how = done ? "" : g.InFinale ? g.Perm.bell + " / " + Content.BellCount : Words.Stone + " " + g.Perm.stones + " / " + Content.StonesPerAct;
+                _menu.Put(Ui.Box("key-cell", Ui.Text(Num.Span(g.Stats.playSeconds), "key-cell__k")), Ui.Box("where", Ui.Text(season, "where__season"), how == "" ? null : Ui.Text(how, "where__how"))).Press(host.Begin);
+            }
+            KeyCell.Put(_menu, "Esc", "설정", out _).Press(() => _ui.Open(_ui.Settings));
+            KeyCell.Put(_menu, "", "끝내기", out _).Press(_ui.Quit);
+            Add(_menu);
         }
 
         /// <param name="lake">손이 짚을 물 위의 자리. 화면 좌표다.</param>
@@ -241,7 +251,8 @@ namespace Maengnori.UI
             // 소매까지 보이게 화면 아래에서 띄운다
             float low = contentRect.height - 130;
             if (low > 0) lake.y = Mathf.Min(lake.y, low);
-            if (show) _hand.Aim(Move.Tap, lake);
+            // 처음 하는 이에게만 물을 두드리는 손을 보인다
+            if (show && _new) _hand.Aim(Move.Tap, lake);
             else _hand.Off();
             _hand.Tick(dt);
         }

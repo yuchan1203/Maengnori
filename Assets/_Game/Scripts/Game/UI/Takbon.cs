@@ -7,12 +7,12 @@ using Maengnori.Core;
 namespace Maengnori.UI
 {
     /// <summary>
-    /// 탁본 한 장. 먹을 두드린 바탕 둘레로 찢은 종이가 드러나고, 호수 위에 옅은 그늘을 드리운다.
+    /// 탁본 한 장. 먹을 두드린 바탕 둘레로 찢은 종이가 드러난다. 호수와는 이 흰 가장자리로 갈리므로 그늘을 따로 드리우지 않는다.
     /// 해가 뜬 뒤에는 흑백이 뒤집혀 흰 종이가 된다. 그 위에는 먹으로 찍은 글을 놓는다.
     /// </summary>
     public sealed class Takbon : VisualElement
     {
-        const float Step = 7, Tile = 1024, Reach = 34;
+        const float Step = 7, Tile = 1024;
 
         readonly Texture2D _ground;
         readonly int _seed;
@@ -29,9 +29,6 @@ namespace Maengnori.UI
             _day = day;
             pickingMode = PickingMode.Ignore;
             AddToClassList("fill");
-            var shade = Ui.Box("fill");
-            shade.generateVisualContent += ctx => Shade(ctx, day ? 0.34f : 0.62f);
-            Add(shade);
             var body = Ui.Box("fill").Rubbed(Rub.Torn, seed);
             body.generateVisualContent += Body;
             Add(body);
@@ -51,31 +48,6 @@ namespace Maengnori.UI
             uint h = (uint)(i * 374761393 + seed * 668265263);
             h = (h ^ (h >> 13)) * 1274126177;
             return ((h ^ (h >> 16)) & 0xFFFF) / 65535f;
-        }
-
-        static void Shade(MeshGenerationContext ctx, float deep)
-        {
-            var r = ctx.visualElement.contentRect;
-            if (r.width < 8 || r.height < 8) return;
-            // 안쪽 네 모서리와 바깥 네 모서리를 잇는다. 모서리마다 한 번 꺾어 그늘을 둥글린다
-            var m = ctx.Allocate(16, 48);
-            float[] xs = { -Reach, 8, r.width - 8, r.width + Reach }, ys = { -Reach * 0.6f, 8, r.height - 8, r.height + Reach };
-            for (int y = 0; y < 4; y++)
-            for (int x = 0; x < 4; x++)
-            {
-                bool inside = x > 0 && x < 3 && y > 0 && y < 3;
-                m.SetNextVertex(new Vertex { position = new Vector3(xs[x], ys[y], Vertex.nearZ), tint = new Color(0, 0, 0, inside ? deep : 0) });
-            }
-            for (int y = 0; y < 3; y++)
-            for (int x = 0; x < 3; x++)
-            {
-                if (x == 1 && y == 1) continue;
-                ushort a = (ushort)(y * 4 + x), b = (ushort)(a + 1), c = (ushort)(a + 4), d = (ushort)(a + 5);
-                // 그늘이 모서리에서 접히지 않게 안쪽 점을 지나는 대각선으로 가른다
-                bool flip = x == y;
-                if (flip) { m.SetNextIndex(a); m.SetNextIndex(b); m.SetNextIndex(d); m.SetNextIndex(a); m.SetNextIndex(d); m.SetNextIndex(c); }
-                else { m.SetNextIndex(a); m.SetNextIndex(b); m.SetNextIndex(c); m.SetNextIndex(b); m.SetNextIndex(d); m.SetNextIndex(c); }
-            }
         }
 
         void Body(MeshGenerationContext ctx)
@@ -148,6 +120,7 @@ namespace Maengnori.UI
         VisualElement _foot;
         float _footHigh;
         int _tiers = 1, _shown;
+        ulong _bars;
 
         /// <summary>선을 긋는 색. 흰 종이에는 먹으로 긋는다.</summary>
         public Color Line = Palette.Mark;
@@ -170,6 +143,17 @@ namespace Maengnori.UI
             Add(_lines = Ui.Box("jeong__lines").Rubbed(Rub.Line, seed + 0.5f));
             _lines.generateVisualContent += Draw;
             Fit(cols.Length);
+        }
+
+        /// <summary>선의 색을 바꾼 뒤에 다시 긋는다.</summary>
+        public void Repaint() => _lines.MarkDirtyRepaint();
+
+        /// <summary>옛 악보가 박을 묶던 굵은 줄을 이 세로줄들의 왼쪽에 긋는다. 켠 비트의 자리가 보이는 차례다.</summary>
+        public void Bars(ulong at)
+        {
+            if (_bars == at) return;
+            _bars = at;
+            Repaint();
         }
 
         /// <summary>같은 폭의 세로줄 n개.</summary>
@@ -259,89 +243,13 @@ namespace Maengnori.UI
                     Rule(0, low, w, low, Thin);
                     Rule(w - _cols[_cols.Length - 1], low, w - _cols[_cols.Length - 1], low + foot, Thin);
                 }
-                for (int i = 0; i < Across - 1; i++) Rule(x += _cols[i], top, x, low, Thin);
+                for (int i = 0; i < Across - 1; i++) Rule(x += _cols[i], top, x, low, (_bars >> t * _cols.Length + i + 1 & 1) > 0 ? Thick : Thin);
                 // 바깥 줄은 모서리에서 조금씩 엇갈린다
                 Rule(-1.5f, top, w + 1.5f, top, Thick);
                 Rule(-1.5f, low + foot, w + 1.5f, low + foot, Thick);
                 Rule(0, top, 0, low + foot, Thick);
                 Rule(w, top, w, low + foot, Thick);
             }
-        }
-    }
-
-    /// <summary>줄마다 칸을 달리 나누는 표. 왼쪽에 이름, 오른쪽에 고를 것이나 적을 것을 놓는다.</summary>
-    public sealed class Ledger : VisualElement
-    {
-        const float Pad = 5, Thick = 3.2f, Thin = 1.4f;
-
-        readonly float _wide;
-        readonly VisualElement _rows, _lines;
-        /// <summary>선을 긋는 색. 흰 종이에는 먹으로 긋는다.</summary>
-        public Color Line = Palette.Mark;
-
-        public Ledger(float seed, float wide)
-        {
-            _wide = wide;
-            pickingMode = PickingMode.Ignore;
-            AddToClassList("jeong");
-            style.width = wide;
-            Add(_rows = Ui.Box().Rubbed(Rub.Small, seed));
-            Add(_lines = Ui.Box("jeong__lines").Rubbed(Rub.Line, seed + 0.5f));
-            _lines.generateVisualContent += Draw;
-            _rows.RegisterCallback<GeometryChangedEvent>(_ => Redraw());
-        }
-
-        /// <summary>줄을 숨기거나 드러낸 뒤에 선을 다시 긋는다.</summary>
-        public void Redraw() => _lines.MarkDirtyRepaint();
-
-        /// <summary>한 줄을 놓는다. 폭을 적지 않은(0) 칸들은 남은 폭을 고르게 나눈다.</summary>
-        public VisualElement Row(float high, params (float wide, VisualElement cell)[] cells)
-        {
-            float left = _wide;
-            int free = 0;
-            foreach (var c in cells)
-            {
-                left -= c.wide;
-                if (c.wide <= 0) free++;
-            }
-            var row = Ui.Box("ledger__row");
-            row.style.height = high;
-            foreach (var c in cells)
-            {
-                c.cell.AddToClassList("cell");
-                c.cell.style.width = c.wide > 0 ? c.wide : left / free;
-                row.Add(c.cell);
-            }
-            _rows.Add(row);
-            return row;
-        }
-
-        void Draw(MeshGenerationContext ctx)
-        {
-            var p = ctx.painter2D;
-            p.strokeColor = Line;
-            void Rule(float x0, float y0, float x1, float y1, float wide)
-            {
-                p.lineWidth = wide;
-                p.BeginPath();
-                p.MoveTo(new Vector2(Pad + x0, Pad + y0));
-                p.LineTo(new Vector2(Pad + x1, Pad + y1));
-                p.Stroke();
-            }
-            float y = 0;
-            foreach (var row in _rows.Children())
-            {
-                if (!row.Shown()) continue;
-                float high = row.resolvedStyle.height, x = 0;
-                if (!(high > 1)) return;
-                if (y > 0) Rule(0, y, _wide, y, Thin);
-                for (int i = 0; i < row.childCount - 1; i++) Rule(x += row[i].resolvedStyle.width, y, x, y + high, Thin);
-                y += high;
-            }
-            Rule(-1.5f, 0, _wide + 1.5f, 0, Thick);
-            Rule(-1.5f, y, _wide + 1.5f, y, Thick);
-            Rule(0, 0, 0, y, Thick);
-            Rule(_wide, 0, _wide, y, Thick);
         }
     }
 
@@ -412,22 +320,25 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>온 만큼 바탕이 차오르는 칸. 수도 함께 적는다.</summary>
-    public sealed class Gauge : VisualElement
+    /// <summary>이름과 값 한 줄. 밑에 가는 줄을 긋고, 온 만큼 왼쪽부터 굵게 찬다.</summary>
+    public sealed class Way : VisualElement
     {
         readonly VisualElement _fill;
-        readonly Label _text;
+        readonly Label _name, _by;
 
-        public Gauge()
+        public Way()
         {
             pickingMode = PickingMode.Ignore;
-            Add(_fill = Ui.Box("gauge__fill"));
-            Add(_text = Ui.Text(""));
+            AddToClassList("way");
+            Add(_name = Ui.Text("", "way__k"));
+            Add(_by = Ui.Text("", "way__v"));
+            Add(_fill = Ui.Box("way__fill"));
         }
 
-        public void Set(string text, float k = 0)
+        public void Set(string name, string by, float k)
         {
-            _text.Set(text);
+            _name.Set(name);
+            _by.Set(by);
             _fill.style.width = Length.Percent(Mathf.Clamp01(k) * 100);
         }
     }
@@ -457,32 +368,74 @@ namespace Maengnori.UI
                 char ch = text[i];
                 if (ch == '.') continue;
                 bool gap = ch == ' ' || ch == ',';
-                // 두 자리까지의 수는 한 칸에 나란히 적는다
-                bool two = char.IsDigit(ch) && i + 1 < text.Length && char.IsDigit(text[i + 1]);
-                var e = gap ? Ui.Box("down__gap") : Ui.Text(two ? text.Substring(i++, 2) : ch.ToString());
+                // 세 자리까지의 수는 한 칸에 나란히 적는다
+                int n = 1;
+                while (n < 3 && char.IsDigit(ch) && i + n < text.Length && char.IsDigit(text[i + n])) n++;
+                var e = gap ? Ui.Box("down__gap") : Ui.Text(text.Substring(i, n));
+                if (n == 3) e.style.scale = new Scale(Vector2.one * 0.72f);
+                i += n - 1;
                 if (_step > 0) e.style.height = gap ? _step * 0.34f : _step;
                 Add(e);
             }
         }
     }
 
-    /// <summary>붓으로 내려 쓴 이름. 길수록 글자를 줄여 늘 비슷한 높이를 차지한다.</summary>
+    /// <summary>
+    /// 붓으로 내려 쓴 이름. 글자마다 획이 차지한 높이가 달라, 글줄이 아니라 먹이 닿은 자리를 재어 고르게 띄운다.
+    /// 그래서 어느 이름이든 첫 획이 정한 높이에서 시작한다. 크기를 정하지 않으면 글자 수에 맞춰 늘 비슷한 높이를 차지한다.
+    /// </summary>
     public sealed class BrushName : VisualElement
     {
-        readonly Down _text = new Down("brush", 0);
+        // 동해 독도 글꼴에서 잰 획의 위끝과 아래끝. 글줄에서 떨어진 거리를 글자 크기의 천분의 몇으로 적는다
+        const string Letters = "고요업적설정천문도봄여름가을겨울제야늦맥놀이번째밤약속은지켜졌다0123456789";
+        static readonly short[] Top = { 493, 521, 573, 533, 581, 533, 578, 587, 496, 687, 458, 532, 436, 566, 478, 664, 459, 490, 501, 551, 681, 441, 523, 525, 597, 568, 688, 456, 451, 488, 583, 446, 420, 459, 432, 452, 461, 475, 461, 454, 454, 454 };
+        static readonly short[] Low = { 128, 104, 177, 161, 171, 119, 112, 153, 104, 252, 103, 132, 64, 152, 83, 238, 116, 67, 130, 161, 254, 50, 122, 88, 247, 171, 271, 96, 61, 73, 257, 54, 3, 36, 11, 23, 238, 22, 19, 37, 23, 35 };
+        const float Ascent = 0.706f, Gap = 0.055f, Blank = 0.17f;
 
-        public BrushName(float seed, string text = "")
+        readonly float _size;
+        string _text = "";
+
+        /// <param name="seed">자국의 씨. 0보다 작으면 뜨지 않는다. 바깥에서 이미 통째로 뜨는 자리에 쓴다.</param>
+        /// <param name="size">글자 크기. 0이면 글자 수에 맞춘다.</param>
+        public BrushName(float seed, string text = "", float size = 0)
         {
+            _size = size;
             pickingMode = PickingMode.Ignore;
-            Add(_text);
-            this.Rubbed(Rub.Big, seed);
+            AddToClassList("brush");
+            if (seed >= 0) this.Rubbed(Rub.Big, seed);
             Set(text);
         }
 
         public void Set(string text)
         {
-            _text.Set(text);
-            for (int i = 1; i <= 3; i++) _text.EnableInClassList("brush--" + i, i == Mathf.Min(3, text.Length));
+            if (_text == text) return;
+            _text = text;
+            Clear();
+            float size = _size > 0 ? _size : text.Length == 1 ? 168 : text.Length == 2 ? 112 : 84, y = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (text[i] == '.') continue;
+                if (text[i] == ' ') { y += Blank * size; continue; }
+                // 세 자리까지의 수는 나란히 적는다
+                int n = 1, top = 0, low = 0;
+                while (n < 3 && char.IsDigit(text[i]) && i + n < text.Length && char.IsDigit(text[i + n])) n++;
+                float s = n == 3 ? size * 0.72f : size;
+                for (int k = 0; k < n; k++)
+                {
+                    int at = Letters.IndexOf(text[i + k]);
+                    top = Mathf.Max(top, at < 0 ? 530 : Top[at]);
+                    low = Mathf.Max(low, at < 0 ? 130 : Low[at]);
+                }
+                if (childCount > 0) y += Gap * size;
+                var e = Ui.Text(text.Substring(i, n), "brush__letter");
+                e.style.fontSize = s;
+                e.style.top = y - (Ascent - top * 0.001f) * s;
+                Add(e);
+                y += (top + low) * 0.001f * s;
+                i += n - 1;
+            }
+            style.width = size * (text.Length == 1 ? 0.74f : 0.88f);
+            style.height = y;
         }
     }
 
@@ -498,7 +451,8 @@ namespace Maengnori.UI
         {
             seal = new Seal("key-cell__seal", table.childCount);
             seal.Show(false);
-            return table.Put(Ui.Box("key-cell", Ui.Text(key, "key-cell__k"), seal), Ui.Box("tool", new Down("tool__name", 28, word)));
+            bool two = word.Length < 3;
+            return table.Put(Ui.Box("key-cell", key == "" ? null : Ui.Text(key, "key-cell__k"), seal), Ui.Box("tool", new Down(two ? "tool__name" : "tool__name tool__name--long", two ? 28 : 19, word)));
         }
     }
 
@@ -608,6 +562,71 @@ namespace Maengnori.UI
         }
     }
 
+    /// <summary>
+    /// 범종에서 당목이 닿는 자리에 새긴 연꽃(당좌). 구슬을 두른 둥근 테 안에 꽃잎 여덟 장이 핀다.
+    /// 여운꽃이 필 밤에는 꽃잎이 희게 차고, 아니면 새긴 윤곽만 남는다.
+    /// </summary>
+    public sealed class Seat : VisualElement
+    {
+        const int Petals = 8, Beads = 32;
+        bool _full = true;
+
+        public Seat()
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("seat");
+            generateVisualContent += Draw;
+        }
+
+        public bool Full
+        {
+            set { if (_full != value) { _full = value; MarkDirtyRepaint(); } }
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            float R = Mathf.Min(contentRect.width, contentRect.height) * 0.5f - 2;
+            if (R < 20) return;
+            var p = ctx.painter2D;
+            var c = contentRect.center;
+            Color on = _full ? Palette.Mark : Palette.MarkFaint;
+            p.lineJoin = LineJoin.Round;
+            void Ring(float r, float w) { p.lineWidth = w; p.strokeColor = on; p.BeginPath(); p.Arc(c, r, 0, 360); p.Stroke(); }
+            void Disc(Vector2 at, float r, Color col) { p.fillColor = col; p.BeginPath(); p.Arc(at, r, 0, 360); p.Fill(); }
+            void Leaf(float a, float root, float tip, float half, bool fill, Color col, float w)
+            {
+                Vector2 At(float x, float y) => c + Rosette.Turn(new Vector2(x, -y), a);
+                float len = tip - root;
+                p.BeginPath();
+                p.MoveTo(At(0, root));
+                p.BezierCurveTo(At(-half * 0.9f, root + len * 0.12f), At(-half * 1.35f, root + len * 0.74f), At(0, tip));
+                p.BezierCurveTo(At(half * 1.35f, root + len * 0.74f), At(half * 0.9f, root + len * 0.12f), At(0, root));
+                p.ClosePath();
+                if (fill) { p.fillColor = col; p.Fill(); return; }
+                p.strokeColor = col;
+                p.lineWidth = w;
+                p.Stroke();
+            }
+            Ring(R, 3.2f);
+            Ring(R * 0.84f, 1.4f);
+            for (int i = 0; i < Beads; i++) Disc(c + Rosette.Turn(new Vector2(0, -R * 0.92f), i * Mathf.PI * 2 / Beads), R * 0.034f, on);
+            for (int i = 0; i < Petals; i++)
+            {
+                float a = i * Mathf.PI * 2 / Petals, b = a + Mathf.PI / Petals;
+                // 뒤에서 받치는 꽃잎은 끝만 보인다
+                Leaf(b, R * 0.52f, R * 0.79f, R * 0.13f, true, on, 0);
+                Leaf(a, R * 0.27f, R * 0.80f, R * 0.255f, true, Palette.Ground, 0);
+                Leaf(a, R * 0.30f, R * 0.77f, R * 0.225f, _full, on, 2);
+                // 꽃잎마다 도드라진 잎살 두 갈래
+                for (int k = -1; k <= 1; k += 2) Leaf(a + k * 0.115f, R * 0.40f, R * 0.66f, R * 0.052f, true, _full ? Palette.Ground : on, 0);
+            }
+            Disc(c, R * 0.285f, Palette.Ground);
+            Ring(R * 0.245f, 3.2f);
+            Disc(c, R * 0.042f, on);
+            for (int i = 0; i < 8; i++) Disc(c + Rosette.Turn(new Vector2(0, -R * 0.145f), i * Mathf.PI / 4), R * 0.036f, on);
+        }
+    }
+
     /// <summary>수막새의 연꽃무늬. 위에서 내려다본 꽃으로, 음마다 꽃잎의 수와 끝의 생김새가 다르다.</summary>
     public sealed class Rosette : VisualElement
     {
@@ -671,7 +690,7 @@ namespace Maengnori.UI
             p.Fill();
         }
 
-        static Vector2 Turn(Vector2 v, float a) => new Vector2(v.x * Mathf.Cos(a) - v.y * Mathf.Sin(a), v.x * Mathf.Sin(a) + v.y * Mathf.Cos(a));
+        internal static Vector2 Turn(Vector2 v, float a) => new Vector2(v.x * Mathf.Cos(a) - v.y * Mathf.Sin(a), v.x * Mathf.Sin(a) + v.y * Mathf.Cos(a));
 
         static void Petal(Painter2D p, Vector2 c, float a, float r, in Shape s)
         {

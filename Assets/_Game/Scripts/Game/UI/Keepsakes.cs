@@ -16,6 +16,7 @@ namespace Maengnori.UI
         readonly Down _text;
         int _who = -1;
         float _t;
+        bool _still;
 
         /// <summary>지금 부르는 사람. 아무도 부르지 않으면 -1이다.</summary>
         public int Who => this.Shown() ? _who : -1;
@@ -32,9 +33,11 @@ namespace Maengnori.UI
             this.Show(false);
         }
 
-        public void Call(int who, string text)
+        /// <param name="still">움직임을 줄인다. 사르지 않고 흐려지기만 한다.</param>
+        public void Call(int who, string text, bool still)
         {
             _who = who;
+            _still = still;
             _t = 0;
             _text.Set(text);
             this.Show(true);
@@ -49,10 +52,10 @@ namespace Maengnori.UI
             if (!this.Shown()) return;
             _t += dt;
             float a = Mathf.Clamp01(_t / In), k = Gone;
-            style.opacity = a * Mathf.Clamp01((1 - k) * 5);
-            style.translate = new Translate(0, 18 * (1 - a) * (1 - a) - 70 * k * k);
-            _clip.style.height = k > 0 ? Edge(k) + 14 : H;
-            if (k > 0) _clip[0].MarkDirtyRepaint();
+            style.opacity = a * (_still ? 1 - k : Mathf.Clamp01((1 - k) * 5));
+            style.translate = new Translate(0, _still ? 0 : 18 * (1 - a) * (1 - a) - 70 * k * k);
+            _clip.style.height = k > 0 && !_still ? Edge(k) + 14 : H;
+            if (k > 0 && !_still) _clip[0].MarkDirtyRepaint();
             if (k >= 1) Drop();
         }
 
@@ -61,7 +64,7 @@ namespace Maengnori.UI
 
         void Paper(MeshGenerationContext ctx)
         {
-            float k = Gone, low = k > 0 ? Edge(k) : H - 3;
+            float k = _still ? 0 : Gone, low = k > 0 ? Edge(k) : H - 3;
             var m = ctx.Allocate((N + 1) * 3, N * 12);
             var rng = new Rng(7);
             for (int i = 0; i <= N; i++)
@@ -71,7 +74,7 @@ namespace Maengnori.UI
                 float y = low + rag, burnt = k > 0 ? Mathf.Clamp01(k * 8) : 0;
                 x = Mathf.Clamp(x, 3, W - 3);
                 m.SetNextVertex(new Vertex { position = new Vector3(x, top, Vertex.nearZ), tint = Palette.Leaf });
-                m.SetNextVertex(new Vertex { position = new Vector3(x, Mathf.Max(top, y - 34 * burnt), Vertex.nearZ), tint = Palette.Leaf });
+                m.SetNextVertex(new Vertex { position = new Vector3(x, Mathf.Max(top, y - 13 * burnt), Vertex.nearZ), tint = Palette.Leaf });
                 m.SetNextVertex(new Vertex { position = new Vector3(x, Mathf.Max(top, y), Vertex.nearZ), tint = Color.Lerp(Palette.Leaf, Palette.Ground, burnt) });
             }
             for (int i = 0; i < N; i++)

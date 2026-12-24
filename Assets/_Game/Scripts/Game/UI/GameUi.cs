@@ -74,10 +74,11 @@ namespace Maengnori.UI
             Tip.Panel = Shop;
             // 손은 상점과 단추 위를 짚어야 하므로 그것들 뒤에 얹는다
             Root.Add(Guide);
-            var pick = new Jeonggan(131, new[] { 372f, 160 }, new[] { 58f }, afloat: true);
-            pick.Put(Ui.Box("notice__say", _noticeFill = Ui.Box("notice__fill"), _noticeText = Ui.Text("")));
-            pick.Put(Ui.Box("notice__stop", Ui.Text("그만두기"), Ui.Text("Esc", "notice__key"))).Press(() => { UiSound.Click(); Host.Input.CancelStill(); });
-            Root.Add(_noticeBox = Ui.Box("notice", pick));
+            // 자리를 고르는 동안에는 글 한 줄과, 창과 같은 자리의 닫기만 남는다
+            var stop = KeyCell.Table(132, 1);
+            stop.AddToClassList("tools");
+            KeyCell.Put(stop, "Esc", "닫기", out _).Press(() => { UiSound.Click(); Host.Input.CancelStill(); });
+            Root.Add(_noticeBox = Ui.Box("fill", Ui.Box("notice", new InkWash(Ink.A(Palette.Shade, 0.86f)), Ui.Box("notice__say", _noticeText = Ui.Text(""), _noticeFill = Ui.Box("notice__fill")).Rubbed(Rub.Small, 131)), stop));
             Root.Add(Story = new StoryOverlay(this));
             Root.Add(Title = new TitleScreen(this));
             Root.Add(Still = new StillScreen(this));
@@ -336,7 +337,7 @@ namespace Maengnori.UI
             _titleGate.Set(!started && !AnyScreen);
             _hudAlpha = Mathf.MoveTowards(_hudAlpha, tools ? 1 : 0, dt / 0.5f);
             Hud.visible = _hudAlpha > 0;
-            Shop.EnableInClassList("shop--away", !hud || still || _open == Offline);
+            Shop.EnableInClassList("shop--away", !hud || still || AnyScreen);
             // 상점이 실제로 가리는 폭. 화면 비율과 글자 크기에 따라 달라진다
             float wide = Root.resolvedStyle.width, shop = Shop.resolvedStyle.width, side = hud && !still && wide > 1 && shop > 1 ? shop : 0;
             Host.Cam.PanelShare = side > 0 ? Mathf.Min(0.4f, side / wide) : 0;
@@ -351,13 +352,12 @@ namespace Maengnori.UI
             if (still)
             {
                 // 여운이 남지 않는 밤에는 꽃이 피지 않는다
-                _noticeText.Set((G.AfterglowGain >= 1 ? Words.GhostFlower + " 필" : "고요에 들") + " 자리를 길게 누른다");
+                _noticeText.Set(G.AfterglowGain >= 1 ? Words.GhostFlower + " 필 자리를 길게 누른다" : "호수를 길게 누른다");
                 _noticeFill.style.width = Length.Percent(Mathf.Clamp01(Input.StillHold) * 100);
             }
 
             BrushBar.Show(brush && !_cinema);
             Toasts.EnableInClassList("toasts--high", brush);
-            Toasts.EnableInClassList("toasts--off", _cinema);
             // 아래 가운데 놓인 종 단추가 왼쪽까지 닿으면 알림을 그 위로 올린다
             Toasts.EnableInClassList("toasts--up", G.InFinale && (wide - shop) * 0.5f - 200 < 450);
             if (brush) BrushBar.Tick(dt);

@@ -290,7 +290,7 @@ namespace Maengnori.UI
             _tools = KeyCell.Table(41, 5);
             _toolBrush = Tool(Boons.Brush, "B", () => _ui.Input.ToggleBrush(), t => t.Name(Boons.Brush).Play(Scene.Path).Note("길을 그으면 연꽃이 그 길로 옮겨 온다"));
             _toolStill = Tool(Boons.Still, "Q", () => _ui.Toggle(_ui.Still), t => t.Name(Boons.Still).Play(Scene.Rest).Note("모은 것을 내려놓고 여운을 얻는다").Say("얻을 여운", "+" + Num.Format(G.AfterglowGain)));
-            _toolSky = Tool("별", "S", () => _ui.Toggle(_ui.Sky), t => t.Name(Boons.Sky).Play(Scene.Kindle).Note("여운으로 별자리를 켠다").Say("가진 여운", Num.Format(G.Perm.afterglow)).Say("켠 별자리", Content.LitStars(G) + " / " + Content.Stars.Length));
+            _toolSky = Tool(Boons.Sky, "S", () => _ui.Toggle(_ui.Sky), t => t.Name(Boons.Sky).Play(Scene.Kindle).Note("여운으로 별자리를 켠다").Say("가진 여운", Num.Format(G.Perm.afterglow)).Say("켠 별", Content.LitStars(G) + " / " + Content.Stars.Length));
             Tool("업적", "A", () => _ui.Toggle(_ui.Feats), t => t.Name("업적").Say(Words.AllEcho, Num.Mult(G.AchievementMult)));
             Tool("설정", "Esc", () => _ui.Toggle(_ui.Settings), null);
             Add(Ui.Box("tools", _tools));

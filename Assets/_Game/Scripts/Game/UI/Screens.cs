@@ -46,7 +46,9 @@ namespace Maengnori.UI
         public virtual void OnClose() { }
         public virtual void Tick(float dt) { }
 
-        /// <summary>탁본 한 장으로 된 창. 놀이 화면처럼 왼쪽 위에 이름을 내려 쓰고, 왼쪽 아래에 닫는 칸을 둔다.</summary>
+        /// <summary>
+        /// 위에서 드리운 탁본 한 장으로 된 창. 상점처럼 위 끝은 화면 밖에 있다. 놀이 화면처럼 왼쪽 위에 이름을 내려 쓰고, 왼쪽 아래에 닫는 칸을 둔다.
+        /// </summary>
         /// <param name="under">이름 아래에 붙는 셈. 없으면 비운다.</param>
         protected VisualElement Leaf(string cls, int seed, BrushName name, VisualElement under, params VisualElement[] kids)
         {
@@ -67,65 +69,46 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>길게 눌러야 듣는 칸. 되돌릴 수 없는 일에 쓴다. 짧게 누르면 어떻게 하는지 일러 준다.</summary>
+    /// <summary>길게 눌러야 듣는 칸. 되돌릴 수 없는 일에 쓴다. 길게 누르라는 말을 이름 앞에 늘 적어 두고, 누르는 동안 잿빛이 차오른다.</summary>
     public sealed class HoldCell : VisualElement
     {
-        const float Seconds = 2.2f, SaySeconds = 1.8f;
+        const float Seconds = 2.2f;
         readonly VisualElement _fill;
-        readonly Label _text;
-        readonly string _word;
         readonly Action _act;
-        readonly bool _down_;
-        float _hold, _say;
+        readonly bool _up;
+        float _hold;
         bool _down;
 
-        public HoldCell(string word, Action act)
+        /// <param name="up">이름을 세로로 내려 쓰고 아래부터 채운다. 아니면 가로로 적고 왼쪽부터 채운다.</param>
+        public HoldCell(string word, bool up, Action act)
         {
-            _word = word;
             _act = act;
-            Hold();
+            _up = up;
+            Ui.Classes(this, up ? "cell--press hold hold--up" : "cell--press hold");
             Add(_fill = Ui.Box("hold__fill"));
-            Add(_text = Ui.Text(word));
-        }
-
-        /// <summary>세로로 내려 쓴 칸. 길게 누르라는 말을 이름 위에 늘 적어 두고, 누르는 동안 아래부터 찬다.</summary>
-        public HoldCell(string word, string how, Action act)
-        {
-            _act = act;
-            _down_ = true;
-            Hold();
-            Add(_fill = Ui.Box("hold__fill hold__fill--up"));
-            Add(Ui.Text(how, "end__how"));
-            Add(new Down("", 27, word));
-        }
-
-        void Hold()
-        {
-            AddToClassList("cell--press");
+            Add(Ui.Text("길게", "hold__how"));
+            Add(up ? new Down("", 27, word) : (VisualElement)Ui.Text(word));
             RegisterCallback<PointerDownEvent>(e => { if (e.button != 0) return; _down = true; this.CapturePointer(e.pointerId); e.StopPropagation(); });
-            RegisterCallback<PointerUpEvent>(e => { if ((e.pressedButtons & 1) != 0) return; if (_down) _say = SaySeconds; _down = false; this.ReleasePointer(e.pointerId); });
+            RegisterCallback<PointerUpEvent>(e => { if ((e.pressedButtons & 1) != 0) return; _down = false; this.ReleasePointer(e.pointerId); });
             RegisterCallback<PointerCaptureOutEvent>(e => _down = false);
         }
 
         void Full(float k)
         {
-            if (_down_) _fill.style.height = Length.Percent(Mathf.Clamp01(k) * 100);
-            else _fill.style.width = Length.Percent(Mathf.Clamp01(k) * 100);
+            var size = Length.Percent(Mathf.Clamp01(k) * 100);
+            if (_up) _fill.style.height = size;
+            else _fill.style.width = size;
         }
 
         public void Drop()
         {
             _down = false;
-            _hold = _say = 0;
-            Full(0);
-            _text?.Set(_word);
+            Full(_hold = 0);
         }
 
         public void Tick(float dt)
         {
             _hold = _down ? _hold + dt / Seconds : Mathf.Max(0, _hold - dt * 2);
-            _say -= dt;
-            _text?.Set(_down || _say > 0 ? "길게 누른다" : _word);
             Full(_hold);
             if (_hold < 1) return;
             Drop();
@@ -135,55 +118,64 @@ namespace Maengnori.UI
 
     // ─── 고요 ─────────────────────────────────────────────────────────
 
-    /// <summary>밤을 끝내기 전에 얻는 것과 내려놓는 것, 다음 밤의 화두를 보여 준다. 막을 마친 뒤에도 같은 창을 쓴다.</summary>
+    /// <summary>
+    /// 밤을 끝내는 창. 왼쪽에는 이 밤이 남기는 여운을 적고, 가운데에는 다음 밤의 화두를 정간보 한 장으로 편다. 맨 끝 줄을 눌러 고요에 든다.
+    /// 막을 마친 뒤에도 같은 창을 쓴다. 그때는 끝 줄에 다음 계절의 이름이 선다.
+    /// </summary>
     public sealed class StillScreen : SheetScreen
     {
-        const float KoanWide = 112, Wide = KoanWide * 7, SumWide = 400, SumHigh = 40;
+        const float High = 540, HeadWide = 48, KoanWide = 72, GoWide = 96;
 
         readonly BrushName _name = new BrushName(61);
-        readonly Label _gain, _go;
-        readonly VisualElement _nextRow, _vowRow, _close;
-        readonly Ledger _sums;
-        readonly Gauge _sum = new Gauge(), _next = new Gauge(), _vow = new Gauge();
-        readonly Label _vowName;
-        readonly Jeonggan _koans;
+        readonly Label _gain, _kept;
+        readonly VisualElement _close, _goSeal;
+        readonly Way _next = new Way(), _vow = new Way();
+        readonly Seat _seat = new Seat();
+        readonly Picto _picto = new Picto();
+        readonly Jeonggan _koans, _go;
+        readonly Down _goSay = new Down("still__say", 46, "고요에 든다"), _goMeet = new Down("still__meet", 32, "맞이");
+        readonly BrushName _goSeason = new BrushName(68, "", 112);
         readonly VisualElement[] _cards = new VisualElement[Content.Koans.Length];
         readonly Label[] _awake = new Label[Content.Koans.Length];
-        int _koan;
+        int _koan, _look;
+        float _blink;
         Action<int> _actClear;
 
         public override bool Dismissable => _actClear == null;
-        public int Koan => _koan;
 
         public StillScreen(GameUi ui) : base(ui)
         {
-            var gain = Ui.Box("still__gain", Ui.Text(Words.Afterglow, "still__k"), _gain = Ui.Text("", "still__n")).Rubbed(Rub.Big, 62);
-            _sums = new Ledger(63, SumWide);
-            _sums.Row(SumHigh, (130, Ui.Box("still__name", Ui.Text(Words.Kept))), (0, _sum));
-            _nextRow = _sums.Row(SumHigh, (130, Ui.Box("still__name", Ui.Text("다음 " + Words.Afterglow))), (0, _next));
-            _vowRow = _sums.Row(SumHigh, (130, Ui.Box("still__name", _vowName = Ui.Text(""))), (0, _vow));
+            var night = Ui.Box("still__night",
+                Ui.Box("still__picture", _seat.Rubbed(Rub.Big, 62), _picto.Rubbed(Rub.Small, 67)),
+                Ui.Text(Words.Afterglow, "still__k still__k--first"),
+                (_gain = Ui.Text("", "still__n")).Rubbed(Rub.Big, 63),
+                _kept = Ui.Text("", "still__k"),
+                Ui.Box("still__ways", _next, _vow).Rubbed(Rub.Small, 64), Ui.Box("grow"),
+                Ui.Box(null,
+                    Fate("비운다", Words.Echo, Words.Lotus, "기예", Words.Instrument),
+                    Fate("남는다", Words.Afterglow, "별", Words.Stone, "업적")).Rubbed(Rub.Small, 65));
 
-            // 물에 풀리는 것과 남는 것
-            var fate = new Ledger(64, Wide);
-            Fate(fate, "내려놓는 것", "still__lost", Words.Echo, Words.Lotus, "기예", Words.Instrument);
-            Fate(fate, "남는 것", "still__kept", Words.Afterglow, "별", Words.Stone, "업적");
-
-            _koans = new Jeonggan(65, Jeonggan.Even(_cards.Length, KoanWide), new[] { 126f, 56, 56, 32 });
+            var cols = new float[_cards.Length + 1];
+            for (int i = 0; i < cols.Length; i++) cols[i] = i == 0 ? HeadWide : KoanWide;
+            _koans = new Jeonggan(65, cols, new[] { 140f, 160, 160, 80 });
+            _koans.Put(Ui.Box("koan__head koan__head--name", new Down("", 23, Words.Then + " 화두")), Head("얻는 것"), Head("대가"), Head(Boons.Awake)).AddToClassList("col--head");
             for (int i = 0; i < _cards.Length; i++) Card(i);
 
-            var go = new Ledger(66, Wide);
-            go.Row(56, (0, Ui.Box("cell--press still__go", new Seal("bell__seal", 4), _go = Ui.Text("")).Press(Go)));
-            var leaf = Leaf("still", 11, _name, null, Ui.Box("still__body", Ui.Box("still__get", gain, _sums), fate, _koans, go));
+            _go = new Jeonggan(66, new[] { GoWide }, new[] { High });
+            _go.AddToClassList("go");
+            _go.Put(Ui.Box("still__go", _goSeal = new Seal("still__seal", 4), _goSay, _goSeason, _goMeet)).Press(Go);
+            var leaf = Leaf("still", 11, _name, null, night, _koans, _go);
             _close = leaf.Q(className: "leaf__close");
             Add(leaf);
         }
 
-        static void Fate(Ledger table, string name, string cls, params string[] things)
+        static VisualElement Head(string word) => Ui.Box("koan__head", new Down("", 21, word));
+
+        static VisualElement Fate(string name, params string[] things)
         {
-            var row = new (float, VisualElement)[things.Length + 1];
-            row[0] = (KoanWide * 1.5f, Ui.Box("still__name", Ui.Text(name)));
-            for (int i = 0; i < things.Length; i++) row[i + 1] = (0, Ui.Box(cls, Ui.Text(things[i])));
-            table.Row(42, row);
+            var row = Ui.Box("fate", Ui.Text(name, "fate__k"));
+            foreach (string t in things) row.Add(Ui.Text(t, "fate__v"));
+            return row;
         }
 
         /// <summary>화두 하나를 풀어 보인다. 북돋는 것은 움직이는 그림으로, 얻고 잃는 것과 깨달음은 수로 적는다.</summary>
@@ -192,28 +184,39 @@ namespace Maengnori.UI
             var d = Content.Koans[koan];
             t.Name(d.Name).Play(Boons.Play(d.Gain)).Say(Boons.Name(d.Gain), d.GainBy).Say(Boons.Name(d.Loss), d.LossBy == "" ? Words.None : d.LossBy);
             if (g.Perm.enlightened[koan]) t.Say(Boons.Awake, Words.AwakeMult);
-            else if (koan == g.Run.koan) t.Say(Boons.Awake, Num.Format(g.Run.echoTotal) + " / " + Num.Format(g.EnlightenAt));
-            else t.Say("깨치면 " + Words.AllEcho, Words.AwakeMult);
+            else t.Say(Boons.Awake, Num.Format(g.Run.echoTotal) + " / " + Num.Format(g.EnlightenAt));
         }
 
         void Card(int i)
         {
             var d = Content.Koans[i];
-            _awake[i] = Ui.Text("");
+            // 값은 이름의 길이와 상관없이 칸의 아래에 가지런히 놓는다
+            VisualElement Side(Feel f, string by) => Ui.Box("koan__side", new Down("koan__what", 23, Boons.Name(f)), Ui.Text(by == "" ? Words.None : by, "koan__by"));
             var c = _cards[i] = i == 0
-                ? _koans.Put(Ui.Box("skill__name", new Down("", 27, "화두 없이")), Ui.Box(), Ui.Box(), Ui.Box())
-                : _koans.Put(Ui.Box("skill__name", new Down("", 27, d.Name)), Half(Boons.Name(d.Gain), d.GainBy, ""), Half(Boons.Name(d.Loss), d.LossBy == "" ? Words.None : d.LossBy, "koan__loss"), Ui.Box("koan__awake", _awake[i]));
-            if (i > 0) UI.Tip.Attach(c, Side.Above, t => Explain(t, G, i));
+                ? _koans.Put(Ui.Box("koan__name", new Down("", 34, Words.Without)), Ui.Box(), Ui.Box(), Ui.Box())
+                : _koans.Put(Ui.Box("koan__name", new Down("", 34, d.Name)), Side(d.Gain, d.GainBy), Side(d.Loss, d.LossBy), Ui.Box("koan__awake", _awake[i] = Ui.Text("")));
+            c.AddToClassList("koan");
+            // 손을 댄 화두가 북돋는 것을 문양 자리에 움직이는 그림으로 보인다
+            c.RegisterCallback<PointerEnterEvent>(_ => Look(i));
+            c.RegisterCallback<PointerLeaveEvent>(_ => { if (_look == i) Look(0); });
             c.Press(() => { _koan = i; UiSound.Click(); Refresh(); });
         }
 
-        static VisualElement Half(string what, string by, string cls) => Ui.Box("koan__side " + cls, Ui.Text(what, "koan__what"), Ui.Text(by, "koan__by"));
+        void Look(int i)
+        {
+            _look = i;
+            if (i > 0) _picto.Set(Boons.Play(Content.Koans[i].Gain));
+            _picto.Show(i > 0);
+            _seat.Show(i == 0);
+        }
 
         public void ForAct(Action<int> done) => _actClear = done;
 
         public override void OnOpen()
         {
             _koan = 0;
+            _blink = 0;
+            Look(0);
             Refresh();
         }
 
@@ -238,36 +241,44 @@ namespace Maengnori.UI
             int next = Mathf.Min(Content.FinaleAct, G.Perm.act + 1);
             _name.Set(act ? G.Act.Season : Boons.Still);
             _close.visible = !act;
-            double gain = G.AfterglowGain, total = G.Perm.afterglowTotal;
-            _gain.Set("+" + Num.Format(gain));
+            double gain = G.AfterglowGain;
+            string n = "+" + Num.Format(gain);
+            _gain.Set(n);
+            _gain.EnableInClassList("still__n--long", n.Length > 8);
             _gain.EnableInClassList("still__n--none", gain < 1);
-            _sum.Set(total >= 1 && gain >= 1 ? Num.Format(total) + " → " + Num.Format(total + gain) : Num.Format(total + gain));
+            _seat.Full = gain >= 1;
+            _kept.Set("모두 " + Num.Format(G.Perm.afterglowTotal + gain));
             // 얼마 안 될 때는 하나 더 남길 문턱까지 온 길을 보여 준다
-            bool few = !act && gain < 20;
-            _nextRow.Show(few);
-            if (few) _next.Set(Num.Format(G.Run.echoTotal) + " / " + Num.Format(G.NextAfterglowAt()), Hud.Toward(G.Run.echoTotal, G.NextAfterglowAt()));
-            bool vowed = G.Koan != KoanId.None && !G.Perm.enlightened[G.Run.koan];
-            _vowRow.Show(vowed);
+            bool few = !act && gain < 20, vowed = G.Koan != KoanId.None && !G.Perm.enlightened[G.Run.koan];
+            _next.Show(few);
+            if (few) _next.Set(Words.Then + " " + Words.Afterglow + "까지", Words.Echo + " " + Num.Format(G.NextAfterglowAt()), Hud.Toward(G.Run.echoTotal, G.NextAfterglowAt()));
+            _vow.Show(vowed);
             if (vowed)
             {
-                _vowName.Set(Content.Koans[G.Run.koan].Name);
-                if (G.WillEnlighten) _vow.Set(Boons.Awake + " " + Words.AwakeMult, 1);
-                else _vow.Set(Num.Format(G.Run.echoTotal) + " / " + Num.Format(G.EnlightenAt), Hud.Toward(G.Run.echoTotal, G.EnlightenAt));
+                float k = Hud.Toward(G.Run.echoTotal, G.EnlightenAt);
+                _vow.Set("이 밤 " + Content.Koans[G.Run.koan].Name, Boons.Awake + " " + (G.WillEnlighten ? Words.AwakeMult : Num.Percent(k)), k);
             }
-            _sums.Redraw();
             _koans.Show(G.KoansUnlocked && !(act && next >= Content.FinaleAct));
             for (int i = 0; i < _cards.Length; i++)
             {
-                _cards[i].Show(G.KoanUnlocked(i));
-                _cards[i].EnableInClassList("col--on", i == _koan);
-                _awake[i].Set(i > 0 && G.Perm.enlightened[i] ? Boons.Awake : "");
+                _cards[i].visible = G.KoanUnlocked(i);
+                _cards[i].EnableInClassList("koan--on", i == _koan);
+                _cards[i].EnableInClassList("koan--awake", G.Perm.enlightened[i]);
+                _awake[i]?.Set(G.Perm.enlightened[i] ? "얻음" : Words.AwakeMult);
             }
-            _go.Set(act ? Words.Greet(Content.Acts[next].Season) : "고요에 든다");
+            _goSeal.visible = act || gain >= 1;
+            _goSay.Show(!act);
+            _goSeason.Show(act);
+            _goMeet.Show(act);
+            _goSeason.Set(Content.Acts[next].Season);
         }
 
         float _t;
         public override void Tick(float dt)
         {
+            // 한 번도 들어 보지 않은 밤에는 상점의 새 줄처럼 깜박여 눌러야 할 줄을 알린다
+            _blink += dt;
+            _go.EnableInClassList("go--fresh", G.Perm.nights == 0 && _blink > 1.2f && Mathf.Repeat(_blink, 1.6f) < 0.6f);
             _t -= dt;
             if (_t > 0) return;
             _t = 0.25f;
@@ -283,7 +294,7 @@ namespace Maengnori.UI
     /// </summary>
     public sealed class SkyScreen : SheetScreen
     {
-        const float ColWide = 62, NameHigh = 54, WhatHigh = 132, ByHigh = 36, CostHigh = 62, Gap = 10, Narrow = 1300;
+        const float ColWide = 64, NameHigh = 54, WhatHigh = 132, ByHigh = 36, CostHigh = 62, Gap = 10, Narrow = 1500;
 
         sealed class Item
         {
@@ -307,7 +318,7 @@ namespace Maengnori.UI
         public SkyScreen(GameUi ui) : base(ui)
         {
             _map = new StarMap(ui.Host) { Hovered = Look, Clicked = Buy };
-            var have = Ui.Box("sky__have", Ui.Text(Words.Afterglow, "sky__k"), _have = Ui.Text("", "sky__n"), _lit = Ui.Text("", "sky__k")).Rubbed(Rub.Small, 84);
+            var have = Ui.Box("sky__have", Ui.Text("가진 " + Words.Afterglow, "sky__k"), _have = Ui.Text("", "sky__n"), _lit = Ui.Text("", "sky__lit")).Rubbed(Rub.Small, 84);
             var side = Ui.Box("sky__side", Ui.Box("sky__head", new BrushName(83, Boons.Sky), have), _tale, Ui.Box("grow"), CloseCell(85));
             _list = Ui.Box("sky__list");
             _list.RegisterCallback<PointerEnterEvent>(_ => _over = true);
@@ -334,7 +345,7 @@ namespace Maengnori.UI
         {
             var d = Content.Stars[i];
             var it = _items[i] = new Item();
-            var name = Ui.Text(d.Name, d.Name.Length > 1 ? "star__name star__name--two" : "star__name");
+            var name = Ui.Text(Boons.Called(d), d.Name.Length > 1 ? "star__name star__name--two" : "star__name");
             name.style.color = Palette.Tones[(int)d.Quarter];
             string what = Boons.Name(d);
             it.Root = _table.Put(Ui.Box(null, name), Ui.Box(null, new Down("star__what", what.Length > 6 ? 20 : 22, what)), Ui.Box(null, it.By = Ui.Text("", "star__by")), it.Price = new PriceCell(i + 31));
@@ -376,16 +387,16 @@ namespace Maengnori.UI
             int l = G.Perm.stars[i];
             bool max = G.StarMaxed(i);
             var (scene, tone) = Boons.Play(d);
-            t.Name(d.Name, max ? "다 켰다" : d.Max > 1 ? l + " / " + d.Max : "").Play(scene, tone);
+            t.Name(Boons.Called(d), max ? "다 켰다" : d.Max > 1 ? l + " / " + d.Max : "").Play(scene, tone);
             t.Note(Boons.Name(d) + (d.Boon == Boon.Ensemble ? ". 연쇄 " + Content.ChainShown + "일 때" : ""));
             // 켜기 전에도 값이 있는 별은 그 값부터 적는다
             bool had = l > 0 || d.Boon == Boon.Away || d.Boon == Boon.Milestone || d.Boon == Boon.Band;
             string now = had ? d.Effect(l) : "", next = max ? "" : d.Effect(l + 1);
             if (now != "") t.Say(Words.Now, now);
             if (next != "") t.Say(l > 0 ? Words.Then : "켜면", next);
-            if (!G.QuarterUnlocked(d.Quarter)) t.Say(Words.Comes(Content.QuarterAct[(int)d.Quarter]), "열린다");
-            else if (!G.StarUnlocked(i)) t.Say("먼저 켤 별", Content.Stars[d.Requires].Name);
             if (!max) t.Say("드는 " + Words.Afterglow, Num.Format(G.StarCost(i)));
+            if (!G.QuarterUnlocked(d.Quarter)) t.Say(Words.Comes(Content.QuarterAct[(int)d.Quarter]), "");
+            else if (!G.StarUnlocked(i)) t.Say("먼저", Boons.Called(Content.Stars[d.Requires]));
         }
 
         void Buy(int i)
@@ -409,10 +420,11 @@ namespace Maengnori.UI
             string have = Num.Format(G.Perm.afterglow);
             _have.Set(have);
             _have.EnableInClassList("sky__n--long", have.Length > 7);
-            _lit.Set("켠 별 " + Content.LitStars(G) + " / " + Content.Stars.Length);
+            _lit.Set("별 " + Content.LitStars(G) + " / " + Content.Stars.Length);
             if (_table == null) return;
             // 다 놓을 수 없으면 싼 별부터 놓는다
-            int room = _cols * Mathf.Max(1, Mathf.FloorToInt((_list.resolvedStyle.height + Gap) / (NameHigh + WhatHigh + ByHigh + CostHigh + Gap))), shown = 0;
+            int room = _cols * Mathf.Max(1, Mathf.FloorToInt((_list.resolvedStyle.height + Gap) / (NameHigh + WhatHigh + ByHigh + CostHigh + Gap))), shown = 0, last = -1;
+            ulong bars = 0;
             for (int i = 0; i < _items.Length; i++)
             {
                 var it = _items[i];
@@ -421,15 +433,20 @@ namespace Maengnori.UI
                 on |= _over && it.Root.Shown() && shown < room;
                 it.Root.Show(on);
                 if (!on) continue;
+                // 방위가 바뀌는 자리는 굵은 줄로 가른다
+                int quarter = (int)Content.Stars[i].Quarter;
+                if (last >= 0 && quarter != last) bars |= 1ul << shown;
+                last = quarter;
                 shown++;
                 bool max = G.StarMaxed(i);
                 string by = Content.Stars[i].Effect(max ? G.Perm.stars[i] : G.Perm.stars[i] + 1);
                 it.By.Set(by);
-                it.By.EnableInClassList("star__by--long", by.Length > 5);
+                it.By.EnableInClassList("star__by--long", by.Length > 6);
                 if (max) it.Price.Say("다 켰다");
                 else it.Price.Set(G.StarCost(i), G.Perm.afterglow, 0);
             }
             _table.Fit(shown);
+            _table.Bars(bars);
             _table.Show(shown > 0);
             Tell();
         }
@@ -467,11 +484,11 @@ namespace Maengnori.UI
 
     /// <summary>
     /// 업적은 정간보 한 장이다. 마흔두 칸을 여섯 줄에 일곱 칸씩 채우고, 옛 악보처럼 갈래마다 굵은 선으로 묶어 곁줄에 이름을 적는다.
-    /// 이룬 것은 흰 글자로 새겨져 남고, 갈래마다 다음에 이룰 칸 하나는 온 만큼 아래부터 차오른다.
+    /// 이룬 것만 흰 글자로 남는다. 갈래마다 다음에 이룰 칸 하나에는 온 만큼을 적고, 상점의 값처럼 아랫줄이 차오른다.
     /// </summary>
     public sealed class FeatScreen : SheetScreen
     {
-        const float Side_ = 42, CellWide = 123, CellHigh = 78, FootHigh = 46, ColWide = Side_ + CellWide;
+        const float Side_ = 42, CellWide = 123, CellHigh = 78, ColWide = Side_ + CellWide;
         const int Rows = 7;
 
         static readonly FeatKind[][] Lines =
@@ -488,7 +505,7 @@ namespace Maengnori.UI
         {
             public int Index;
             public VisualElement Root, Fill;
-            public Label Way;
+            public Label Came;
         }
 
         sealed class Kind
@@ -499,11 +516,11 @@ namespace Maengnori.UI
 
         readonly List<Kind> _kinds = new List<Kind>();
         readonly HashSet<int> _new = new HashSet<int>();
-        readonly Label _sum, _echo, _time, _rung, _nights;
+        readonly Label _sum, _echo, _nights, _time;
 
         public FeatScreen(GameUi ui) : base(ui)
         {
-            float wide = Lines.Length * ColWide, high = Rows * CellHigh + FootHigh;
+            float wide = Lines.Length * ColWide, high = Rows * CellHigh;
             var board = new Board(71, wide, high);
             for (int c = 0; c < Lines.Length; c++)
             {
@@ -524,14 +541,9 @@ namespace Maengnori.UI
                     if (y < Rows * CellHigh) board.Bar(x, y, x + ColWide, y);
                     _kinds.Add(k);
                 }
-                if (c > 0) board.Bar(x, 0, x, Rows * CellHigh);
+                if (c > 0) board.Bar(x, 0, x, high);
             }
-            float low = Rows * CellHigh, third = wide / 3;
-            board.Bar(0, low, wide, low);
-            board.Put(0, low, third, FootHigh, Stat("보낸 시간", out _time));
-            board.Put(third, low, third, FootHigh, Stat(Boons.Name(FeatKind.Ring), out _rung));
-            board.Put(third * 2, low, third, FootHigh, Stat("보낸 밤", out _nights));
-            var under = Ui.Box("feats__sum", _sum = Ui.Text("", "feats__n"), Ui.Text(Words.AllEcho), _echo = Ui.Text("", "feats__n")).Rubbed(Rub.Small, 73);
+            var under = Ui.Box("feats__sum", _sum = Ui.Text("", "feats__n"), Ui.Text(Words.AllEcho), _echo = Ui.Text("", "feats__n"), _nights = Ui.Text("", "feats__past"), _time = Ui.Text("")).Rubbed(Rub.Small, 73);
             Add(Leaf("feats", 10, new BrushName(74, "업적"), under, board));
         }
 
@@ -541,14 +553,14 @@ namespace Maengnori.UI
             return i == 39 ? double.MaxValue : d.Kind == FeatKind.First || d.Kind == FeatKind.Alone ? i : d.Goal;
         }
 
-        static VisualElement Stat(string name, out Label v) => Ui.Box("feats__stat", Ui.Text(name, "stat__k"), v = Ui.Text("", "stat__v"));
-
         Note Cell(Board board, int i, float x, float y, bool left)
         {
-            var n = new Note { Index = i, Fill = Ui.Box("feat__fill"), Way = Ui.Text("", "feat__way") };
+            var n = new Note { Index = i, Fill = Ui.Box("price__fill"), Came = Ui.Text("", "feat__way") };
             string word = Boons.Cell(i);
             bool season = Content.Achievements[i].Kind == FeatKind.Season && i != 3 && i != 39;
-            n.Root = Ui.Box("feat", n.Fill, Ui.Text(word, season ? "feat__season" : word[0] >= '가' ? "feat__word" : "feat__n"), n.Way);
+            // 말이거나, 말이 붙어 칸을 다 채우는 긴 수는 조금 작게 적는다
+            bool small = word[0] >= '가' || word.Length > 4 && word[word.Length - 1] >= '가';
+            n.Root = Ui.Box("feat", n.Fill, Ui.Text(word, season ? "feat__season" : small ? "feat__word" : "feat__n"), n.Came);
             n.Root.pickingMode = PickingMode.Position;
             // 제 갈래를 가리지 않게 바깥쪽으로 편다
             UI.Tip.Attach(n.Root, left ? Side.Right : Side.Left, t => Explain(t, i));
@@ -579,29 +591,26 @@ namespace Maengnori.UI
                 bool next = true;
                 foreach (var n in k.Notes)
                 {
-                    var d = Content.Achievements[n.Index];
                     bool on = G.Perm.achievements[n.Index], here = !on && next;
+                    var (far, came) = here ? Boons.Toward(n.Index, G) : (0, "");
+                    // 아직 한 걸음도 떼지 않은 것은 멀리 있는 것과 다르지 않다
+                    here &= far > 0;
                     if (on) got++;
                     else next = false;
                     n.Root.EnableInClassList("cell--on", _new.Contains(n.Index));
                     n.Root.EnableInClassList("feat--next", here);
                     n.Root.EnableInClassList("feat--far", !on && !here);
-                    n.Fill.Show(here);
-                    n.Way.Show(here);
-                    if (!here) continue;
-                    double now = d.Now(G);
-                    float way = d.Goal >= 1e4 ? Hud.Toward(now, d.Goal) : Mathf.Clamp01((float)(now / d.Goal));
-                    n.Fill.style.height = (CellHigh - 8) * way;
-                    n.Way.Set(Words.Now + " " + Boons.Came(n.Index, G));
+                    n.Came.Show(here);
+                    n.Came.Set(came);
+                    n.Fill.style.width = Length.Percent(here ? far * 100 : 0);
                 }
-                k.Side.EnableInClassList("cell--on", next);
+                k.Side.EnableInClassList("feat__side--done", next);
             }
             var s = G.Stats;
             _sum.Set(got + " / " + Content.Achievements.Length);
             _echo.Set("+" + got * 5 + "%");
-            _time.Set(Num.Time(s.playSeconds));
-            _rung.Set(Num.Format(s.resonances));
-            _nights.Set(G.Perm.nights.ToString());
+            _nights.Set(Words.Night(G.Perm.nights + 1));
+            _time.Set(Num.Span(s.playSeconds));
         }
 
         public override void OnClose() => _new.Clear();
@@ -639,14 +648,14 @@ namespace Maengnori.UI
             Choice("글자", () => 3 - S.uiScale, v => S.uiScale = 3 - v, sizes);
             Toggle("전체 화면", () => S.fullscreen, v => S.fullscreen = v);
             Toggle("수직 동기화", () => S.vsync, v => S.vsync = v);
-            Toggle("움직임 줄이기", () => S.reduceMotion, v => S.reduceMotion = v);
+            Toggle("움직임 적게", () => S.reduceMotion, v => S.reduceMotion = v);
             Choice("큰 수", () => S.scientific ? 1 : 0, v => S.scientific = v == 1, Ui.Text(Sample(false), "set__num"), Ui.Text(Sample(true), "set__num"));
 
             float x = Wide * 6, y = NameHigh + Cell * 2;
             _board.Bar(x, y, Wide * 10, y);
             _board.Bar(x, y, x, y + Cell * 2);
-            _board.Put(x, y, Wide * 4, Cell, _reset = new HoldCell("처음부터 다시", () => UI.StartOver()));
-            _board.Put(x, y + Cell, Wide * 4, Cell, Ui.Box("cell--press", Ui.Text("끝내기"))).Press(ui.Quit);
+            _board.Put(x, y, Wide * 4, Cell, Ui.Box("cell--press", Ui.Text("끝내기"))).Press(ui.Quit);
+            _board.Put(x, y + Cell, Wide * 4, Cell, _reset = new HoldCell("처음부터", false, () => UI.StartOver()));
             Add(Leaf("set", 9, new BrushName(94, "설정"), null, _board));
         }
 
@@ -694,8 +703,7 @@ namespace Maengnori.UI
             _refresh.Add(Mark);
         }
 
-        void Toggle(string name, Func<bool> get, Action<bool> set) =>
-            Choice(name, () => get() ? 0 : 1, v => set(v == 0), Ui.Text(Words.On), Ui.Text(Words.Off));
+        void Toggle(string name, Func<bool> get, Action<bool> set) => Choice(name, () => get() ? 0 : 1, v => set(v == 0), Ui.Text(Words.On), Ui.Text(Words.Off));
 
         public override void OnOpen()
         {
@@ -721,49 +729,43 @@ namespace Maengnori.UI
         }
     }
 
-    // ─── 돌아온 사람에게 ──────────────────────────────────────────────
+    // ─── 돌아왔을 때 ──────────────────────────────────────────────────
 
-    /// <summary>자리를 비운 사이에 모인 것. 호수를 가리지 않게 위에 쪽지 한 장으로 건다.</summary>
+    /// <summary>자리를 비운 사이에 모인 울림. 울림이 적히던 자리에 작은 탁본 한 장을 드리운다. 받으면 그 자리에 모은 울림이 나타난다.</summary>
     public sealed class OfflineCard : SheetScreen
     {
-        readonly Label _time, _gain, _kept;
-        readonly VisualElement _keptRow;
-        readonly Ledger _sums = new Ledger(111, 356);
+        readonly Label _time, _gain, _name;
 
         public OfflineCard(GameUi ui) : base(ui, "back")
         {
-            VisualElement Line(string name, out Label v) => Ui.Box("back__line", Ui.Text(name, "back__k"), v = Ui.Text("", "back__v"));
-            _sums.Row(44, (0, Line("비운 시간", out _time)));
-            _keptRow = _sums.Row(44, (0, Line("모인 시간", out _kept)));
-            _sums.Row(96, (0, Ui.Box("back__gain", Ui.Text(Words.Echo, "back__k"), _gain = Ui.Text("", "back__n"))));
-            _sums.Row(56, (0, Ui.Box("back__go cell--press", new Seal("bell__seal", 6), Ui.Text("호수 보기")).Press(() => UI.Close())));
-            var card = Ui.Box("back__card", new Takbon(ui.Host.Art.rubbing, 15, 9), _sums, new Down("back__to", 31, "돌아온 너에게").Rubbed(Rub.Small, 112));
-            card.pickingMode = PickingMode.Position;
-            Add(card);
+            var table = new Jeonggan(111, new[] { 180f, 300, 140 }, new[] { 84f });
+            table.Put(Ui.Box("back__cell", Ui.Text("비운 시간", "back__k"), _time = Ui.Text("", "back__v")));
+            table.Put(Ui.Box("back__cell", _name = Ui.Text("", "back__k"), _gain = Ui.Text("", "back__n")));
+            table.Put(Ui.Box("back__go", new Seal("bell__seal", 6), Ui.Text("받기"))).Press(() => UI.Close());
+            var leaf = Ui.Box("leaf", new Takbon(ui.Host.Art.rubbing, 17, 8), table);
+            leaf.pickingMode = PickingMode.Position;
+            Add(leaf);
         }
 
         public void Fill(double gain, double seconds)
         {
             _time.Set(Num.Span(seconds));
-            _keptRow.Show(seconds > G.OfflineCap);
-            _kept.Set(Num.Span(G.OfflineCap));
-            string n = "+" + Num.Format(gain);
-            _gain.Set(n);
-            _gain.EnableInClassList("back__n--long", n.Length > 8);
-            _sums.Redraw();
+            // 너무 오래 비웠으면 모인 동안을 함께 적는다
+            _name.Set(seconds > G.OfflineCap ? Num.Span(G.OfflineCap) + " 모은 " + Words.Echo : Words.Echo);
+            _gain.Set("+" + Num.Format(gain));
         }
     }
 
     // ─── 끝 ───────────────────────────────────────────────────────────
 
     /// <summary>
-    /// 목판으로 찍은 책의 마지막 장. 밤에 상점이 걸렸던 오른쪽에, 흑백이 뒤집힌 흰 종이로 놓인다. 해돋이와 누각은 가리지 않는다.
+    /// 목판으로 찍은 책의 마지막 장. 밤에 상점이 걸렸던 오른쪽에, 흑백이 뒤집힌 흰 종이로 놓인다. 해돋이와 종각은 가리지 않는다.
     /// 겹줄 안을 세로줄로 나누고 오른쪽부터 이름, 문장, 기록, 누를 것의 차례로 읽는다.
     /// </summary>
     public sealed class EndingCard : SheetScreen
     {
-        const float Name_ = 150, Say = 50, Col = 104, Press_ = 66, High = 594, Wide = Name_ + Say + Col * 3 + Press_, NameHigh = 233, NumHigh = 64, Tail = 36;
-        /// <summary>종이가 가리는 폭. 누각을 그만큼 왼쪽으로 민다.</summary>
+        const float Name_ = 150, Say = 50, Col = 98, Press_ = 84, High = 594, Wide = Name_ + Say + Col * 3 + Press_, NameHigh = 233, NumHigh = 64, Tail = 36;
+        /// <summary>종이가 가리는 폭. 종각을 그만큼 왼쪽으로 민다.</summary>
         public const float Covered = 678;
 
         readonly Label[] _n = new Label[6];
@@ -775,22 +777,22 @@ namespace Maengnori.UI
         {
             var board = new Board(121, Wide, High) { Line = Palette.Ground };
             float x = Wide - Name_;
-            board.Put(x, 0, Name_, High, Ui.Box("end__name", new Down("brush end__a", 0, "맥놀이").Rubbed(Rub.Big, 122), new Down("end__b", 27, "가라앉은 종")));
+            board.Put(x, 0, Name_, High, Ui.Box("end__name", new BrushName(122, Words.Title, 174), new Down("end__b", 27, Words.Subtitle)));
             x -= Say;
             board.Put(x, 0, Say, High, Ui.Box("end__say", _say = new Down("end__line", 29), Ui.Box("grow"), _time = new Down("end__line", 29)));
-            string[] names = { Boons.Name(FeatKind.Ring), "가장 긴 연쇄", "가장 높은 상생", Words.GhostFlower, "켠 별자리", "업적" };
+            string[] names = { Boons.Name(FeatKind.Ring), "연쇄", Words.Streak, Words.GhostFlower, "별", "업적" };
             for (int i = 0; i < names.Length; i++)
             {
                 float cx = x - Col * (i % 3 + 1), y = i / 3 * (NameHigh + NumHigh);
-                board.Put(cx, y, Col, NameHigh, Ui.Box("end__k", new Down("", 29, names[i])));
+                board.Put(cx, y, Col, NameHigh, Ui.Box("end__k", new Down("", 36, names[i])));
                 board.Put(cx, y + NameHigh, Col, NumHigh, Ui.Box(null, _n[i] = Ui.Text("", "end__n")));
             }
-            board.Bar(Press_, NameHigh + NumHigh, x + Say, NameHigh + NumHigh);
+            board.Bar(Press_, NameHigh + NumHigh, x, NameHigh + NumHigh);
             board.Bar(Press_, 0, Press_, High);
             board.Bar(x + Say, 0, x + Say, High);
-            _again = new HoldCell("처음부터", "길게", () => UI.StartOver());
+            _again = new HoldCell("처음부터", true, () => UI.StartOver());
             board.Put(0, 0, Press_, Tail, new FishTail(false));
-            board.Put(0, Tail, Press_, 164, Ui.Box("end__press", new Seal("end__seal", 8), new Down("", 27, "호수 보기"))).Press(() => UI.Close());
+            board.Put(0, Tail, Press_, 164, Ui.Box("end__press end__press--first", new Seal("end__seal", 8), new Down("", 30, "호수 보기"))).Press(() => UI.Close());
             board.Put(0, Tail + 164, Press_, 84, Ui.Box("end__press", new Down("", 27, "설정"))).Press(() => UI.Open(UI.Settings));
             board.Put(0, Tail + 248, Press_, 108, Ui.Box("end__press", new Down("", 27, "끝내기"))).Press(ui.Quit);
             board.Put(0, Tail + 356, Press_, High - Tail * 2 - 356, _again);
@@ -805,7 +807,7 @@ namespace Maengnori.UI
         {
             _again.Drop();
             var s = G.Stats;
-            _say.Set("밤이 " + G.Perm.nights + "번 지나고 해가 떴다");
+            _say.Set(Words.Night(G.Perm.nights + 1) + "에 해가 떴다");
             _time.Set(Num.Span(s.playSeconds));
             int got = 0;
             foreach (bool b in G.Perm.achievements) if (b) got++;
@@ -817,7 +819,7 @@ namespace Maengnori.UI
             for (int i = 0; i < v.Length; i++)
             {
                 _n[i].Set(v[i]);
-                _n[i].EnableInClassList("end__n--long", v[i].Length > 5);
+                _n[i].EnableInClassList("end__n--long", v[i].Length > 7);
             }
         }
 

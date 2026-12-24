@@ -15,7 +15,9 @@ namespace Maengnori.UI
         const float Inner = 0.29f, Equator = 0.675f, Band = 0.888f, Notch = 0.980f, Size = 0.068f, Bright = 0.35f;
 
         // 새긴 깊이에 따라 달리 남는 자국
-        static readonly Color Deep = Palette.Mark, Mid = Palette.Hex(0x9A9892), Low = Palette.Hex(0x5C5B58), Shut = Palette.Hex(0x6A6965), Milky = Palette.Hex(0x212226);
+        static readonly Color Deep = Palette.Mark, Mid = Palette.Hex(0x9A9892), Low = Palette.Hex(0x5C5B58), Shut = Palette.Hex(0x6A6965);
+        // 선은 두 가지다. 깊이는 색으로만 가른다
+        const float Thick = 3.2f, Thin = 1.4f;
 
         readonly GameHost _host;
         readonly VisualElement _carved, _stars;
@@ -37,7 +39,7 @@ namespace Maengnori.UI
             _carved.generateVisualContent += Carve;
             Add(_stars = Ui.Box("fill").Rubbed(Rub.Small, 82));
             _stars.generateVisualContent += Draw;
-            for (int i = 0; i < Count; i++) _stars.Add(_names[i] = Ui.Text(Content.Stars[i].Name, "sky__name"));
+            for (int i = 0; i < Count; i++) _stars.Add(_names[i] = Ui.Text(Boons.Called(Content.Stars[i]), "sky__name"));
             for (int q = 1; q < 5; q++)
             {
                 _stars.Add(_quarters[q] = Ui.Text(Content.QuarterNames[q], "sky__quarter"));
@@ -75,7 +77,25 @@ namespace Maengnori.UI
             return _c + new Vector2(x, -y) * _r;
         }
 
-        static float Around(int i) => i < Plough ? 0.042f : 0.088f;
+        /// <summary>별자리를 두르는 동그라미의 크기. 가장 먼 별에도 닿지 않게 넉넉히 두른다.</summary>
+        static float Around(int i)
+        {
+            if (i < Plough) return 0.042f;
+            var d = Content.Stars[i];
+            float far = 0;
+            for (int k = 0; k < d.Px.Length; k++) far = Mathf.Max(far, new Vector2(d.Px[k], d.Py[k]).magnitude);
+            return Mathf.Max(0.088f, far * Size * Narrow(i) * 1.12f + 0.022f);
+        }
+
+        /// <summary>좁은 칸의 별자리는 조금 작게 새긴다.</summary>
+        static float Narrow(int i)
+        {
+            var (from, to) = Content.Mansion(i - Plough);
+            return Mathf.Min(1, 0.45f + (to - from) / 21f);
+        }
+
+        /// <summary>북두칠성의 이름은 이웃한 별에 닿지 않게 위와 아래로 갈라 놓는다. 맨 끝의 요광은 청룡의 이름을 비켜 안쪽으로 당긴다.</summary>
+        static Vector2 Beside(int i) => new Vector2(i == (int)StarId.Yogwang ? 0.034f : 0, i == (int)StarId.Cheonchu || i == (int)StarId.Cheongwon || i == (int)StarId.Gaeyang ? -0.072f : 0.072f);
 
         /// <summary>사방의 이름이 놓이는 자리.</summary>
         Vector2 Side(int q)
@@ -125,14 +145,14 @@ namespace Maengnori.UI
             }
             for (int i = 0; i < Count; i++)
             {
-                if (i < Plough) { At(_names[i], Center(i) + new Vector2(0, _r * 0.056f), 16); continue; }
+                if (i < Plough) { At(_names[i], Center(i) + Beside(i) * _r, Mathf.Max(16, 15 / fit)); continue; }
                 var (from, to) = Content.Mansion(i - Plough);
                 At(_names[i], _c + Way((from + to) * 0.5f) * _r * (Band + Notch) * 0.5f, 27);
             }
             for (int q = 1; q < 5; q++)
             {
                 At(_quarters[q], Side(q), 60);
-                At(_whens[q], Side(q) + new Vector2(0, _r * 0.066f), 16);
+                At(_whens[q], Side(q) + new Vector2(0, _r * 0.066f), Mathf.Max(17, 15 / fit));
             }
             _carved.MarkDirtyRepaint();
             _stars.MarkDirtyRepaint();
@@ -159,7 +179,7 @@ namespace Maengnori.UI
         {
             for (int i = 0; i < Count; i++)
             {
-                _names[i].EnableInClassList("sky__name--lit", G.Perm.stars[i] > 0);
+                if (i >= Plough) _names[i].EnableInClassList("sky__name--in", G.Perm.stars[i] > 0);
                 _names[i].EnableInClassList("sky__name--shut", !G.StarUnlocked(i));
             }
             for (int q = 1; q < 5; q++)
@@ -187,24 +207,24 @@ namespace Maengnori.UI
         {
             if (!(_r > 20)) return;
             var p = ctx.painter2D;
-            River(p);
-            Ring(p, _c, _r * Equator, 1.2f, Mid);
+            River(ctx);
+            Ring(p, _c, _r * Equator, Thin, Mid);
             // 황도는 중심이 어긋난 원이다. 해가 북극에서 가장 먼 동지 자리, 곧 기와 두 사이로 치우친다
-            Ring(p, _c + Way(225) * _r * 0.10f, _r * Equator, 1.2f, Low);
+            Ring(p, _c + Way(225) * _r * 0.10f, _r * Equator, Thin, Low);
             Nameless(p);
             // 28수를 가르는 선. 사방이 갈리는 넷은 더 깊다
             for (int k = 0; k < Count - Plough; k++)
             {
                 var d = Way(Content.Mansion(k).from);
                 bool side = k % 7 == 0;
-                Link(p, _c + d * _r * Inner, _c + d * _r * Band, side ? Mid : Low, side ? 1.6f : 1.1f);
-                Link(p, _c + d * _r * Band, _c + d * _r * Notch, Deep, side ? 3 : 1.6f);
+                Link(p, _c + d * _r * Inner, _c + d * _r * Band, side ? Mid : Low, Thin);
+                Link(p, _c + d * _r * Band, _c + d * _r * Notch, Deep, side ? Thick : Thin);
             }
-            Ring(p, _c, _r * Inner, 1.6f, Deep);
-            Ring(p, _c, _r * Band, 1.8f, Deep);
-            Ring(p, _c, _r * Notch, 1.4f, Deep);
+            Ring(p, _c, _r * Inner, Thin, Deep);
+            Ring(p, _c, _r * Band, Thin, Deep);
+            Ring(p, _c, _r * Notch, Thin, Deep);
             // 하늘을 한 바퀴 도는 365도
-            p.lineWidth = 1.2f;
+            p.lineWidth = Thin;
             p.strokeColor = Mid;
             p.BeginPath();
             for (int i = 0; i < 365; i++)
@@ -214,13 +234,13 @@ namespace Maengnori.UI
                 p.LineTo(_c + d * _r);
             }
             p.Stroke();
-            Ring(p, _c, _r - 1.6f, 3.4f, Deep);
+            Ring(p, _c, _r - 1.6f, Thick, Deep);
         }
 
-        /// <summary>은하수. 북쪽과 서쪽을 지나 하늘을 가로지른다.</summary>
-        void River(Painter2D p)
+        /// <summary>은하수. 북쪽과 서쪽을 지나 하늘을 가로지른다. 점이 많아 붓으로 그리지 않고 마름모를 바로 놓는다.</summary>
+        void River(MeshGenerationContext ctx)
         {
-            const int N = 46;
+            const int Dots = 2600;
             Vector2 Mid_(float t)
             {
                 // 왼쪽 아래에서 오른쪽 위로 가며 가운데를 비켜 휜다
@@ -233,15 +253,26 @@ namespace Maengnori.UI
                 Vector2 d = (Mid_(t + 0.01f) - Mid_(t - 0.01f)).normalized, at = Mid_(t) + new Vector2(-d.y, d.x) * side * Wide(t, side);
                 return _c + Vector2.ClampMagnitude(at, Band - 0.004f) * _r;
             }
-            p.BeginPath();
-            for (int i = 0; i <= N; i++) { if (i == 0) p.MoveTo(Bank(0, 1)); else p.LineTo(Bank(i / (float)N, 1)); }
-            for (int i = N; i >= 0; i--) p.LineTo(Bank(i / (float)N, -1));
-            p.ClosePath();
-            p.fillColor = Milky;
-            p.Fill();
-            p.lineWidth = 1.1f;
-            p.strokeColor = Low;
-            p.Stroke();
+            // 정으로 쪼아 놓은 점들이다. 가운데가 배고 둔덕으로 갈수록 성기다
+            var rng = new Rng(97);
+            var mesh = ctx.Allocate(Dots * 4, Dots * 6);
+            for (int i = 0; i < Dots; i++)
+            {
+                float t = rng.NextFloat(), side = (rng.NextFloat() + rng.NextFloat() + rng.NextFloat()) * 2 / 3 - 1, s = rng.Range(0.7f, 1.5f);
+                var at = Vector2.Lerp(Bank(t, -1), Bank(t, 1), side * 0.5f + 0.5f);
+                void Corner(float x, float y) => mesh.SetNextVertex(new Vertex { position = new Vector3(at.x + x, at.y + y, Vertex.nearZ), tint = Low });
+                Corner(-s, 0);
+                Corner(0, -s);
+                Corner(s, 0);
+                Corner(0, s);
+                int v = i * 4;
+                mesh.SetNextIndex((ushort)v);
+                mesh.SetNextIndex((ushort)(v + 1));
+                mesh.SetNextIndex((ushort)(v + 2));
+                mesh.SetNextIndex((ushort)v);
+                mesh.SetNextIndex((ushort)(v + 2));
+                mesh.SetNextIndex((ushort)(v + 3));
+            }
         }
 
         /// <summary>이름을 적지 않은 별들. 몇씩 이어 새겨 빈 하늘을 메운다.</summary>
@@ -261,7 +292,7 @@ namespace Maengnori.UI
                 for (int k = 0; k < n; k++)
                 {
                     var c = _c + at * _r;
-                    if (k > 0) Link(p, last, c, Low, 1.1f);
+                    if (k > 0) Link(p, last, c, Low, Thin);
                     last = c;
                     turn += bend;
                     at += Way(turn) * step;
@@ -290,7 +321,7 @@ namespace Maengnori.UI
                 var (x, y) = Content.StarCenter((StarId)i);
                 var c = new Vector2(x, -y);
                 if (Vector2.Distance(at, c) < (i < Plough ? 0.052f : 0.094f)) return false;
-                if (i < Plough && Vector2.Distance(at, c + new Vector2(0, 0.056f)) < 0.045f) return false;
+                if (i < Plough && Vector2.Distance(at, c + Beside(i)) < 0.045f) return false;
             }
             for (int q = 0; q < 4; q++) if (Vector2.Distance(at, Way(q * 90) * 0.392f) < 0.110f) return false;
             return true;
@@ -325,20 +356,14 @@ namespace Maengnori.UI
                 // 별 하나로 된 북두칠성은 단이 오를수록 별이 커진다
                 float full = level / (float)def.Max, grow = i == _chosen ? 1.12f : 1, dot = (i < Plough ? level > 0 ? 6.5f + 4 * full : 6 : 4.6f) * fit * grow;
                 int lit = Mathf.CeilToInt(n * full);
-                // 좁은 칸의 별자리는 조금 작게 새긴다
-                float size = 0;
-                if (i >= Plough)
-                {
-                    var (from, to) = Content.Mansion(i - Plough);
-                    size = _r * Size * grow * Mathf.Min(1, 0.45f + (to - from) / 21f);
-                }
+                float size = i < Plough ? 0 : _r * Size * grow * Narrow(i);
                 if (_flash[i] > 0) { tone = Palette.Ground; bare = Palette.Ground; }
                 Vector2 P(int k) => c + new Vector2(def.Px[k], -def.Py[k]) * size;
                 for (int k = 0; k < def.Lines.Length / 2; k++)
                 {
                     int a = def.Lines[k * 2], b = def.Lines[k * 2 + 1];
                     bool on = a < lit && b < lit;
-                    Link(p, P(a), P(b), on ? tone : open ? Mid : Low, (on ? 2.6f : 1.4f) * fit);
+                    Link(p, P(a), P(b), on ? tone : open ? Mid : Low, on ? Thick * fit : Thin);
                 }
                 for (int k = 0; k < n; k++)
                 {
@@ -347,12 +372,12 @@ namespace Maengnori.UI
                     p.Arc(P(k), dot, 0, 360);
                     p.Fill();
                     if (k < lit) continue;
-                    p.lineWidth = 1.7f * fit;
+                    p.lineWidth = Thin;
                     p.strokeColor = bare;
                     p.Stroke();
                 }
                 if (Can(i)) Seal.Loop(p, c, _r * Around(i), (i == _chosen ? 4.4f : 3.2f) * fit, i);
-                else if (i == _chosen) Ring(p, c, _r * Around(i), 1.6f * fit, Deep);
+                else if (i == _chosen) Ring(p, c, _r * Around(i), Thin, Deep);
             }
             if (_chosen >= 0 && !G.StarUnlocked(_chosen)) Lead(p, _chosen);
         }
@@ -381,7 +406,7 @@ namespace Maengnori.UI
         void Join(Painter2D p, int a, int b)
         {
             bool on = G.Perm.stars[a] > 0 && G.Perm.stars[b] > 0;
-            Link(p, Center(a), Center(b), on ? Palette.Tones[0] : Mid, on ? 2.6f : 1.4f);
+            Link(p, Center(a), Center(b), on ? Palette.Tones[0] : Mid, on ? Thick : Thin);
         }
 
         /// <summary>아직 켤 수 없는 별을 보고 있으면, 먼저 켜야 할 별들을 거슬러 점선으로 잇는다.</summary>
@@ -393,8 +418,8 @@ namespace Maengnori.UI
                 if (need < 0 || G.Perm.stars[need] > 0 || !G.QuarterUnlocked(Content.Stars[need].Quarter)) return;
                 Vector2 a = Center(need), b = Center(i), d = (b - a).normalized;
                 float from = Around(need) * _r, to = Vector2.Distance(a, b) - Around(i) * _r;
-                for (float s = from; s < to; s += 10) Link(p, a + d * s, a + d * Mathf.Min(to, s + 4), Deep, 2);
-                Ring(p, a, from, 1.6f, Deep);
+                for (float s = from; s < to; s += 10) Link(p, a + d * s, a + d * Mathf.Min(to, s + 4), Deep, Thin);
+                Ring(p, a, from, Thin, Deep);
                 i = need;
             }
         }

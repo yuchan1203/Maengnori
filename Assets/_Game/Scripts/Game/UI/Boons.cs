@@ -10,6 +10,9 @@ namespace Maengnori.UI
 
         static string Name(ArtId id) => Content.Arts[(int)id].Name;
 
+        /// <summary>별자리를 부르는 이름. 서쪽과 북쪽의 「위」는 소리가 같아 돌에 새긴 한자를 곁들여 가른다.</summary>
+        public static string Called(StarDef d) => d.Name != "위" ? d.Name : "위<size=60%>" + (d.Quarter == Quarter.Tiger ? "胃" : "危") + "</size>";
+
         /// <summary>화두가 건드리는 것의 이름. 기예로도 키우는 것은 그 기예의 이름을 쓴다.</summary>
         public static string Name(Feel f)
         {
@@ -49,11 +52,11 @@ namespace Maengnori.UI
                 case Boon.Tap: return Name(Feel.Tap);
                 case Boon.Layers: return "겹치는 수";
                 case Boon.Overlap: return Name(ArtId.Overlap);
-                case Boon.Away: return "모이는 시간";
+                case Boon.Away: return "비운 시간";
                 case Boon.Pulse: return "빠른 " + Words.Pulse;
                 case Boon.Grow: return Content.Tones[(int)Tone.Gak].Name + " 자람";
                 case Boon.Cheap: return Name(Feel.Price);
-                case Boon.Milestone: return "송이가 찰 때";
+                case Boon.Milestone: return "송이가 되면";
                 case Boon.Guest: return "잦은 손님";
                 case Boon.FeverUp: return Fever;
                 case Boon.FeverLong: return "긴 " + Fever;
@@ -180,10 +183,22 @@ namespace Maengnori.UI
             }
         }
 
-        static string Say(int i, double v) => i == 4 ? Num.Time(v) : i == 11 ? Num.Percent(v) : i == 17 ? Num.Mult(v) : Num.Format(v);
+        static string Say(int i, double v) => i == 4 ? Num.Seconds(System.Math.Floor(v)) : i == 11 ? Num.Percent(v) : i == 17 ? Num.Mult(v) : Num.Format(v);
 
-        /// <summary>업적까지 온 만큼.</summary>
-        public static string Came(int i, Game g) => Say(i, System.Math.Min(Content.Achievements[i].Goal, Content.Achievements[i].Now(g)));
+        /// <summary>업적까지 온 몫(0~1)과 그것을 적는 말. 계절은 이 막에서 깬 돌로 센다.</summary>
+        public static (float, string) Toward(int i, Game g)
+        {
+            var d = Content.Achievements[i];
+            double now = d.Now(g);
+            if (d.Kind == FeatKind.Season && i != 39)
+            {
+                if (i == 3) return ((float)g.StoneProgress, Words.Now + " " + Num.Percent(g.StoneProgress));
+                return (g.Perm.stones / (float)Content.StonesPerAct, Words.Stone + " " + g.Perm.stones + " / " + Content.StonesPerAct);
+            }
+            return (d.Goal >= 1e4 ? Hud.Toward(now, d.Goal) : UnityEngine.Mathf.Clamp01((float)(now / d.Goal)), Words.Now + " " + Came(i, g));
+        }
+
+        static string Came(int i, Game g) => Say(i, System.Math.Min(Content.Achievements[i].Goal, Content.Achievements[i].Now(g)));
 
         /// <summary>온 만큼과 목표.</summary>
         public static string Way(int i, Game g) => Came(i, g) + " / " + Say(i, Content.Achievements[i].Goal);
@@ -195,7 +210,7 @@ namespace Maengnori.UI
             switch (i)
             {
                 case 2: case 3: case 12: case 18: case 23: case 31: case 37: return "";
-                case 4: return Num.Time(d.Goal);
+                case 4: return Num.Seconds(d.Goal);
                 case 11: return Num.Percent(d.Goal);
                 case 17: return Num.Mult(d.Goal);
                 default: return Num.Format(d.Goal);
