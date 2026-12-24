@@ -78,7 +78,7 @@ namespace Maengnori.UI
         public static string Awake(int i) => "화두「" + Content.Koans[i].Name + "」" + (Closed(Content.Koans[i].Name) ? "을" : "를") + " 깨쳤다. " + AllEcho + " " + AwakeMult;
         /// <summary>몇 번째 밤인지. 새 밤의 이름으로도 쓴다.</summary>
         public static string Night(int n) => n + "번째 밤";
-        public static string Feat(int i) => "업적「" + (Boons.Name(i) + " " + Boons.Goal(i)).Trim() + "」" + AllEcho + " +5%";
+        public static string Feat(int i) => "업적「" + Boons.Title(i) + "」" + AllEcho + " +5%";
         public static string Milestone(Game g, int tone, int n) => Content.Tones[tone].Name + " " + Lotus + " " + n + "송이, " + Echo + " " + Num.Mult(2 + 0.15 * g.StarLevel(StarId.Bang));
         public static string Target(int kind) => kind == 0 ? "얼음꽃이 맺혔다. 겹친 물결에 핀다" : "새싹이 돋았다. 상생에 핀다";
 

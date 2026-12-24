@@ -200,16 +200,20 @@ namespace Maengnori.UI
             double now = d.Now(g);
             if (d.Kind == FeatKind.Season && i != 39)
             {
-                if (i == 3) return ((float)g.StoneProgress, Words.Now + " " + Num.Percent(g.StoneProgress));
-                return (g.Perm.stones / (float)Content.StonesPerAct, Words.Stone + " " + g.Perm.stones + " / " + Content.StonesPerAct);
+                if (i == 3) return ((float)g.StoneProgress, Words.Now + " " + Way(i, g));
+                return (g.Perm.stones / (float)Content.StonesPerAct, Way(i, g));
             }
             return (d.Goal >= 1e4 ? Hud.Toward(now, d.Goal) : UnityEngine.Mathf.Clamp01((float)(now / d.Goal)), Words.Now + " " + Came(i, g));
         }
 
         static string Came(int i, Game g) => Say(i, System.Math.Min(Content.Achievements[i].Goal, Content.Achievements[i].Now(g)));
 
-        /// <summary>온 만큼과 목표.</summary>
-        public static string Way(int i, Game g) => Came(i, g) + " / " + Say(i, Content.Achievements[i].Goal);
+        /// <summary>온 만큼과 목표. 계절은 칸에 적은 것과 같이 이 막의 돌로 센다.</summary>
+        public static string Way(int i, Game g)
+        {
+            if (Content.Achievements[i].Kind != FeatKind.Season || i == 39) return Came(i, g) + " / " + Say(i, Content.Achievements[i].Goal);
+            return i == 3 ? Num.Percent(g.StoneProgress) : Words.Stone + " " + g.Perm.stones + " / " + Content.StonesPerAct;
+        }
 
         /// <summary>업적의 목표를 적는 말. 그림만으로 되는 것은 비운다.</summary>
         public static string Goal(int i)
