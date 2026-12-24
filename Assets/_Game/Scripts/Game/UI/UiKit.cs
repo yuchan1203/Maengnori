@@ -97,6 +97,8 @@ namespace Maengnori.UI
         void Down(PointerDownEvent e)
         {
             if (e.button != 0) return;
+            // 다른 손가락이 겹쳐 눌러도 앞의 되풀이를 남기지 않는다
+            if (_down) Stop();
             _down = true;
             _count = 0;
             _pointer = e.pointerId;
