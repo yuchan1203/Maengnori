@@ -270,7 +270,8 @@ namespace Maengnori
             bool space = kb.spaceKey.wasPressedThisFrame, enter = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
             if (mode == InputMode.Title) { if (space || enter) _host.Begin(); return; }
             if (mode == InputMode.Story) { if (space || enter) _host.Story.Skip(); return; }
-            if (mode == InputMode.After || mode == InputMode.Still) return;
+            // 끝맺음에서 설정을 열어 둔 때에도 놀이의 창으로 새지 않는다
+            if (G.Perm.finished || mode == InputMode.Still) return;
             if (kb.sKey.wasPressedThisFrame && G.StarsUnlocked) _ui.Toggle(_ui.Sky);
             else if (kb.qKey.wasPressedThisFrame && G.StillUnlocked) _ui.Toggle(_ui.Still);
             else if (kb.aKey.wasPressedThisFrame) _ui.Toggle(_ui.Feats);
