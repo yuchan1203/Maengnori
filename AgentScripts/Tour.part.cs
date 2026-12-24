@@ -1,0 +1,182 @@
+/// <summary>화면을 하나씩 만들어 찍는다. look.sh가 Debug.cs와 합쳐 돌린다. 그림은 Captures/look에 남는다.</summary>
+public static class Tour
+{
+    const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    static readonly string Dir = Path.GetFullPath(Application.dataPath + "/../Captures/look/");
+    static GameHost H => GameHost.I;
+    static Maengnori.UI.GameUi U => H.Ui;
+    static string _step = "";
+
+    static void Call(string s)
+    {
+        var bits = s.Split('.');
+        typeof(Tour).Assembly.GetType(bits[0]).GetMethod(bits[1]).Invoke(null, null);
+    }
+
+    static void Set(object o, string name, object v) => o.GetType().GetField(name, Any).SetValue(o, v);
+    static void Host(string name, bool v) => typeof(GameHost).GetProperty(name).SetValue(H, v);
+
+    // ─── 켜고 끄기 ───
+
+    /// <summary>시험용 저장을 쓰고 소리를 끈다. 빈 글을 주면 원래대로 돌린다. 놀이를 켜기 전에 부른다.</summary>
+    public static string Save(string name)
+    {
+        UnityEditor.SessionState.SetString("maengnori.save", name);
+        UnityEditor.EditorUtility.audioMasterMute = name != "";
+        return "save=" + name;
+    }
+
+    public static string State() => "playing=" + UnityEditor.EditorApplication.isPlaying + " host=" + (H != null);
+
+    // ─── 찍기 ───
+
+    /// <summary>걸음마다 "이름|부를 것,부를 것|쪽지를 띄울 창 요소 차례" 꼴로 적고 ;로 잇는다. 뒤의 둘은 비워도 된다.</summary>
+    public static string Go(string steps)
+    {
+        Directory.CreateDirectory(Dir);
+        H.StartCoroutine(Run(steps.Split(';')));
+        return "tour " + steps.Split(';').Length;
+    }
+
+    static IEnumerator Run(string[] steps)
+    {
+        foreach (string s in steps)
+        {
+            var p = s.Split('|');
+            if (p.Length > 1 && p[1] != "")
+                foreach (string call in p[1].Split(','))
+                {
+                    Call(call);
+                    yield return new WaitForSecondsRealtime(0.25f);
+                }
+            yield return new WaitForSecondsRealtime(0.9f);
+            string cls = null;
+            if (p.Length > 2 && p[2] != "")
+            {
+                var w = p[2].Split(' ');
+                cls = w[0];
+                DebugUi.Hover(cls, int.Parse(w[1]));
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            yield return new WaitForEndOfFrame();
+            var shot = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Dir + p[0] + ".png", shot.EncodeToPNG());
+            UnityEngine.Object.Destroy(shot);
+            if (cls != null) DebugUi.Hover(cls, -1);
+        }
+        File.WriteAllText(Dir + "done", "ok");
+    }
+
+    // ─── 화면 크기 ───
+
+    static void Size(int n) { H.Game.Data.settings.uiScale = n; U.ApplySettings(); }
+    public static void Size0() => Size(0);
+    public static void Size1() => Size(1);
+    public static void Size2() => Size(2);
+    public static void Size3() => Size(3);
+    /// <summary>4:3 화면의 폭을 흉내 낸다. 글자 크기를 바꾼 뒤에 부른다.</summary>
+    public static void Narrow() { U.Root.style.right = StyleKeyword.Auto; U.Root.style.width = Mathf.Sqrt(0.75f) * 1920 / new[] { 0.88f, 1, 1.14f, 1.3f }[H.Game.Data.settings.uiScale]; }
+    public static void Wide() { U.Root.style.right = 0; U.Root.style.width = StyleKeyword.Auto; }
+
+    // ─── 창 ───
+
+    public static void FirstNight() { var g = H.Game; g.Perm.nights = 0; g.Perm.afterglowTotal = g.Perm.afterglow = 0; g.Run.koan = 0; g.Run.echoTotal = 1; while (g.AfterglowGain < 3) g.Run.echoTotal *= 1.5; }
+    public static void ActClear() { U.Close(); U.Still.ForAct(k => { }); U.Open(U.Still); }
+    public static void Koan2() => Set(U.Still, "_koan", 2);
+    public static void Vow() { H.Game.Run.koan = 3; H.Game.Perm.enlightened[1] = true; H.Game.MarkDirty(); }
+    static void Stars(Func<int, int> level, double glow) { for (int i = 0; i < Content.Stars.Length; i++) H.Game.Perm.stars[i] = level(i); H.Game.Perm.afterglow = glow; H.Game.MarkDirty(); }
+    public static void HalfStars() => Stars(i => i < 21 ? Math.Min(Content.Stars[i].Max, 1 + i % 4) : 0, 900);
+    public static void AllStars() => Stars(i => Content.Stars[i].Max, 900);
+    public static void Away() { U.Offline.Fill(1.234e21, 5400); U.Open(U.Offline); }
+    public static void Pick() { U.Close(); H.Input.BeginStill(1); }
+    public static void Unpick() => H.Input.CancelStill();
+    public static void End() => U.Open(U.Ending);
+
+    // ─── 첫 화면과 이야기 ───
+
+    static void Title(bool saved) { Host("Started", false); Host("HadSave", saved); H.Cam.Cut(Shot.Title, true); U.Title.Refresh(H); }
+    public static void Title() => Title(true);
+    public static void TitleNew() => Title(false);
+    public static void Untitle() { Host("Started", true); H.Cam.Cut(Shot.Play, true); }
+    public static void Dawn() { H.Game.Perm.finished = true; H.Sky.Dawn = 1; U.Story.Day(true); H.Cam.Cut(Shot.Sunrise, true); }
+    public static void Undawn() { H.Game.Perm.finished = false; H.Sky.Dawn = 0; U.Story.Day(false); H.Cam.Cut(Shot.Play, true); }
+    static void Stage(Shot shot) { U.Cinema(true); H.Cam.Cut(shot, true); U.Story.Skippable(true); }
+    public static void Line() { Stage(Shot.Title); U.Story.Line("천 년째 밤이다."); }
+    public static void DayLine() { U.Story.Skippable(true); U.Story.Line("약속은 지켜졌다."); }
+    public static void DayName() { U.Story.HideLines(); U.Story.BigLogo(); }
+    public static void Season() { Stage(Shot.Season); U.Story.Season(H.Game.Act.Season); }
+    public static void Night() { Stage(Shot.Night); U.Story.Night(13, 1840, 2); }
+    public static void Slip() => U.Story.Call(12);
+    /// <summary>막에 맞는 비석. 숫자는 뜨는 겹이고, Done을 부르면 다 뜬 모습이 된다.</summary>
+    static void Stele(int layer) { Stage(Shot.Pavilion); U.Story.Paint(Mathf.Min(4, H.Game.Perm.act), layer); }
+    public static void Stele0() => Stele(0);
+    public static void Stele1() => Stele(1);
+    public static void Stele2() => Stele(2);
+    public static void Stele3() => Stele(3);
+    public static void Done() => U.Story.FinishPaint();
+    public static void Unsay() { U.Story.Clear_(); U.Cinema(false); H.Cam.Cut(Shot.Play, true); }
+
+    // ─── 움직이는 그림을 한 벽에 ───
+
+    static VisualElement _wall;
+    public static void Wall() => Hang(false);
+    public static void WallTones() => Hang(true);
+    public static void Unwall() { _wall?.RemoveFromHierarchy(); _wall = null; }
+
+    static void Hang(bool tinted)
+    {
+        Unwall();
+        _wall = Maengnori.UI.Ui.Box("fill");
+        _wall.style.backgroundColor = Palette.Ground;
+        _wall.style.flexDirection = FlexDirection.Row;
+        _wall.style.flexWrap = Wrap.Wrap;
+        foreach (Maengnori.UI.Scene s in Enum.GetValues(typeof(Maengnori.UI.Scene)))
+        {
+            var picto = new Maengnori.UI.Picto();
+            picto.style.width = 230;
+            picto.style.height = 124;
+            picto.Set(s, 0, tinted);
+            var box = Maengnori.UI.Ui.Box(null, Maengnori.UI.RubExtensions.Rubbed(picto, Maengnori.UI.Rub.Small, 62), Maengnori.UI.Ui.Text(s.ToString()));
+            box.style.width = Length.Percent(12.4f);
+            box.style.alignItems = Align.Center;
+            _wall.Add(box);
+        }
+        U.Root.Add(_wall);
+    }
+
+    // ─── 오래 돌리기 ───
+
+    static readonly string[] Mix = ("Tour.Unsay DebugUi.None DebugState.Act4 DebugState.Early DebugUi.Still DebugUi.Sky DebugUi.Feats DebugUi.Settings Tour.Line Tour.Stele2 Tour.Done Tour.Unsay "
+        + "Tour.Night Tour.Pick Tour.Unpick Tour.Away DebugUi.None DebugState.Finale Tour.Slip DebugState.Act2 Tour.Unsay Tour.Title Tour.Untitle Tour.Dawn Tour.Undawn DebugUi.None").Split(' ');
+
+    /// <summary>창과 장면을 뒤섞어 여닫으며, 오류가 나면 그때의 걸음과 함께 Captures/look/soak.txt에 적는다.</summary>
+    public static string Soak(int rounds)
+    {
+        Directory.CreateDirectory(Dir);
+        File.WriteAllText(Dir + "soak.txt", "");
+        H.StartCoroutine(Shake(rounds));
+        return "soak " + rounds;
+    }
+
+    static void Hear(string m, string stack, LogType t)
+    {
+        if (t == LogType.Error || t == LogType.Exception) File.AppendAllText(Dir + "soak.txt", _step + ": " + m.Substring(0, Mathf.Min(160, m.Length)) + "\n");
+    }
+
+    static IEnumerator Shake(int rounds)
+    {
+        var rnd = new System.Random(7);
+        Application.logMessageReceived += Hear;
+        for (int i = 0; i < rounds; i++)
+        {
+            string next = Mix[rnd.Next(Mix.Length)];
+            _step = _step.Substring(_step.LastIndexOf('>') + 1) + ">" + next;
+            try { Call(next); }
+            catch (Exception e) { Hear(e.InnerException?.Message ?? e.Message, "", LogType.Error); }
+            yield return new WaitForSecondsRealtime(0.1f + 0.5f * (float)rnd.NextDouble());
+        }
+        Application.logMessageReceived -= Hear;
+        File.AppendAllText(Dir + "soak.txt", "끝 " + rounds + "\n");
+        File.WriteAllText(Dir + "done", "ok");
+    }
+}
