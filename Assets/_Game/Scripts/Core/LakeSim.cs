@@ -223,7 +223,7 @@ namespace Maengnori.Core
         public int Tick { get; private set; }
         public int LastAnyResTick { get; private set; } = -100000;
         public double Earned;
-        public double TapEarned;
+        public double TapEarned; // 이 밤에 손으로 두드려 번 울림
         public int ResonancesThisTick;
         public int OverlapsThisTick;
         public int GhostRingsThisTick;

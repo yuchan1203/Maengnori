@@ -38,7 +38,8 @@ namespace Maengnori.UI
         bool _toolsWas, _shopWas;
         Vector2 _tapAt;
         MarkLayer _marks;
-        double _tapEcho;
+        // 두드려 번 울림을 세기 시작한 값과, 지난 프레임까지의 값
+        double _tapFrom, _tapSeen;
         float _tapWait;
         int _seenVisitors, _seenSilence;
 
@@ -227,14 +228,10 @@ namespace Maengnori.UI
             Feats.Forget();
             _seenVisitors = _seenSilence = 0;
             _tapWait = 0;
-            _tapEcho = 0;
+            _tapFrom = _tapSeen = 0;
         }
 
-        public void OnNote(in NoteEvent n)
-        {
-            Hud.OnNote(n);
-            if (n.Source == RippleKind.Tap || n.Source == RippleKind.Heavy) _tapEcho += G.P.TapPay;
-        }
+        public void OnNote(in NoteEvent n) => Hud.OnNote(n);
 
         /// <summary>손님과 두드린 자리 위로 글을 띄운다.</summary>
         void Pop(float x, float y, string text, float size = 30, float life = 1.9f) => Floats.Pop(new Vector3(x, 0.5f, y), text, size, life);
@@ -249,7 +246,8 @@ namespace Maengnori.UI
                 case GameEventKind.Tap:
                 case GameEventKind.Heavy:
                     _tapAt = new Vector2(e.X, e.Y);
-                    if (_tapWait <= 0) { _tapEcho = 0; _tapWait = 0.42f; }
+                    // 이 두드림에 바로 울린 꽃의 몫은 벌써 더해져 있다. 지난 프레임의 값부터 센다
+                    if (_tapWait <= 0) { _tapFrom = _tapSeen; _tapWait = 0.42f; }
                     break;
                 case GameEventKind.ToneUnlocked:
                     if (e.Index > 0) Toasts.Push(Words.Tone(e.Index), new Rosette(e.Index));
@@ -382,9 +380,11 @@ namespace Maengnori.UI
             {
                 _tapWait -= dt;
                 // 저절로 도는 울림에 견주어 하찮아지면 숫자를 띄우지 않는다
-                if (_tapWait <= 0 && _tapEcho > G.Run.rate * 0.12)
-                    Pop(_tapAt.x, _tapAt.y, "+" + Num.Format(_tapEcho), 21, 1f);
+                double echo = G.Sim.TapEarned - _tapFrom;
+                if (_tapWait <= 0 && echo > G.Run.rate * 0.12)
+                    Pop(_tapAt.x, _tapAt.y, "+" + Num.Format(echo), 21, 1f);
             }
+            _tapSeen = G.Sim.TapEarned;
         }
     }
 }
