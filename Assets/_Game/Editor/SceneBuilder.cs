@@ -145,14 +145,18 @@ namespace Maengnori.EditorTools
                 var im = (AudioImporter)AssetImporter.GetAtPath(path);
                 bool loop = ext == ".ogg";
                 var s = im.defaultSampleSettings;
-                var load = !loop ? AudioClipLoadType.DecompressOnLoad
-                    : name == "dawn" || name == "title" ? AudioClipLoadType.Streaming : AudioClipLoadType.CompressedInMemory;
-                if (s.loadType != load || s.compressionFormat != AudioCompressionFormat.Vorbis || Mathf.Abs(s.quality - 0.72f) > 0.01f)
+                s.loadType = AudioClipLoadType.DecompressOnLoad;
+                s.compressionFormat = AudioCompressionFormat.Vorbis;
+                s.quality = 0.72f;
+                // 긴 소리는 윈도우에서만 눌러 담은 채로 튼다. 웹은 따로 정할 수 없어 기본값을 따르는데,
+                // 눌러 담은 채 되풀이하면 브라우저에 따라 이음매가 벌어진다. 그 대신 받을 것이 적게 더 세게 누른다
+                var win = s;
+                if (loop) s.quality = 0.5f;
+                win.loadType = name == "dawn" || name == "title" ? AudioClipLoadType.Streaming : AudioClipLoadType.CompressedInMemory;
+                if (!s.Equals(im.defaultSampleSettings) || loop && !win.Equals(im.GetOverrideSampleSettings("Standalone")))
                 {
-                    s.loadType = load;
-                    s.compressionFormat = AudioCompressionFormat.Vorbis;
-                    s.quality = 0.72f;
                     im.defaultSampleSettings = s;
+                    if (loop) im.SetOverrideSampleSettings("Standalone", win);
                     im.loadInBackground = loop;
                     im.SaveAndReimport();
                 }

@@ -41,7 +41,7 @@ namespace Maengnori
         readonly Loop _pad = new Loop(), _air = new Loop();
         AudioSource _fever, _rain, _charge, _dawn, _morning;
         AudioLowPassFilter _water;
-        float _duck = 1, _noteLevel = 1, _musicFade = 1, _readyAt;
+        float _clear = 22000, _duck = 1, _noteLevel = 1, _musicFade = 1, _readyAt;
         bool _risePending, _ended, _rising, _bellReady;
 
         Game G => _host.Game;
@@ -63,8 +63,19 @@ namespace Maengnori
             _charge = Source("Charge", false, _bank.charge);
             _dawn = Source("Dawn", false, _bank.dawn);
             _morning = Source("Morning", true, _bank.morning);
-            _water = host.MainCamera.gameObject.AddComponent<AudioLowPassFilter>();
-            _water.cutoffFrequency = 22000;
+            // 웹에서는 유니티의 필터가 돌지 않아 브라우저의 것을 쓴다
+            if (!Web.On)
+            {
+                _water = host.MainCamera.gameObject.AddComponent<AudioLowPassFilter>();
+                _water.cutoffFrequency = _clear;
+            }
+            else
+            {
+                Web.Mend();
+                Web.Muffle(_clear); // 먼저 끼워 두지 않으면 그 전에 튼 소리가 물을 비켜 간다
+                // 브라우저는 다 풀기 전에는 소리를 내지 못한다. 짧은 것은 미리 풀어 처음부터 제때 나게 한다
+                foreach (var c in Resources.FindObjectsOfTypeAll<AudioClip>()) if (!c.loadInBackground) c.LoadAudioData();
+            }
             UiSound.Play = Named;
         }
 
@@ -133,7 +144,8 @@ namespace Maengnori
         {
             switch (name)
             {
-                case "hover": Fx(_bank.uiHover, 0.5f, 1, 0.03f); break;
+                // 아직 막힌 동안 스친 것까지 쌓이면 처음 누를 때 한꺼번에 난다
+                case "hover": if (Web.Hears) Fx(_bank.uiHover, 0.5f, 1, 0.03f); break;
                 case "click": Fx(_bank.uiClick, 0.7f, 1, 0.03f); break;
                 case "deny": Fx(_bank.uiDeny, 0.7f, 1, 0.12f); break;
                 case "open": Fx(_bank.uiOpen, 0.9f, 1, 0.05f); break;
@@ -286,11 +298,31 @@ namespace Maengnori
 
         // ─── 이어지는 소리 ────────────────────────────────────────────
 
+        /// <summary>
+        /// 웹에서는 긴 소리를 틀 때에야 푼다. 브라우저는 소리를 통째로 풀어서 쥐므로 모두 미리 풀면 수백 MB가 된다.
+        /// 다 풀릴 때까지는 거짓이다.
+        /// </summary>
+        static bool Ready(AudioClip clip)
+        {
+            if (!Web.On) return true;
+            if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            return clip.loadState == AudioDataLoadState.Loaded;
+        }
+
+        /// <summary>다 튼 긴 소리를 놓는다.</summary>
+        static void Drop(AudioSource s)
+        {
+            s.Stop();
+            if (Web.On && s.clip != null) s.clip.UnloadAudioData();
+        }
+
         static void Turn(Loop l, AudioClip clip, float level, float dt, float seconds)
         {
-            if (clip != null && l.Now != clip)
+            if (clip != null && l.Now != clip && Ready(clip))
             {
                 (l.A, l.B) = (l.B, l.A);
+                // 앞의 교대가 끝나기 전에 또 바뀌면 물러나던 것을 놓는다
+                if (l.A.clip != clip) Drop(l.A);
                 l.Now = clip;
                 l.Mix = 0;
                 l.A.clip = clip;
@@ -300,14 +332,15 @@ namespace Maengnori
             l.Level = Mathf.MoveTowards(l.Level, level, dt * 0.8f);
             l.A.volume = Mathf.Sin(l.Mix * Mathf.PI * 0.5f) * l.Level;
             l.B.volume = Mathf.Cos(l.Mix * Mathf.PI * 0.5f) * l.Level;
-            if (l.Mix >= 1 && l.B.isPlaying) l.B.Stop();
+            if (l.Mix >= 1 && l.B.isPlaying) Drop(l.B);
         }
 
         static void Bed(AudioSource s, float level, float dt, float speed)
         {
+            if (level > 0 && !s.isPlaying && !Ready(s.clip)) return;
             s.volume = Mathf.MoveTowards(s.volume, level, dt * speed);
             if (s.volume > 0.001f && !s.isPlaying) s.Play();
-            else if (s.volume <= 0.001f && s.isPlaying) s.Stop();
+            else if (s.volume <= 0.001f && s.isPlaying) Drop(s);
         }
 
         public void Replaced()
@@ -315,7 +348,7 @@ namespace Maengnori
             if (_bank == null) return;
             _ended = _risePending = _bellReady = false;
             _rising = _host.Pavilion.Rising;
-            _dawn.Stop();
+            Drop(_dawn);
             _cues.Clear();
             // 조금 뒤에 나기로 한 소리는 지난 호수의 것이다
             for (int i = 0; i < FxVoices; i++) if (_starts[i] > Time.unscaledTime) _fx[i].Stop();
@@ -325,6 +358,17 @@ namespace Maengnori
         {
             if (_bank == null) return;
             _direct = 0;
+            int season = Mathf.Clamp(G.Perm.act, 0, 5);
+            var pad = _host.Started || _host.HadSave ? _bank.pads[season] : _bank.title;
+            // 브라우저는 처음 누를 때까지 소리를 내지 않고, 그 전에 튼 것은 쌓았다가 한꺼번에 낸다. 풀어만 두고 기다린다.
+            // 처음 누르는 것은 대개 「시작」이라, 첫 화면의 음악이 아니라 놀이의 것을 풀어 둔다
+            if (!Web.Hears)
+            {
+                Ready(_bank.pads[season]);
+                Ready(_bank.ambience[season]);
+                _cues.Clear();
+                return;
+            }
             bool busy = _host.Story.Busy;
             _duck = Mathf.MoveTowards(_duck, 1, dt * 0.35f);
             _noteLevel = Mathf.MoveTowards(_noteLevel, _ended ? 0.22f : busy ? 0.45f : 1, dt * 1.2f);
@@ -332,10 +376,9 @@ namespace Maengnori
             if (_risePending && !_host.Story.Due) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
             Edges();
 
-            int season = Mathf.Clamp(G.Perm.act, 0, 5);
             float music = S.music * S.master * _duck * _musicFade, air = S.ambient * S.master;
             bool fever = G.Run.feverLeft > 0;
-            Turn(_pad, _host.Started || _host.HadSave ? _bank.pads[season] : _bank.title, music * (fever ? 0.30f : 0.55f), dt, 5f);
+            Turn(_pad, pad, music * (fever ? 0.30f : 0.55f), dt, 5f);
             float day = Mathf.Clamp01(_host.Sky.Dawn);
             Turn(_air, _bank.ambience[season], air * (_ended ? 0.25f : 0.55f) * (1 - day), dt, 5f);
             Bed(_fever, fever ? 0.42f * S.music * S.master : 0, dt, fever ? 0.9f : 0.35f);
@@ -343,6 +386,7 @@ namespace Maengnori
             // 해가 뜨면 밤의 소리가 새소리에 자리를 내준다. 끝 노래가 흐르는 동안에는 그 아래에 둔다
             Bed(_morning, day * air * (_dawn.isPlaying ? 0.28f : 0.55f), dt, 0.25f);
             if (_dawn.isPlaying) _dawn.volume = S.music * S.master;
+            else if (G.InFinale && !_ended) Ready(_bank.dawn); // 끝 노래는 제때 나야 하니 미리 풀어 둔다
 
             float charge = _host.Input.Charge;
             if (charge > 0.02f && !_charge.isPlaying && charge < 0.5f) { _charge.time = 0; _charge.Play(); }
@@ -351,7 +395,9 @@ namespace Maengnori
 
             // 고요에 들수록 귀가 물에 잠긴다
             float dim = Mathf.Max(_host.Sky.Dim, _host.Input.StillHold);
-            _water.cutoffFrequency = Mathf.Lerp(_water.cutoffFrequency, dim < 0.02f ? 22000 : 22000 * Mathf.Pow(0.028f, dim), 1 - Mathf.Exp(-dt * 8));
+            _clear = Mathf.Lerp(_clear, dim < 0.02f ? 22000 : 22000 * Mathf.Pow(0.028f, dim), 1 - Mathf.Exp(-dt * 8));
+            if (_water != null) _water.cutoffFrequency = _clear;
+            else Web.Muffle(_clear);
             Schedule();
         }
 
