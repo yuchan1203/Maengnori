@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -54,5 +55,21 @@ public static class ProjectSetup
         PlayerSettings.SplashScreen.show = false;
         AssetDatabase.SaveAssets();
         return "아이콘 " + icons.Length + "칸 버전 " + PlayerSettings.bundleVersion + " 로고 " + PlayerSettings.SplashScreen.show;
+    }
+
+    /// <summary>
+    /// 웹 빌드의 설정. 어느 서버에 올려도 돌아야 하므로 압축을 놀이 쪽에서 풀고,
+    /// 새로 올렸을 때 브라우저에 남은 옛 파일과 섞이지 않게 파일 이름을 내용에서 짓는다.
+    /// </summary>
+    public static string Web()
+    {
+        PlayerSettings.WebGL.template = "PROJECT:Maengnori";
+        PlayerSettings.WebGL.decompressionFallback = true;
+        PlayerSettings.WebGL.nameFilesAsHashes = true;
+        PlayerSettings.WebGL.wasm2023 = true;
+        // 받는 크기를 줄이려고 쓰지 않는 코드를 더 걷어 낸다
+        PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Low);
+        AssetDatabase.SaveAssets();
+        return PlayerSettings.WebGL.template + " 압축 " + PlayerSettings.WebGL.compressionFormat;
     }
 }

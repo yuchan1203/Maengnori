@@ -1,4 +1,7 @@
+using System;
+using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 
 /// <summary>
@@ -7,9 +10,9 @@ using UnityEditor.Build.Reporting;
 /// </summary>
 public static class Build
 {
-    static string Make(string to)
+    static string Make(string to, BuildTarget target = BuildTarget.StandaloneWindows64)
     {
-        var s = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/_Game/Scenes/Main.unity" }, locationPathName = to, target = BuildTarget.StandaloneWindows64 }).summary;
+        var s = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/_Game/Scenes/Main.unity" }, locationPathName = to, target = target }).summary;
         return s.result + " 오류 " + s.totalErrors + " " + s.totalTime.TotalSeconds.ToString("0") + "초 " + to;
     }
 
@@ -30,5 +33,38 @@ public static class Build
             PlayerSettings.productName = was;
             AssetDatabase.SaveAssets();
         }
+    }
+
+    /// <summary>
+    /// 웹에 올릴 파일. Builds/Web에 남고, 이 폴더를 통째로 웹 서버에 올리면 된다.
+    /// 오래 걸리므로 부른 쪽을 먼저 돌려보내고 짓는다. 그동안 에디터가 멎고, 끝나면 Builds/web.txt에 결과가 적힌다.
+    /// </summary>
+    public static string Web()
+    {
+        const string to = "Builds/Web", note = "Builds/web.txt";
+        File.Delete(note);
+        EditorApplication.delayCall += () =>
+        {
+            string said;
+            var was = UnityEditor.WebGL.UserBuildSettings.codeOptimization;
+            try
+            {
+                // 파일 이름이 내용에 따라 달라지므로, 비우지 않으면 지난 것이 쌓인다
+                if (Directory.Exists(to)) Directory.Delete(to, true);
+                // 한 프레임의 셈은 4ms쯤이다. 빠르기보다 받는 크기를 줄인다
+                UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSize;
+                said = Make(to, BuildTarget.WebGL);
+            }
+            catch (Exception e)
+            {
+                said = e.ToString();
+            }
+            // 저장소에 남지 않는 이 컴퓨터의 설정이라 되돌리고, 웹에 머문 에디터도 데려온다
+            UnityEditor.WebGL.UserBuildSettings.codeOptimization = was;
+            EditorUserBuildSettings.SwitchActiveBuildTarget(NamedBuildTarget.Standalone, BuildTarget.StandaloneWindows64);
+            said += " 활성 " + EditorUserBuildSettings.activeBuildTarget;
+            File.WriteAllText(note, said);
+        };
+        return "짓기 시작한다. 끝나면 " + note + "에 적힌다";
     }
 }
