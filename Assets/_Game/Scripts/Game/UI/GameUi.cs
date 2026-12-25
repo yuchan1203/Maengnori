@@ -186,7 +186,8 @@ namespace Maengnori.UI
         /// <summary>상점과 악보를 바꿔 편다.</summary>
         public void ToggleScore()
         {
-            if (!ScoreOn && (!G.ScoreUnlocked || !Host.Input.OnLake)) return;
+            // 붓을 든 채로도 가락을 고칠 수 있다. 창이나 이야기에 가린 동안에는 뒤에서 몰래 바뀌지 않게 한다
+            if (!Host.Input.OnLake && Host.Input.Mode != InputMode.Brush || !ScoreOn && !G.ScoreUnlocked) return;
             ScoreOn = !ScoreOn;
             Tip.Close();
             Tip.Panel = ScoreOn ? Sheet : Shop;
@@ -446,8 +447,8 @@ namespace Maengnori.UI
             _marks.Show(hud && !still);
             if (hud && !still) _marks.Tick(dt, G, Host.MainCamera, wide - side);
             _open?.Tick(dt);
-            Tip.Tick(dt);
             if (Host.Printer.Kept(out bool kept)) Print.Told(kept);
+            Tip.Tick(dt);
 
             if (_tapWait > 0)
             {

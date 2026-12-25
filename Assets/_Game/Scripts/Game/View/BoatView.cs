@@ -254,7 +254,7 @@ namespace Maengnori
             away *= away;
             var at = new Vector3(Mathf.Lerp(b.X, b.FarX, away), 0, Mathf.Lerp(b.Y, b.FarY, away));
             var go = new Vector2(b.FarX - b.X, b.FarY - b.Y);
-            float to = b.Phase == BoatPhase.Coming ? Mathf.Atan2(go.y, -go.x) * Mathf.Rad2Deg : Mathf.Atan2(-go.y, go.x) * Mathf.Rad2Deg;
+            float to = b.Phase != BoatPhase.Leaving ? Mathf.Atan2(go.y, -go.x) * Mathf.Rad2Deg : Mathf.Atan2(-go.y, go.x) * Mathf.Rad2Deg;
             // 머무는 동안에는 뱃전을 보인다. 이물은 오던 쪽을 따른다
             float rest = Mathf.Abs(Mathf.DeltaAngle(0, to)) < 90 ? 6 : 174;
             float want = Mathf.LerpAngle(rest, to, Mathf.SmoothStep(0, 1, away * 3.2f));

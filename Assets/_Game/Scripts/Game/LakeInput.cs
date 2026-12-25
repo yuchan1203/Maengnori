@@ -328,7 +328,8 @@ namespace Maengnori
                 case InputMode.Still: CancelStill(); break;
                 case InputMode.Brush: EndBrush(); break;
                 default:
-                    if (_ui.ScoreOn) _ui.ToggleScore();
+                    if (mode == InputMode.Title) _ui.Open(_ui.Settings);
+                    else if (_ui.ScoreOn) _ui.ToggleScore();
                     else if (G.Perm.finished) _ui.Open(_ui.Ending);
                     else _ui.Open(_ui.Settings);
                     break;

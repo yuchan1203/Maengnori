@@ -320,6 +320,7 @@ namespace Maengnori.UI
                     Place(_late[1], x + Wide * 0.5f - 30, 0, 30, _high * Score.Rows);
                 }
                 _lines.MarkDirtyRepaint();
+                if (_now >= 0) _words[_now].style.color = StyleKeyword.Null;
                 _now = -2;
                 Hover(-1);
             }
