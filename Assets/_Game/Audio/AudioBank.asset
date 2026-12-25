@@ -122,6 +122,17 @@ MonoBehaviour:
   boat: {fileID: 8300000, guid: f9d04b8a1c3fd3044b53c37be3e0b06f, type: 3}
   page: {fileID: 8300000, guid: eba6b8d764ff0fb4ba7a2f7ea70d3b27, type: 3}
   peel: {fileID: 8300000, guid: b6ef86ab05fe0124ba5567803c9bf566, type: 3}
+  broom:
+  - {fileID: 8300000, guid: bf0ec4776695db74fb87e80cef84dbf1, type: 3}
+  - {fileID: 8300000, guid: dc411f07ed961a543b7e83a6d0762876, type: 3}
+  - {fileID: 8300000, guid: 01ffe0e73f8af7e459c2f72becb803ba, type: 3}
+  earth:
+  - {fileID: 8300000, guid: 7bfd675838158d040b74888953e49d9b, type: 3}
+  - {fileID: 8300000, guid: e28b94d1580cda842a926e80d0e44e17, type: 3}
+  splash:
+  - {fileID: 8300000, guid: b3ab0df6ab0a29e4b943fa2a9aff7b0d, type: 3}
+  - {fileID: 8300000, guid: 216238adc0532e04f98b6db1fd51411d, type: 3}
+  collar: {fileID: 8300000, guid: 13eea6614384d784d96fdc1b68b8b4fe, type: 3}
   plant:
   - {fileID: 8300000, guid: 4377a1a4c0230b248ab4dc98fbecf62b, type: 3}
   - {fileID: 8300000, guid: eb81b38c1f8666e479d96e0f608850c8, type: 3}

@@ -314,6 +314,58 @@ def ink_dab(n):
     return norm(fade_out(mono(reverb(x, 0.10, 0.6)), 0.08), 0.7)
 
 
+def broom(n):
+    """싸리비가 언 눈을 쓰는 소리. 가는 가지 여럿이 저마다 긁혀 결이 거칠다."""
+    t = tt(0.52)
+    r = rng(f"broom{n}")
+    stroke = np.sin(np.pi * np.clip(t / (0.33 + 0.035 * n), 0, 1)) ** 1.5
+    x = bp(r.standard_normal(len(t)), 280, 1000) * 0.55
+    for _ in range(8):
+        lo = r.uniform(1300, 3800)
+        rough = np.abs(lp(r.standard_normal(len(t)), r.uniform(35, 120)))
+        x += bp(r.standard_normal(len(t)), lo, lo * 1.9) * (0.25 + rough / rough.max()) * r.uniform(0.4, 1)
+    return norm(fade_out(mono(reverb(lp(x * stroke, 8200), 0.14, 0.8)), 0.08), 0.6)
+
+
+def earth(n):
+    """손바닥으로 젖은 흙을 다독이는 소리. 뒤에 흙 부스러기가 구른다."""
+    t = tt(0.36)
+    r = rng(f"earth{n}")
+    noise = r.standard_normal(len(t))
+    x = np.sin(2 * np.pi * np.cumsum(76 + 9 * n + 60 * np.exp(-t / 0.012)) / SR) * env(t, 0.004, 0.055) * 1.2
+    x += lp(noise, 480) * env(t, 0.004, 0.034) * 2.4
+    x += bp(noise, 800, 2400) * env(t, 0.003, 0.016) * 0.5
+    for _ in range(7):
+        i = int(r.uniform(0.05, 0.20) * SR)
+        x[i:] += bp(noise, 1200, 3600)[: len(t) - i] * np.exp(-t[: len(t) - i] / 0.004) * r.uniform(0.04, 0.14)
+    return norm(fade_out(mono(reverb(x, 0.12, 0.7)), 0.08), 0.8)
+
+
+def collar():
+    """개 목에 단 작은 방울. 안의 구슬이 두어 번 구른다."""
+    x = np.zeros((int(1.3 * SR), 2))
+    t = tt(0.7)
+    ring = sum(a * np.sin(2 * np.pi * f * t + p) * np.exp(-t / d)
+               for f, a, d, p in [(hz("G6"), 0.5, 0.20, 0), (hz("D7") * 1.004, 0.8, 0.16, 1), (hz("C8") * 0.997, 0.45, 0.10, 2), (5930, 0.28, 0.06, 0), (7720, 0.14, 0.04, 1)])
+    ring *= np.clip(t / 0.0009, 0, 1)
+    for at, g, p in [(0, 1, -0.1), (0.062, 0.5, 0.1), (0.128, 0.8, 0), (0.225, 0.32, 0.1), (0.300, 0.18, -0.1)]:
+        mix(x, ring, at, g, p)
+    return norm(fade_out(reverb(x, 0.26, 1.4), 0.25), 0.5)
+
+
+def splash(n):
+    """작은 것이 물에 떨어지는 소리. 물보라가 먼저 흩어지고 거품이 뒤따른다."""
+    x = np.zeros((int(1.2 * SR), 2))
+    t = tt(0.6)
+    r = rng(f"splash{n}")
+    noise = r.standard_normal(len(t))
+    mix(x, bp(noise, 320, 2200) * env(t, 0.007, 0.075) + hp(noise, 2600) * env(t, 0.014, 0.10) * 0.30, 0, 0.75)
+    mix(x, np.sin(2 * np.pi * np.cumsum(82 + 110 * np.exp(-t / 0.03)) / SR) * env(t, 0.004, 0.07), 0, 0.6)
+    for _ in range(15):
+        mix(x, plip(r.uniform(330, 1000), r.uniform(700, 2300), r.uniform(0.03, 0.10)), 0.05 + r.exponential(0.14), r.uniform(0.07, 0.26), r.uniform(-0.7, 0.7))
+    return norm(fade_out(reverb(x, 0.28, 1.5), 0.2), 0.7)
+
+
 def heavy():
     sec = 3.6
     x = np.zeros((int(sec * SR), 2))
@@ -862,6 +914,10 @@ def jobs():
     j["ui_open"], j["ui_close"], j["title"] = ("swish", True), ("swish", False), ("melody_hum", None)
     for k in (1, 2, 3):
         j[f"ink_dab_{k}"] = ("ink_dab", k)
+        j[f"broom_{k}"] = ("broom", k)
+    for k in (1, 2):
+        j[f"earth_{k}"], j[f"splash_{k}"] = ("earth", k), ("splash", k)
+    j["collar"] = ("collar", None)
     for k in range(1, len(SONG) + 1):
         j[f"song_{k}"] = ("song", k)
     for k, note in enumerate(["G4", "A4", "C5", "D5", "E5", "G5"]):

@@ -226,6 +226,10 @@ namespace Maengnori.EditorTools
             b.boat = Clip("boat");
             b.page = Clip("page");
             b.peel = Clip("peel");
+            b.broom = Clips("broom_", "1", "2", "3");
+            b.earth = Clips("earth_", "1", "2");
+            b.splash = Clips("splash_", "1", "2");
+            b.collar = Clip("collar");
             b.plant = Clips("plant_", "1", "2", "3");
             b.uiHover = Clip("ui_hover");
             b.uiClick = Clip("ui_click");

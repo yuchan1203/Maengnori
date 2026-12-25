@@ -231,7 +231,12 @@ namespace Maengnori
                 case GameEventKind.KoanUnlocked: Fx(_bank.unlock, 0.75f, 1, 3f, 0, 0.4f); break;
                 case GameEventKind.Enlightened: Fx(_bank.enlightened, 0.8f, 1, 3f, 0, 0.4f); break;
                 case GameEventKind.ActStarted: Fx(At(_bank.seasons, e.Index - 1), 0.8f); break;
-                case GameEventKind.BellRung: Fx(_bank.bigBell, 1); _duck = 0.35f; break;
+                case GameEventKind.BellRung:
+                    Fx(_bank.bigBell, 1);
+                    _duck = 0.35f;
+                    // 문간에서 자던 개가 고개를 든다
+                    if (G.Helped(GuestId.Dog)) Fx(_bank.collar, 0.26f, 1, 0, 0, 0.7f);
+                    break;
                 case GameEventKind.ScoreNote: if (Core.Score.IsNote(e.Index)) Song(e); break;
                 case GameEventKind.BoatCame: Fx(_bank.boat, 0.7f, 1, 0, Pan(e.X)); break;
                 case GameEventKind.BoatLeft: Fx(_bank.boat, 0.45f, 0.94f, 0, Pan(e.X)); break;
@@ -243,6 +248,12 @@ namespace Maengnori
                     break;
                 case GameEventKind.BoatMissed: Fx(_bank.stoneDull, 0.5f, 1.1f, 0, Pan(e.X)); break;
                 case GameEventKind.PhraseFound: Again(); break;
+                case GameEventKind.GuestCame: Comes((GuestId)e.Index, Pan(e.X), e.Value > 0); break;
+                case GameEventKind.GuestActs: Acts(e); break;
+                case GameEventKind.GuestHand: Hand(e); break;
+                case GameEventKind.GuestMiss: Fx(_bank.stoneDull, 0.4f, 1.2f, 0, Pan(e.X)); break;
+                case GameEventKind.GuestHelped: Thanks(); break;
+                case GameEventKind.GuestLeft: if (e.Index != (int)GuestId.Sweeper) Fx(_bank.boat, 0.3f, 0.92f, 0, Pan(e.X)); break;
                 case GameEventKind.LotusBought: if (e.Value > 0) Fx(_bank.achievement, 0.4f, 1.12f, 1.2f); break;
             }
         }
@@ -280,6 +291,83 @@ namespace Maengnori
             double at = AudioSettings.dspTime + 0.5;
             for (int k = 0; k < G.PhraseNotes; k++) String(G.PhraseCode(k), at + (G.PhraseTime(k) - G.PhraseTime(0)) * 0.55, 0.63f, (k % 2 == 0 ? -1 : 1) * 0.35f);
             Fx(_bank.unlock, 0.5f, 1, 0, 0, 0.3f);
+        }
+
+        // ─── 종이 불러 찾아온 이 ──────────────────────────────────────
+
+        void Comes(GuestId who, float pan, bool known)
+        {
+            switch (who)
+            {
+                case GuestId.Sweeper:
+                    Fx(At(_bank.targets, 0), 0.5f, 0.82f, 0, pan);
+                    break;
+                case GuestId.Planter:
+                    Fx(_bank.boat, 0.45f, 0.9f, 0, pan);
+                    Fx(At(_bank.targets, 1), 0.5f, 0.85f, 0, pan, 1.9f);
+                    break;
+                case GuestId.Writer:
+                    Fx(_bank.boat, 0.6f, 1.04f, 0, pan);
+                    Fx(_bank.page, 0.55f, 1, 0, pan, 2.1f);
+                    Fx(_bank.splash, 0.22f, 1.3f, 0, pan, 4.1f);
+                    break;
+                default:
+                    Fx(_bank.collar, 0.36f, 1, 0, known ? pan : -0.5f, 0.2f);
+                    if (!known) Fx(_bank.splash, 0.45f, 1, 0, -0.5f);
+                    Fx(_bank.collar, 0.42f, 1.02f, 0, pan, known ? 1.4f : 4.0f);
+                    break;
+            }
+        }
+
+        /// <summary>손님이 한 일. 비질과 다독임, 개의 헤엄이다.</summary>
+        void Acts(in GameEvent e)
+        {
+            float pan = Pan(e.X);
+            switch ((GuestId)e.Index)
+            {
+                case GuestId.Sweeper: Fx(_bank.broom, 0.27f, Random.Range(0.90f, 1.0f), 0, pan); break;
+                case GuestId.Planter: Fx(_bank.earth, 0.9f, Random.Range(0.97f, 1.03f), 0, pan); break;
+                case GuestId.Dog:
+                    if (e.Value > 0) { Fx(_bank.splash, 0.4f, 1.12f, 0, pan); break; }
+                    // 막대가 날아가 떨어지고, 개가 뛰어든다
+                    Fx(_bank.brush, 0.4f, 1.5f, 0, pan * 0.4f);
+                    Fx(_bank.collar, 0.3f, 1.05f, 0, 0, 0.15f);
+                    Fx(_bank.splash, 0.34f, 1.25f, 0, pan, 0.72f);
+                    break;
+            }
+        }
+
+        /// <summary>손이 해낸 일. 나무가 자라고 편지가 나아가고 잃어버린 것을 찾을 때마다 음이 한 단씩 오른다.</summary>
+        void Hand(in GameEvent e)
+        {
+            float pan = Pan(e.X);
+            double now = AudioSettings.dspTime;
+            switch ((GuestId)e.Index)
+            {
+                case GuestId.Sweeper: Fx(_bank.broom, 0.34f, Random.Range(1.10f, 1.25f), 0.19f, pan); break;
+                case GuestId.Planter:
+                    int tone = Game.TreeTone((int)e.Value);
+                    String(Core.Score.Note(tone, 1), now, 1, pan);
+                    String(Core.Score.Note(tone, 0), now, 0.6f, pan);
+                    break;
+                case GuestId.Writer:
+                    float far = Mathf.InverseLerp(G.RaftY, G.BeaconY, e.Y);
+                    Fx(_bank.splash, 0.2f, 1.45f, 0.2f, pan);
+                    String(Core.Score.Note(Game.TreeTone(1 + (int)(far * 4.99f)), 1), now, 0.55f, pan);
+                    break;
+                default:
+                    Fx(_bank.collar, 0.42f, 1, 0, pan);
+                    String(Core.Score.Note(Game.TreeTone((int)e.Value * 2 - 1), 1), now + 0.1, 0.9f, pan);
+                    break;
+            }
+        }
+
+        /// <summary>다섯 음을 낮은 것부터 훑어 올린다.</summary>
+        void Thanks()
+        {
+            double at = AudioSettings.dspTime + 0.35;
+            for (int k = 0; k < 6; k++) String(k < 5 ? Core.Score.Note(Game.TreeTone(k + 1), 1) : Core.Score.Note(0, 2), at + k * 0.13, 0.62f + 0.04f * k, (k % 2 == 0 ? -1 : 1) * 0.3f);
+            Fx(_bank.unlock, 0.5f, 1, 0, 0, 0.5f);
         }
 
         /// <summary>악보의 줄 하나를 at에 뜯는다. 음을 내는 자리는 연꽃과 함께 쓰지만 크기는 「음악」을 따른다.</summary>
