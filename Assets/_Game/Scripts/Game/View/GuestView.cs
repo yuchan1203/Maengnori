@@ -738,7 +738,7 @@ namespace Maengnori
         }
 
         // 글과 도구가 놓인 아래쪽을 비켜 물가를 떠돈다
-        static readonly float[] ReplyAt = { 227, 338, 12 };
+        static readonly float[] ReplyAt = { 214, 338, 12 };
 
         void Left(Game g, in Game.GuestInfo q, float dt)
         {
@@ -753,7 +753,7 @@ namespace Maengnori
             if (_snowman != null)
             {
                 _snowmanUp = Mathf.MoveTowards(_snowmanUp, man ? 1 : 0, dt * 0.5f);
-                Put(_snowman, Bank(204, 0.55f) + Vector3.up * Sway(0.8f, 0.02f * _s), 152, _s * 0.98f);
+                Put(_snowman, Bank(160, 0.55f) + Vector3.up * Sway(0.8f, 0.02f * _s), 152, _s * 0.98f);
                 _snowman.T.rotation *= Quaternion.Euler(Sway(0.7f, 1.2f), 0, Sway(0.9f, 1.5f, 1));
                 Show(_snowman, _snowmanUp);
             }
