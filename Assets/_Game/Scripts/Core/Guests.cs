@@ -115,6 +115,8 @@ namespace Maengnori.Core
             Boat = default;
             Guest = default;
             _callIn = wait;
+            _stuck = _skip = -1;
+            _noRoom = 0;
         }
 
         /// <summary>한 사람이 떠난 뒤 다음 사람까지의 틈. 해가 뜬 뒤에는 달리 할 일이 없으므로 더 자주 온다. 못 만난 이가 있으면 더욱 그렇다.</summary>
@@ -134,12 +136,7 @@ namespace Maengnori.Core
                     _callIn = _skip < 0 ? 30 : 10;
                     _skip = -1;
                 }
-                else if (who == Singer ? BoatArrives() : GuestArrives((GuestId)(who - 1)))
-                {
-                    _came[who] = ++_calls;
-                    _noRoom = 0;
-                    _skip = -1;
-                }
+                else if (who == Singer ? BoatArrives() : GuestArrives((GuestId)(who - 1))) _came[who] = ++_calls;
                 else
                 {
                     _callIn = 10;
