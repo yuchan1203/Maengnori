@@ -218,6 +218,11 @@ namespace Maengnori.EditorTools
             b.seasons = Clips("season_", "autumn", "winter", "spring", "summer", "last_night");
             b.pavilionRise = Clip("pavilion_rise");
             b.bellReady = Clip("bell_ready");
+            b.song = Clips("song_", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15");
+            b.flute = Clips("flute_", "2", "1", "3", "4", "5", "6");
+            b.boat = Clip("boat");
+            b.page = Clip("page");
+            b.peel = Clip("peel");
             b.plant = Clips("plant_", "1", "2", "3");
             b.uiHover = Clip("ui_hover");
             b.uiClick = Clip("ui_click");

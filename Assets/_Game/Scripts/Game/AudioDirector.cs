@@ -25,6 +25,9 @@ namespace Maengnori
         readonly AudioSource[] _fx = new AudioSource[FxVoices];
         readonly List<Cue> _cues = new List<Cue>();
         double _nextBeat;
+        // 악보의 첫 박이 울린 때. 박마다 조금씩 고쳐 화면의 빠르기를 따라간다
+        double _songFrom = double.NaN;
+        float _hush = 1;
         int _direct;
         // 마지막으로 난 때와, 묶음에서 마지막으로 고른 것. 열쇠는 소리 하나이거나 묶음이다
         readonly Dictionary<object, float> _last = new Dictionary<object, float>();
@@ -77,11 +80,13 @@ namespace Maengnori
                 foreach (var c in Resources.FindObjectsOfTypeAll<AudioClip>()) if (!c.loadInBackground) c.LoadAudioData();
             }
             UiSound.Play = Named;
+            UiSound.Note = Preview;
         }
 
         void OnDestroy()
         {
             if (UiSound.Play == Named) UiSound.Play = null;
+            if (UiSound.Note == Preview) UiSound.Note = null;
         }
 
         AudioSource Source(string label, bool loop, AudioClip clip = null)
@@ -156,6 +161,8 @@ namespace Maengnori
                 case "brushUp": Fx(_bank.brushUp, 0.8f); break;
                 case "brushDown": Fx(_bank.brushDown, 0.8f); break;
                 case "loop": Fx(_bank.loopClose, 0.8f); break;
+                case "page": Fx(_bank.page, 0.7f, Random.Range(0.96f, 1.05f), 0.08f); break;
+                case "wipe": Fx(_bank.uiClick, 0.45f, 0.72f, 0.03f); break;
                 case "scroll": Fx(_bank.scrollOpen, 0.8f); break;
                 case "roll": Fx(_bank.scrollClose, 0.7f); break;
                 // 큰 방망이와 작은 방망이
@@ -223,8 +230,67 @@ namespace Maengnori
                 case GameEventKind.Enlightened: Fx(_bank.enlightened, 0.8f, 1, 3f, 0, 0.4f); break;
                 case GameEventKind.ActStarted: Fx(At(_bank.seasons, e.Index - 1), 0.8f); break;
                 case GameEventKind.BellRung: Fx(_bank.bigBell, 1); _duck = 0.35f; break;
+                case GameEventKind.ScoreNote: if (Core.Score.IsNote(e.Index)) Song(e); break;
+                case GameEventKind.BoatCame: Fx(_bank.boat, 0.7f, 1, 0, Pan(e.X)); break;
+                case GameEventKind.BoatLeft: Fx(_bank.boat, 0.45f, 0.94f, 0, Pan(e.X)); break;
+                case GameEventKind.BoatSang: Fx(Flute(e.Index), 0.85f, 1, 0, Pan(e.X) * 0.6f); break;
+                case GameEventKind.BoatHeard: Fx(At(_bank.song, e.Index - 1), 0.9f, 1, 0, Pan(e.X)); break;
+                case GameEventKind.BoatMissed: Fx(_bank.stoneDull, 0.5f, 1.1f, 0, Pan(e.X)); break;
+                case GameEventKind.PhraseFound: Again(); break;
                 case GameEventKind.LotusBought: if (e.Value > 0) Fx(_bank.achievement, 0.4f, 1.12f, 1.2f); break;
             }
+        }
+
+        // ─── 악보와 조각배 ────────────────────────────────────────────
+
+        void Preview(int code)
+        {
+            if (Core.Score.IsNote(code)) Fx(At(_bank.song, code - 1), 0.55f, 1, 0.02f);
+        }
+
+        AudioClip Flute(int code)
+        {
+            int tone = Core.Score.ToneOf(code);
+            if (Core.Score.OctaveOf(code) < 2) return At(_bank.flute, tone == (int)Tone.U ? 0 : 1);
+            return At(_bank.flute, tone == (int)Tone.Gung ? 2 : tone == (int)Tone.Sang ? 3 : tone == (int)Tone.Gak ? 4 : 5);
+        }
+
+        /// <summary>
+        /// 악보의 음은 화면의 프레임이 아니라 소리의 시계에 맞춰 낸다. 프레임은 들쭉날쭉해서 그대로 내면 박이 흔들린다.
+        /// 화면과 벌어진 만큼은 조금씩 좁히고, 크게 벌어졌으면 새로 맞춘다.
+        /// </summary>
+        void Song(in GameEvent e)
+        {
+            double now = AudioSettings.dspTime, beat = e.Value * Core.Score.HalfSeconds, want = now + 0.05;
+            double off = want - (_songFrom + beat);
+            if (double.IsNaN(off) || System.Math.Abs(off) > 0.12) _songFrom = want - beat;
+            else _songFrom += off * 0.08;
+            String(e.Index, System.Math.Max(now, _songFrom + beat), G.OldSong ? 0.52f : 0.46f, Pan(e.X));
+        }
+
+        /// <summary>되찾은 마디를 호수가 한 번 더 되뇌인다.</summary>
+        void Again()
+        {
+            double at = AudioSettings.dspTime + 0.5;
+            for (int k = 0; k < G.PhraseNotes; k++) String(G.PhraseCode(k), at + (G.PhraseTime(k) - G.PhraseTime(0)) * 0.55, 0.55f, (k % 2 == 0 ? -1 : 1) * 0.35f);
+            Fx(_bank.unlock, 0.5f, 1, 0, 0, 0.3f);
+        }
+
+        /// <summary>악보의 줄 하나를 at에 뜯는다. 음을 내는 자리는 연꽃과 함께 쓴다.</summary>
+        void String(int code, double at, float volume, float pan)
+        {
+            var clip = At(_bank.song, code - 1);
+            if (clip == null) return;
+            int best = 0;
+            for (int i = 1; i < NoteVoices; i++) if (_until[i] < _until[best]) best = i;
+            var s = _notes[best];
+            s.Stop();
+            s.clip = clip;
+            s.pitch = 1;
+            s.panStereo = pan;
+            s.volume = volume * _noteLevel * Mathf.Min(1, _duck + 0.25f) * S.sfx * S.master;
+            s.PlayScheduled(at);
+            _until[best] = at + clip.length;
         }
 
         // ─── 연꽃의 음 ────────────────────────────────────────────────
@@ -275,11 +341,15 @@ namespace Maengnori
         void Schedule()
         {
             double now = AudioSettings.dspTime;
-            if (_nextBeat < now) _nextBeat = now + 0.02;
+            // 가락이 흐르는 동안에는 호수가 그 박에 맞춰 잘게 받친다
+            bool sung = G.ScoreHalf >= 0 && !double.IsNaN(_songFrom);
+            double step = sung ? Core.Score.HalfSeconds * 0.5 : Beat;
+            if (_nextBeat < now) _nextBeat = sung ? _songFrom + System.Math.Ceiling((now + 0.01 - _songFrom) / step) * step : now + 0.02;
             if (_nextBeat - now > 0.05) return;
             int chain = G.Sim.Chain;
             int most = chain < 12 ? 2 : chain < 120 ? 3 : 4;
-            float volume = (chain < 12 ? 0.40f : chain < 120 ? 0.32f : 0.26f) * (_host.Started ? 1 : 0.5f);
+            float volume = (chain < 12 ? 0.40f : chain < 120 ? 0.32f : 0.26f) * (_host.Started ? 1 : 0.5f) * _hush * (sung ? 0.62f : 1);
+            if (sung) most = Mathf.Min(most, 2);
             int used = 0;
             for (int k = 0; k < most && _cues.Count > 0; k++)
             {
@@ -290,10 +360,10 @@ namespace Maengnori
                 // 같은 박에 같은 음을 겹치지 않는다
                 if ((used & (1 << c.N.Tone)) != 0) { k--; continue; }
                 used |= 1 << c.N.Tone;
-                Note(c.N, _nextBeat + (k == 3 ? Beat * 0.5 : 0), volume * (k == 0 ? 1 : 0.8f));
+                Note(c.N, _nextBeat + (k == 3 ? step * 0.5 : 0), volume * (k == 0 ? 1 : 0.8f));
             }
             _cues.Clear();
-            _nextBeat += Beat;
+            _nextBeat += step;
         }
 
         // ─── 이어지는 소리 ────────────────────────────────────────────
@@ -350,6 +420,7 @@ namespace Maengnori
             _rising = _host.Pavilion.Rising;
             Drop(_dawn);
             _cues.Clear();
+            _songFrom = double.NaN;
             // 조금 뒤에 나기로 한 소리는 지난 호수의 것이다
             for (int i = 0; i < FxVoices; i++) if (_starts[i] > Time.unscaledTime) _fx[i].Stop();
         }
@@ -372,11 +443,13 @@ namespace Maengnori
             bool busy = _host.Story.Busy;
             _duck = Mathf.MoveTowards(_duck, 1, dt * 0.35f);
             _noteLevel = Mathf.MoveTowards(_noteLevel, _ended ? 0.22f : busy ? 0.45f : 1, dt * 1.2f);
+            // 조각배와 노래를 주고받는 동안에는 호수가 숨을 죽인다
+            _hush = Mathf.MoveTowards(_hush, G.BoatHushes ? 0.22f : 1, dt * 1.5f);
             _musicFade = Mathf.MoveTowards(_musicFade, _ended || G.Perm.finished ? 0 : 1, dt * 0.3f);
             if (_risePending && !_host.Story.Due) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
             Edges();
 
-            float music = S.music * S.master * _duck * _musicFade, air = S.ambient * S.master;
+            float music = S.music * S.master * _duck * _musicFade * Mathf.Lerp(0.6f, 1, _hush), air = S.ambient * S.master;
             bool fever = G.Run.feverLeft > 0;
             Turn(_pad, pad, music * (fever ? 0.30f : 0.55f), dt, 5f);
             float day = Mathf.Clamp01(_host.Sky.Dawn);

@@ -30,5 +30,6 @@ Material:
     - _Quiet: 0
     m_Colors:
     - _CrackColor: {r: 1, g: 0.72, b: 0.29999998, a: 1}
+    - _HitColor: {r: 1, g: 0.72, b: 0.29999998, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

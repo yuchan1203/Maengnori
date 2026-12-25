@@ -230,6 +230,47 @@ def chi(f, sec=2.6):
     return norm((x + body) * env(t, 0.001, 1.5), 0.85)
 
 
+# 악보가 쓰는 음. 놀이의 차례(궁 상 우 각 치)로 낮은 옥타브부터 센다
+SONG = [letter + str(o) for o in (3, 4, 5) for letter in "CDAEG"]
+
+
+def even_out(x, rms, sec=0.4):
+    """뜯은 직후 sec초의 크기를 맞춘다. 높이가 달라도 가락이 고르게 들린다."""
+    head = hp(mono(x), 160)[: int(sec * SR)]
+    x = x * (rms / np.sqrt((head ** 2).mean() + 1e-12))
+    return x * min(1, 0.86 / np.abs(x).max())
+
+
+def song(k):
+    """악보의 줄. 두 줄을 나란히 매어 함께 뜯는다. 아주 조금 어긋나 끝이 천천히 일렁인다."""
+    f = hz(SONG[k - 1])
+    sec = 3.6 if k <= 5 else 3.0 if k <= 10 else 2.4
+    t = tt(sec)
+    a, b = chi(f, sec), chi(f * 1.0018, sec)
+    x = 0.70 * a + 0.38 * b
+    # 오동나무 울림통이 받치는 몸통 소리와 손끝이 줄을 놓는 소리
+    x += 0.32 * env(t, 0.005, 0.55 * (262 / f) ** 0.35) * np.sin(2 * np.pi * f * t)
+    x += bp(a, 110, 420) * 0.45
+    n = rng(f"pluck{k}").standard_normal(len(t))
+    x += bp(n, 700, 3400) * np.exp(-t / 0.007) * 0.16
+    x = lp(x, 3600 + 1.8 * f, 1)
+    x = mono(reverb(pad_to(norm(x, 0.8), sec + 1.2), 0.24, 2.2, bright=4200))
+    return fade_out(even_out(x, 0.16), 0.5)
+
+
+def boat_flute(note):
+    """조각배의 대금 한 음. 숨이 먼저 새고, 갈대청이 얇게 떤다."""
+    f = hz(note)
+    sec = 0.95
+    x = flute(f, sec, slide=f * 0.965, soft=0.03)
+    t = np.arange(len(x)) / SR
+    buzz = hp(np.tanh(3.2 * x), f * 3.5) * 0.16 * np.clip((t - 0.05) / 0.12, 0, 1)
+    n = rng("breath" + note).standard_normal(len(x))
+    chiff = bp(n, f * 0.9, f * 3.2) * np.exp(-t / 0.045) * 0.22
+    y = (x + buzz + chiff) * (0.35 + 0.65 * np.exp(-np.maximum(t - 0.30, 0) / 0.55))
+    return fade_out(even_out(reverb(pad_to(y, sec + 1.9), 0.42, 2.8, bright=3800), 0.15, 0.6), 0.6)
+
+
 def ghost(f, sec=5.0):
     """여운꽃. 멀리서 누군가 그릇을 문지르는 소리."""
     t = tt(sec)
@@ -821,6 +862,10 @@ def jobs():
     j["ui_open"], j["ui_close"], j["title"] = ("swish", True), ("swish", False), ("melody_hum", None)
     for k in (1, 2, 3):
         j[f"ink_dab_{k}"] = ("ink_dab", k)
+    for k in range(1, len(SONG) + 1):
+        j[f"song_{k}"] = ("song", k)
+    for k, note in enumerate(["G4", "A4", "C5", "D5", "E5", "G5"]):
+        j[f"flute_{k + 1}"] = ("boat_flute", note)
     for k in PADS:
         j["pad_" + k] = ("pad", k)
     for k in ("late_summer", "winter"):

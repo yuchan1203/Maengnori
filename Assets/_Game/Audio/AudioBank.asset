@@ -96,6 +96,32 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 089d65f85503b364a9582dc10ef52448, type: 3}
   pavilionRise: {fileID: 8300000, guid: e11a9d20e8f5d184eaa1563f8be53974, type: 3}
   bellReady: {fileID: 8300000, guid: 3f3991810ae26444c8504f5ac9a6c81b, type: 3}
+  song:
+  - {fileID: 8300000, guid: 68ab761c5a64ff0478e9ec804408a8ff, type: 3}
+  - {fileID: 8300000, guid: 3f56b6fbdf9f88747882b971c8ce3801, type: 3}
+  - {fileID: 8300000, guid: 5500bca634fc3e94dbf858770793ee1e, type: 3}
+  - {fileID: 8300000, guid: a54ab96142319c04bbb06e13aef3d875, type: 3}
+  - {fileID: 8300000, guid: a3fd072abf151fd4f940ebe9a5d084b4, type: 3}
+  - {fileID: 8300000, guid: 0c566a01266af514b8041bf1eecaed34, type: 3}
+  - {fileID: 8300000, guid: 7a461c32616d6f74ead6c229913fe5b1, type: 3}
+  - {fileID: 8300000, guid: 94a4165495fe2dd498d8df327c018306, type: 3}
+  - {fileID: 8300000, guid: 473951ff4a4c8204985dab8af56abab1, type: 3}
+  - {fileID: 8300000, guid: 0fa6b69e374e10244aa798e35fe2b150, type: 3}
+  - {fileID: 8300000, guid: a19be415d8b658445b30ce5b5e985db5, type: 3}
+  - {fileID: 8300000, guid: 44d903a3e369a4741b7a9fd2a97ae12e, type: 3}
+  - {fileID: 8300000, guid: a74dca5dbb409c04f84e299296866645, type: 3}
+  - {fileID: 8300000, guid: b262f463c8f3b7449a95cbe5e5ea0977, type: 3}
+  - {fileID: 8300000, guid: 9acf6c9309c4ba1439a36032fe274ac9, type: 3}
+  flute:
+  - {fileID: 8300000, guid: 658f48a3e408bfb47b12406c7d8aecab, type: 3}
+  - {fileID: 8300000, guid: 98857f7449eca6e4587fc3413e4ae9cb, type: 3}
+  - {fileID: 8300000, guid: cbf1a19bc62501942adecbba468c189d, type: 3}
+  - {fileID: 8300000, guid: aa28528332d9fda4fb3a0d40c3cff8a5, type: 3}
+  - {fileID: 8300000, guid: da11b55d8795e334dbfbca935c017ac3, type: 3}
+  - {fileID: 8300000, guid: aff2679cdfb3170488e816a6694efbb6, type: 3}
+  boat: {fileID: 8300000, guid: f9d04b8a1c3fd3044b53c37be3e0b06f, type: 3}
+  page: {fileID: 8300000, guid: eba6b8d764ff0fb4ba7a2f7ea70d3b27, type: 3}
+  peel: {fileID: 8300000, guid: b6ef86ab05fe0124ba5567803c9bf566, type: 3}
   plant:
   - {fileID: 8300000, guid: 4377a1a4c0230b248ab4dc98fbecf62b, type: 3}
   - {fileID: 8300000, guid: eb81b38c1f8666e479d96e0f608850c8, type: 3}

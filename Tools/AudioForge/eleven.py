@@ -321,6 +321,53 @@ def scroll_close():
     return lake(out, 0.15, 0.7)
 
 
+@sound("page", -21)
+def page():
+    """악보 한 장을 넘긴다."""
+    x = lp(hp(cut(clean(raw("scroll_open_b_2")), 0.20, 0.86, 0.05, 0.22), 260), 5200)
+    return lake(slow(x, 0.86), 0.14, 0.6)
+
+
+@sound("peel", -17)
+def peel():
+    """젖은 종이를 비석에서 한 번에 걷는다. 끝에 물방울이 하나 듣는다."""
+    out = ring(2.0)
+    mix(out, lp(slow(cut(clean(raw("scroll_open_4")), 0.20, 1.10, 0.10, 0.30), 1.35), 3000), 0)
+    mix(out, unit(lp(hit("plop_3", 0.25, pre=0.012, fade=0.1), 1800)), 1.22, 0.14)
+    return lake(out, 0.18, 0.8)
+
+
+# ─── 조각배 ───────────────────────────────────────────────────────────
+
+
+def creak(sec, lo, hi, seed):
+    """나무가 비벼지며 삐걱이는 소리. 잘게 걸렸다 미끄러지는 두드림이 이어진 것이다."""
+    n = int(sec * SR)
+    r = rng(seed)
+    x = np.zeros(n)
+    at = 0.0
+    while at < sec - 0.02:
+        x[int(at * SR)] += r.uniform(0.6, 1.0)
+        at += 1 / (lo + (hi - lo) * np.sin(np.pi * at / sec)) * r.uniform(0.9, 1.1)
+    t = tt(0.05)
+    body = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t / d) for f, g, d in ((310, 1.0, 0.012), (640, 0.6, 0.008), (1120, 0.25, 0.005)))
+    return arc(st(fftconvolve(x, body)[:n]), 0.8, 1.2)
+
+
+@sound("boat", -21)
+def boat():
+    """노 젓는 작은 나무배. 노가 물을 밀 때마다 나무가 낮게 삐걱이고 뱃전에 물이 찰랑인다."""
+    out = ring(7.0)
+    water = lp(hp(cut(raw("lapping_1"), 4.0, 11.0, 1.4, 2.6), 110), 1300)
+    mix(out, unit(water), 0, 0.42)
+    knock = unit(lp(slow(hit("brush_down_1", 0.5, fade=0.25), 1.9), 760))
+    for k, (at, g, pan) in enumerate([(0.35, 0.30, -0.35), (2.45, 0.38, -0.15), (4.55, 0.24, 0.05)]):
+        mix(out, unit(creak(0.42, 26, 58, f"creak{k}")), at, g * 0.36, pan)
+        mix(out, knock, at + 0.40, g * 0.55, pan)
+        mix(out, arc(breath(1.25, 420, 0.8, f"oar{k}"), 0.5), at + 0.45, g * 1.1, pan + 0.2)
+    return fade_out(lake(out, 0.26, 1.4, 3600), 1.2)
+
+
 # ─── 계절이 바뀌는 순간 ───────────────────────────────────────────────
 
 

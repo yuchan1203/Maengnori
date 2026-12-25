@@ -26,6 +26,11 @@ namespace Maengnori
         [Header("바뀌는 계절(가을부터 제야까지)과 종각")]
         public AudioClip[] seasons;
         public AudioClip pavilionRise, bellReady;
+        [Header("악보의 줄. 낮은 궁상우각치부터 세 옥타브")]
+        public AudioClip[] song;
+        [Header("조각배의 대금. 가운데 우와 치, 높은 궁상각치의 차례")]
+        public AudioClip[] flute;
+        public AudioClip boat, page, peel;
         [Header("화면")]
         public AudioClip[] plant;
         public AudioClip uiHover, uiClick, uiBuy, uiDeny, uiOpen, uiClose, achievement, unlock;
