@@ -16,6 +16,21 @@ namespace Maengnori
             "maengnori.json";
 #endif
 
+        // 따로 고른 저장에 아직 설정이 없을 때 본뜰 것
+        static string _ownSettings;
+
+        /// <summary>
+        /// 「-save 파일」을 붙여 켜면 그 파일로 논다. 둘러보기 저장이 이렇게 열린다. 실제 기록은 건드리지 않고,
+        /// 소리 크기와 글자 크기만 처음 한 번 본뜬다.
+        /// </summary>
+        public static void Choose(string[] args)
+        {
+            int at = Array.IndexOf(args, "-save");
+            if (at < 0 || at + 1 >= args.Length || args[at + 1].Length == 0) return;
+            _ownSettings = SettingsPath;
+            FileName = args[at + 1];
+        }
+
 #if UNITY_WEBGL && !UNITY_EDITOR
         // 브라우저의 localStorage에 적는다. 적는 즉시 남아 탭을 바로 닫아도 잃지 않고, 같은 사이트 안에서는 놀이의 주소가 바뀌어도 이어진다
         static string Path => FileName;
@@ -116,7 +131,8 @@ namespace Maengnori
         {
             try
             {
-                return Has(SettingsPath) ? JsonUtility.FromJson<SettingState>(Text(SettingsPath)) : null;
+                string from = Has(SettingsPath) ? SettingsPath : _ownSettings;
+                return from != null && Has(from) ? JsonUtility.FromJson<SettingState>(Text(from)) : null;
             }
             catch (Exception e)
             {

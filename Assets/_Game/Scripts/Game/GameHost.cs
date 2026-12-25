@@ -67,6 +67,8 @@ namespace Maengnori
             // 시험마다 저장을 갈라 쓰고 싶을 때 이름을 정한다
             string other = UnityEditor.SessionState.GetString("maengnori.save", "");
             if (other != "") SaveSystem.FileName = other;
+#elif !UNITY_WEBGL
+            SaveSystem.Choose(System.Environment.GetCommandLineArgs());
 #endif
             var data = SaveSystem.Load();
             // 첫 이야기를 다 보기 전에 꺼진 저장은 새 게임으로 친다
@@ -376,9 +378,9 @@ namespace Maengnori
             Sky.Draw();
             Creatures.Draw();
             Water.Draw(Sky.Look.WaterDeep, Sky.Look.WaterShallow);
+            Printer.Shoot();
         }
 
-            Printer.Shoot();
         /// <summary>탭이 가려지거나 닫힌다. 다시 오지 않을 수도 있으니 적어 둔다.</summary>
         void Leave()
         {

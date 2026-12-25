@@ -17,7 +17,19 @@ public static class Build
     }
 
     /// <summary>놀 때 쓰는 실행 파일. 실제 기록(maengnori.json)을 읽고 쓴다.</summary>
-    public static string Real() => Make("Builds/Windows/맥놀이.exe");
+    public static string Real() => Make("Builds/Windows/맥놀이.exe") + Samples("Builds/Windows");
+
+    /// <summary>
+    /// 끝까지 논 저장으로 여는 바로가기를 곁에 둔다. 누를 때마다 사본을 만들어 -save로 넘기므로 실제 기록과 견본은 그대로다.
+    /// 저장은 BalanceSim의 sample로 만든다.
+    /// </summary>
+    static string Samples(string folder)
+    {
+        string to = Path.Combine(folder, "둘러보기");
+        Directory.CreateDirectory(to);
+        foreach (string f in Directory.GetFiles("Tools/Samples")) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);
+        return ", 둘러보기 " + Directory.GetFiles(to).Length + "개";
+    }
 
     /// <summary>확인용 실행 파일. 저장 폴더가 제품 이름으로 갈리므로 이름을 바꿔 만들면 실제 기록을 건드리지 않는다.</summary>
     public static string Check()
@@ -26,7 +38,7 @@ public static class Build
         try
         {
             PlayerSettings.productName = "MaengnoriCheck";
-            return Make("Builds/Check/check.exe");
+            return Make("Builds/Check/check.exe") + Samples("Builds/Check");
         }
         finally
         {
