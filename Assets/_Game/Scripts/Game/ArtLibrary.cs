@@ -24,6 +24,8 @@ namespace Maengnori
         /// <summary>글과 선을 탁본 자국으로 바꾸는 필터의 재질, 그리고 먹을 두드린 바탕.</summary>
         public Material rub;
         public Texture2D rubbing;
+        /// <summary>찍은 호수를 탁본으로 바꾸는 재질.</summary>
+        public Material print;
         [Header("소리")]
         public AudioBank audio;
     }

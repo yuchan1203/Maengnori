@@ -92,7 +92,7 @@ Label { margin: 0; padding: 0; }
 .tool__name--long Label { font-size: 19px; }
 .tool__word { font-size: 18px; }
 
-.pulse { position: absolute; left: 430px; right: 392px; bottom: 32px; align-items: center; }
+.pulse { position: absolute; left: 488px; right: 392px; bottom: 32px; align-items: center; }
 .pulse__in { flex-direction: row; align-items: flex-end; justify-content: center; width: 100%; max-width: 1010px; }
 .pulse__core { flex-grow: 1; flex-shrink: 1; max-width: 740px; min-width: 200px; }
 .pulse__line { flex-direction: row; align-items: center; align-self: center; height: 34px; padding: 0 12px; }
@@ -279,6 +279,16 @@ Label { margin: 0; padding: 0; }
 .hold .hold__how { font-size: 16px; margin-right: 12px; color: var(--mark-dim); }
 .hold--up { flex-direction: column; }
 .hold--up .hold__fill { right: 0; top: auto; height: 0; background-color: rgb(191, 187, 176); }
+
+/* 탁본. 종이 한 장은 화면 밖에서 1200×800점으로 짠다 */
+.print { position: absolute; left: 0; top: 0; width: 1200px; height: 800px; background-color: var(--mark); color: var(--ground); -unity-font-definition: var(--f-seal-b); }
+.print__ink { position: absolute; left: 40px; top: 40px; width: 950px; height: 720px; }
+.print__side { position: absolute; right: 36px; top: 62px; bottom: 58px; width: 150px; align-items: center; }
+.print__when { margin-top: 26px; font-size: 24px; }
+.print__seal { width: 74px; padding: 12px 0 13px 0; align-items: center; background-color: rgb(196, 42, 30); color: var(--mark); }
+.print__shown { align-items: flex-start; }
+.print__page { background-size: 100% 100%; }
+.print__said { height: 30px; margin: 8px 0 -22px 2px; font-size: 20px; }
 
 /* 고요 */
 .still__night { width: 300px; margin-right: 32px; }

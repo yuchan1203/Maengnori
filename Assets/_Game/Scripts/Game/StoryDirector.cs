@@ -329,8 +329,9 @@ namespace Maengnori
             _ui.Story.HideBig();
             yield return Wait(2f);
             _ui.Story.Skippable(false);
+            // 이제 글도 표도 하늘을 따라 흑백이 바뀐다
+            Leave();
             _ui.Open(_ui.Ending);
-            Busy = false;
         }
 
         void ReleaseAll()
@@ -365,11 +366,9 @@ namespace Maengnori
         IEnumerator After()
         {
             Enter();
-            _ui.Story.Day(true);
-            _host.Cam.Cut(Shot.Sunrise, false, 4f);
-            yield return Wait(3.2f);
-            _ui.Open(_ui.Ending);
-            Busy = false;
+            _host.Cam.Cut(Shot.Play, false, 3.4f);
+            yield return Wait(2.4f);
+            Leave();
         }
     }
 }

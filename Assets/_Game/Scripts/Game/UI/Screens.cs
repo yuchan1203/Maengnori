@@ -805,7 +805,6 @@ namespace Maengnori.UI
         readonly Label[] _n = new Label[6];
         readonly Down _say, _time;
         readonly HoldCell _again;
-        public override bool Dismissable => false;
 
         public EndingCard(GameUi ui) : base(ui, "ending")
         {
@@ -842,6 +841,8 @@ namespace Maengnori.UI
         public override void OnOpen()
         {
             _again.Drop();
+            // 설정을 보고 돌아온 때에는 이미 해돋이의 자리에 있다
+            if (UI.Host.Cam.Current != Shot.Sunrise) UI.Host.Cam.Cut(Shot.Sunrise, false, 3f);
             var s = G.Stats;
             _say.Set(Words.Night(G.Perm.nights + 1) + "에 해가 떴다");
             _time.Set(Num.Span(s.playSeconds));
@@ -859,7 +860,11 @@ namespace Maengnori.UI
             }
         }
 
-        public override void OnClose() => _again.Drop();
+        public override void OnClose()
+        {
+            _again.Drop();
+            if (!UI.AnyScreen) UI.Host.Cam.Cut(Shot.Play, false, 3.2f);
+        }
 
         public override void Tick(float dt) => _again.Tick(dt);
     }

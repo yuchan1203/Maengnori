@@ -387,9 +387,9 @@ namespace Maengnori.UI
     public sealed class BrushName : VisualElement
     {
         // 동해 독도 글꼴에서 잰 획의 위끝과 아래끝. 글줄에서 떨어진 거리를 글자 크기의 천분의 몇으로 적는다
-        const string Letters = "고요업적설정천문도봄여름가을겨울제야늦맥놀이번째밤약속은지켜졌다0123456789";
-        static readonly short[] Top = { 493, 521, 573, 533, 581, 533, 578, 587, 496, 687, 458, 532, 436, 566, 478, 664, 459, 490, 501, 551, 681, 441, 523, 525, 597, 568, 688, 456, 451, 488, 583, 446, 420, 459, 432, 452, 461, 475, 461, 454, 454, 454 };
-        static readonly short[] Low = { 128, 104, 177, 161, 171, 119, 112, 153, 104, 252, 103, 132, 64, 152, 83, 238, 116, 67, 130, 161, 254, 50, 122, 88, 247, 171, 271, 96, 61, 73, 257, 54, 3, 36, 11, 23, 238, 22, 19, 37, 23, 35 };
+        const string Letters = "고요업적설정천문도봄여름가을겨울제야늦맥놀이번째밤약속은지켜졌다0123456789탁본새해";
+        static readonly short[] Top = { 493, 521, 573, 533, 581, 533, 578, 587, 496, 687, 458, 532, 436, 566, 478, 664, 459, 490, 501, 551, 681, 441, 523, 525, 597, 568, 688, 456, 451, 488, 583, 446, 420, 459, 432, 452, 461, 475, 461, 454, 454, 454, 567, 687, 495, 536 };
+        static readonly short[] Low = { 128, 104, 177, 161, 171, 119, 112, 153, 104, 252, 103, 132, 64, 152, 83, 238, 116, 67, 130, 161, 254, 50, 122, 88, 247, 171, 271, 96, 61, 73, 257, 54, 3, 36, 11, 23, 238, 22, 19, 37, 23, 35, 181, 242, 118, 138 };
         const float Ascent = 0.706f, Gap = 0.055f, Blank = 0.17f;
 
         readonly float _size;
@@ -444,7 +444,8 @@ namespace Maengnori.UI
     {
         public const float Wide = 58, KeyHigh = 26, NameHigh = 70;
 
-        public static Jeonggan Table(float seed, int n) => new Jeonggan(seed, Jeonggan.Even(n, Wide), new[] { KeyHigh, NameHigh }, false, true);
+        /// <param name="high">이름 칸의 높이. 네 글자를 내려 적으려면 늘린다.</param>
+        public static Jeonggan Table(float seed, int n, float high = NameHigh) => new Jeonggan(seed, Jeonggan.Even(n, Wide), new[] { KeyHigh, high }, false, true);
 
         /// <param name="seal">지금 누를 수 있다는 표시. 숨긴 채로 놓는다.</param>
         public static VisualElement Put(Jeonggan table, string key, string word, out Seal seal)

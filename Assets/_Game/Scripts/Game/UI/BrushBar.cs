@@ -50,7 +50,7 @@ namespace Maengnori.UI
             }
             var tools = new Jeonggan(83, Jeonggan.Even(3, 84), new[] { KeyHigh, High - KeyHigh });
             _undo = Tool(tools, "Z", "되돌리기", () => { UiSound.Click(); _ui.Input.Brush.Undo(); }, () => _ui.Input.Brush.CanUndo);
-            _keep = Tool(tools, "", "간직하기", Keep, () => CanKeep);
+            _keep = Tool(tools, "", Words.Keep, Keep, () => CanKeep);
             _ui.Tip.Attach(_keep, Side.Above, KeepTip);
             Tool(tools, "B", "마치기", () => _ui.Input.ToggleBrush(), null);
 
@@ -68,7 +68,7 @@ namespace Maengnori.UI
         bool Has(int k) => k < G.Perm.saved.Count && G.Perm.saved[k].strokes.Count > 0;
         bool CanKeep => G.Pattern == PatternId.Free && G.Perm.strokes.Count > 0;
 
-        static void KeepTip(Tip t) => t.Name("간직하기").Note("그은 길을 두었다가 다시 쓴다");
+        static void KeepTip(Tip t) => t.Name(Words.Keep).Note("그은 길을 두었다가 다시 쓴다");
 
         void LoadSlot(int k)
         {

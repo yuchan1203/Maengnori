@@ -62,13 +62,14 @@ namespace Maengnori.UI
             AllEcho = "모든 울림", Now = "지금", NthBell = "번째 종",
             Lotus = "연꽃", Instrument = "악기", Stone = "침묵석", Without = "없이", None = "없음", Then = "다음", AutoPlant = "저절로 심기", AutoLearn = "저절로 익히기", AwakeMult = "×1.6",
             Title = "맥놀이", Subtitle = "가라앉은 종",
-            Tune = "악보", MyTune = "내 가락", OldTune = "옛 노래", Found = "되찾은 마디";
+            Tune = "악보", MyTune = "내 가락", OldTune = "옛 노래", Found = "되찾은 마디", Print = "탁본", Keep = "간직하기";
 
         // ─── 알림 ─────────────────────────────────────────────────────
 
         public const string NewPath = "붓에 새 길이 생겼다", NewKoan = "고요에 들 때 화두를 고를 수 있다", Alone = "손을 놓아도 호수가 울린다",
             NewTune = "가락을 적는 악보가 생겼다", Boat = "조각배가 잊은 가락을 싣고 온다", Whole = "노래가 처음부터 끝까지 이어졌다",
-            Guest = "손님이 지나간다. 물결이 닿으면 선물을 준다", Silence = "침묵석이 둘레의 연꽃을 잠재운다", NoTap = "무위의 밤에는 두드리지 못한다";
+            Guest = "손님이 지나간다. 물결이 닿으면 선물을 준다", Silence = "침묵석이 둘레의 연꽃을 잠재운다", NoTap = "무위의 밤에는 두드리지 못한다",
+            PrintKept = "사진 폴더의 맥놀이에 간직했다", PrintLost = "사진 폴더에 적지 못했다";
 
         /// <summary>받침에 맞춰 을과 를을 붙인다.</summary>
         static bool Closed(string noun) => (noun[noun.Length - 1] - '가') % 28 > 0;
@@ -80,7 +81,9 @@ namespace Maengnori.UI
         public static string Awake(int i) => "화두「" + Content.Koans[i].Name + "」" + (Closed(Content.Koans[i].Name) ? "을" : "를") + " 깨쳤다. " + AllEcho + " " + AwakeMult;
         /// <summary>몇 번째 밤인지. 새 밤의 이름으로도 쓴다.</summary>
         public static string Night(int n) => n + "번째 밤";
-        public static string Phrase => "잊힌 한 마디를 되찾았다. " + AllEcho + " +5%";
+        /// <summary>지금의 계절. 끝을 본 첫날만은 새해다.</summary>
+        public static string Season(Game g) => g.Perm.finished && g.Perm.days == 0 ? "새해" : Content.Acts[g.SeasonNow].Season;
+        public static string Phrase(Game g) => "잊힌 한 마디를 되찾았다" + (g.Perm.finished ? "" : ". " + AllEcho + " +5%");
         public static string Feat(int i) => "업적「" + Boons.Title(i) + "」" + AllEcho + " +5%";
         public static string Milestone(Game g, int tone, int n) => Content.Tones[tone].Name + " " + Lotus + " " + n + "송이, " + Echo + " " + Num.Mult(2 + 0.15 * g.StarLevel(StarId.Bang));
         public static string Target(int kind) => kind == 0 ? "얼음꽃이 맺혔다. 겹친 물결에 핀다" : "새싹이 돋았다. 상생에 핀다";

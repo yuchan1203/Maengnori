@@ -31,6 +31,7 @@ namespace Maengnori
         public LakeInput Input { get; private set; }
         public StoryDirector Story { get; private set; }
         public AudioDirector Audio { get; private set; }
+        public Printer Printer { get; private set; }
 
         /// <summary>타이틀을 지나 플레이가 시작됐는가.</summary>
         public bool Started { get; private set; }
@@ -105,7 +106,8 @@ namespace Maengnori
             Input.Init(this);
             Story.Init(this);
             Audio.Init(this);
-            if (Game.Perm.finished) Sky.Dawn = 1;
+            Printer = Child<Printer>("Printer");
+            Printer.Init(this);
             ApplySettings();
             Web.Watch(Leave);
             int.TryParse(Web.Read(FitKey), out _fitted);
@@ -220,8 +222,8 @@ namespace Maengnori
             Lake.Snap();
             Pavilion.Snap();
             Boats.Snap();
-            Sky.Dawn = Game.Perm.finished ? 1 : 0;
-            Sky.SetSeason(Game.Perm.act, true);
+            Sky.Follow();
+            Sky.SetSeason(Game.SeasonNow, true);
             Creatures.ClearLanterns();
             Story.StopAll();
             Input.EndBrush();
@@ -246,7 +248,7 @@ namespace Maengnori
             ViewTime += dt;
             Input.Tick(dt);
             // 타이틀 뒤나 창에 가린 호수에는 조각배가 오지 않는다
-            Game.Unwatched = Input.Mode != InputMode.Play;
+            Game.Unwatched = !Input.OnLake;
             if (Started || HadSave) Game.Tick(dt * Slow * Speed);
 
             var sim = Game.Sim;
@@ -376,6 +378,7 @@ namespace Maengnori
             Water.Draw(Sky.Look.WaterDeep, Sky.Look.WaterShallow);
         }
 
+            Printer.Shoot();
         /// <summary>탭이 가려지거나 닫힌다. 다시 오지 않을 수도 있으니 적어 둔다.</summary>
         void Leave()
         {

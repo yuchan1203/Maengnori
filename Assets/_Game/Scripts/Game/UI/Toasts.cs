@@ -14,6 +14,8 @@ namespace Maengnori.UI
         readonly List<(VisualElement e, float until)> _live = new List<(VisualElement, float)>();
         // 줄마다 뜨지 않고 통째로 뜬다. 필터 하나마다 그림 한 장을 따로 그린다
         readonly VisualElement _lines;
+        readonly InkWash _wash;
+        static readonly Color Night = Ink.A(Palette.Shade, 0.86f), Noon = Ink.A(Palette.Leaf, 0.92f);
         float _t, _gap, _shown = 1;
 
         public ToastList()
@@ -21,9 +23,9 @@ namespace Maengnori.UI
             pickingMode = PickingMode.Ignore;
             AddToClassList("toasts");
             // 먹은 줄마다 깔지 않고 한 장으로 깐다. 아랫줄의 먹이 윗줄의 글을 덮지 않는다
-            var wash = new InkWash(Ink.A(Palette.Shade, 0.86f));
-            wash.AddToClassList("toasts__wash");
-            Add(wash);
+            _wash = new InkWash(Night);
+            _wash.AddToClassList("toasts__wash");
+            Add(_wash);
             Add(_lines = Ui.Box("toasts__in").Rubbed(Rub.Small, 70));
         }
 
@@ -33,6 +35,13 @@ namespace Maengnori.UI
             if (_wait.Count > 12) return;
             mark?.AddToClassList("toast__mark");
             _wait.Enqueue(Ui.Box("toast", mark, Ui.Text(text, "toast__text")));
+        }
+
+        /// <summary>해가 떠 있는 동안에는 흰 종이에 먹으로 적는다.</summary>
+        public void Day(bool on)
+        {
+            EnableInClassList("day", on);
+            _wash.Tint = on ? Noon : Night;
         }
 
         public void ClearAll()

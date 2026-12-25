@@ -162,6 +162,7 @@ namespace Maengnori
                 case "brushDown": Fx(_bank.brushDown, 0.8f); break;
                 case "loop": Fx(_bank.loopClose, 0.8f); break;
                 case "page": Fx(_bank.page, 0.7f, Random.Range(0.96f, 1.05f), 0.08f); break;
+                case "peel": Fx(_bank.peel, 0.8f, Random.Range(0.97f, 1.03f), 0.2f); break;
                 case "wipe": Fx(_bank.uiClick, 0.45f, 0.72f, 0.03f); break;
                 case "scroll": Fx(_bank.scrollOpen, 0.8f); break;
                 case "roll": Fx(_bank.scrollClose, 0.7f); break;
@@ -429,7 +430,10 @@ namespace Maengnori
         {
             if (_bank == null) return;
             _direct = 0;
-            int season = Mathf.Clamp(G.Perm.act, 0, 5);
+            bool busy = _host.Story.Busy;
+            int season = Mathf.Clamp(G.SeasonNow, 0, 5);
+            // 끝 노래가 다 흐르고 나면 호수는 제 소리로 돌아온다
+            if (_ended && !busy && !_dawn.isPlaying) _ended = false;
             var pad = _host.Started || _host.HadSave ? _bank.pads[season] : _bank.title;
             // 브라우저는 처음 누를 때까지 소리를 내지 않고, 그 전에 튼 것은 쌓았다가 한꺼번에 낸다. 풀어만 두고 기다린다.
             // 처음 누르는 것은 대개 「시작」이라, 첫 화면의 음악이 아니라 놀이의 것을 풀어 둔다
@@ -440,12 +444,11 @@ namespace Maengnori
                 _cues.Clear();
                 return;
             }
-            bool busy = _host.Story.Busy;
             _duck = Mathf.MoveTowards(_duck, 1, dt * 0.35f);
             _noteLevel = Mathf.MoveTowards(_noteLevel, _ended ? 0.22f : busy ? 0.45f : 1, dt * 1.2f);
             // 조각배와 노래를 주고받는 동안에는 호수가 숨을 죽인다
             _hush = Mathf.MoveTowards(_hush, G.BoatHushes ? 0.22f : 1, dt * 1.5f);
-            _musicFade = Mathf.MoveTowards(_musicFade, _ended || G.Perm.finished ? 0 : 1, dt * 0.3f);
+            _musicFade = Mathf.MoveTowards(_musicFade, _ended || busy && G.Perm.finished ? 0 : G.Perm.finished ? 0.7f : 1, dt * 0.3f);
             if (_risePending && !_host.Story.Due) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
             Edges();
 

@@ -126,6 +126,9 @@ namespace Maengnori.EditorTools
             a.lantern = Mat("Lantern", "Lantern");
             a.ambience = Mat("Ambience", "Ambience");
             a.mote = Mat("Mote", "Mote");
+            a.print = Mat("Print", "Print");
+            a.print.SetTexture("_Noise", a.rub.GetTexture("_Noise"));
+            a.print.SetTexture("_Ground", a.rubbing);
             a.panel = BuildPanel();
             a.audio = BuildAudio();
             a.style = AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "Art/UI/Maengnori.uss");

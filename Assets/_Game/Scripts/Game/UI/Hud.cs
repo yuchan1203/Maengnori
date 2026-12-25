@@ -29,7 +29,8 @@ namespace Maengnori.UI
         readonly Breaths _breaths = new Breaths();
         readonly VisualElement[] _slots = new VisualElement[4], _slotSeals = new VisualElement[4], _stoneCells = new VisualElement[Content.StonesPerAct], _stoneFills = new VisualElement[Content.StonesPerAct];
         readonly Label[] _stonePct = new Label[Content.StonesPerAct];
-        VisualElement _toolBrush, _toolSky, _toolStill, _toolScore;
+        VisualElement _toolBrush, _toolSky, _toolStill, _toolScore, _toolPrint, _toolSet, _toolEnd;
+        bool _day;
         float _slow, _stoneFlash, _pulseFlash, _fresh, _spend;
         int _streak, _act = -1;
         float _streakAge = 99;
@@ -258,7 +259,11 @@ namespace Maengnori.UI
                 _slots[i] = KeyCell.Put(_band, (i + 1).ToString(), Content.Instruments[i].Name, out var seal);
                 _slotSeals[i] = seal;
                 _slots[i].Press(() => Play(k), () => G.CanPlay(k));
-                _ui.Tip.Attach(_slots[i], Side.Above, t => t.Name(Content.Instruments[k].Name).Play(Scenes.Of((InstrumentId)k)).Note(Words.Play((InstrumentId)k)).Say("쓰는 맥", Num.Percent(Content.Instruments[k].PulseCost)));
+                _ui.Tip.Attach(_slots[i], Side.Above, t =>
+                {
+                    t.Name(Content.Instruments[k].Name).Play(Scenes.Of((InstrumentId)k)).Note(Words.Play((InstrumentId)k));
+                    if (!G.Perm.finished) t.Say("쓰는 맥", Num.Percent(Content.Instruments[k].PulseCost));
+                });
                 _slots[i].RegisterCallback<PointerEnterEvent>(_ => _spend = (float)Content.Instruments[k].PulseCost);
                 _slots[i].RegisterCallback<PointerLeaveEvent>(_ => _spend = 0);
             }
@@ -288,13 +293,15 @@ namespace Maengnori.UI
 
         void BuildTools()
         {
-            _tools = KeyCell.Table(41, 6);
+            _tools = KeyCell.Table(41, 7);
             _toolBrush = Tool(Boons.Brush, "B", () => _ui.Input.ToggleBrush(), t => t.Name(Boons.Brush).Play(Scene.Path).Note("길을 그으면 연꽃이 그 길로 옮겨 온다"));
             _toolScore = Tool(Words.Tune, "D", () => _ui.ToggleScore(), t => t.Name(Words.Tune).Play(Scene.Song).Note("칸에 음을 적으면 호수가 그대로 울린다"));
             _toolStill = Tool(Boons.Still, "Q", () => _ui.Toggle(_ui.Still), t => t.Name(Boons.Still).Play(Scene.Rest).Note("모은 것을 내려놓고 여운을 얻는다").Say("얻을 여운", "+" + Num.Format(G.AfterglowGain)));
             _toolSky = Tool(Boons.Sky, "S", () => _ui.Toggle(_ui.Sky), t => t.Name(Boons.Sky).Play(Scene.Kindle).Note("여운으로 별자리를 켠다").Say("가진 여운", Num.Format(G.Perm.afterglow)).Say("켠 별", Content.LitStars(G) + " / " + Content.Stars.Length));
             Tool("업적", "A", () => _ui.Toggle(_ui.Feats), t => t.Name("업적").Say(Words.AllEcho, Num.Mult(G.AchievementMult)));
-            Tool("설정", "Esc", () => _ui.Toggle(_ui.Settings), null);
+            _toolPrint = Tool(Words.Print, "P", () => _ui.TogglePrint(), t => t.Name(Words.Print).Note("지금 보이는 호수를 종이에 뜬다"));
+            _toolSet = Tool("설정", "Esc", () => _ui.Toggle(_ui.Settings), null);
+            _toolEnd = Tool("맺음", "Esc", () => _ui.Open(_ui.Ending), null);
             Add(Ui.Box("tools", _tools));
             Under(new Vector4(90, 60, 70, 80), _tools);
         }
@@ -358,8 +365,10 @@ namespace Maengnori.UI
             _rule.EnableInClassList("rule--fresh", _fresh > 0 && g.StoneActive && g.StoneProgress < 0.35);
 
             bool fever = g.Run.feverLeft > 0;
-            _pulse.Show(g.PulseUnlocked);
-            if (g.PulseUnlocked)
+            // 끝을 본 뒤에는 맥을 모으지 않고, 악기만 남아 마음대로 울린다
+            _pulse.Show(g.PulseUnlocked || g.Perm.finished);
+            _core.Show(!g.Perm.finished);
+            if (g.PulseUnlocked && !g.Perm.finished)
             {
                 _wave.Set((float)g.Run.pulse, fever ? g.Run.feverLeft / g.FeverSeconds : 0, _host.ViewTime, _spend);
                 // 맥놀이가 아직 손에 익지 않았으면 글자를 뒤집어 누를 때임을 알린다
@@ -395,12 +404,16 @@ namespace Maengnori.UI
             string way = !koan || g.Perm.enlightened[g.Run.koan] ? "" : g.WillEnlighten ? "  " + Boons.Awake : "  " + Num.Percent(Toward(g.Run.echoTotal, g.EnlightenAt));
             _koan.Set(koan, Content.Koans[g.Run.koan].Name + way);
 
-            _season.Set(g.Act.Season);
+            bool over = g.Perm.finished;
+            _season.Set(Words.Season(g));
+            _echoBox.Show(!over);
+            _stone.Show(!over);
+            Day(over && _host.Sky.Dawn > 0.5f);
             bool finale = g.InFinale;
             _stoneTable.Show(!finale && (g.StoneActive || g.Perm.stones > 0));
             _rule.Show(!finale && g.StoneActive);
             _called.Show(finale);
-            _finale.Show(finale && !g.Perm.finished);
+            _finale.Show(finale && !over);
             if (finale)
             {
                 _namesCount.Set(g.Perm.bell + " / " + Content.BellCount);
@@ -437,19 +450,19 @@ namespace Maengnori.UI
                 _pulseMult.Show(can || fever);
                 _pulseMult.Set(fever ? Num.Mult(g.Run.feverMult) : Num.LiveMult(g.FeverMultAt(Math.Max(1, g.Run.pulse))));
             }
-            int bands = 0, tools = 2;
+            int bands = 0, tools = 1;
             for (int i = 0; i < 4; i++)
             {
                 bool on = g.InstrumentUnlocked(i);
                 _slots[i].Show(on);
                 if (on) bands++;
-                _slotSeals[i].Show(g.CanPlay(i));
+                _slotSeals[i].Show(!over && g.CanPlay(i));
                 _slots[i].EnableInClassList("col--off", !g.CanPlay(i));
             }
             _band.Show(bands > 0);
             _band.Fit(bands);
             _toolScore[1].EnableInClassList("cell--on", _ui.ScoreOn);
-            foreach (var (tool, on) in new[] { (_toolBrush, g.BrushUnlocked), (_toolScore, g.ScoreUnlocked), (_toolStill, g.StillUnlocked), (_toolSky, g.StarsUnlocked) })
+            foreach (var (tool, on) in new[] { (_toolBrush, g.BrushUnlocked), (_toolScore, g.ScoreUnlocked), (_toolStill, g.StillUnlocked && !over), (_toolSky, g.StarsUnlocked && !over), (_toolPrint, _ui.CanPrint), (_toolSet, !over), (_toolEnd, over) })
             {
                 tool.Show(on);
                 if (on) tools++;
@@ -457,6 +470,21 @@ namespace Maengnori.UI
             _tools.Fit(tools);
             Call(_toolSky, _ui.AnyStarAffordable());
             Call(_toolStill, g.StillUnlocked && g.AfterglowGain >= Math.Max(8, g.Perm.afterglowTotal * 0.5));
+        }
+
+        /// <summary>끝을 본 뒤, 해가 떠 있는 동안에는 흰 종이에 먹으로 적는다.</summary>
+        void Day(bool on)
+        {
+            if (_day == on) return;
+            _day = on;
+            EnableInClassList("day", on);
+            _back.Show(!on);
+            foreach (var table in new[] { _tools, _band })
+            {
+                table.Line = on ? Palette.Ground : Palette.Mark;
+                table.Repaint();
+            }
+            _ui.Toasts.Day(on);
         }
 
         /// <summary>큰 수가 목표까지 온 길. 자릿수로 재어, 멀었을 때에도 움직임이 보인다.</summary>

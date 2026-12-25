@@ -30,6 +30,7 @@ namespace Maengnori.UI
         public SettingScreen Settings { get; private set; }
         public OfflineCard Offline { get; private set; }
         public EndingCard Ending { get; private set; }
+        public PrintScreen Print { get; private set; }
 
         PanelSettings _panel;
         Label _noticeText;
@@ -95,6 +96,7 @@ namespace Maengnori.UI
             Root.Add(Settings = new SettingScreen(this));
             Root.Add(Offline = new OfflineCard(this));
             Root.Add(Ending = new EndingCard(this));
+            Root.Add(Print = new PrintScreen(this));
             Root.Add(Tip);
             _hudGate = new PickGate(Hud);
             _shopGate = new PickGate(Shop);
@@ -182,11 +184,23 @@ namespace Maengnori.UI
         /// <summary>상점과 악보를 바꿔 편다.</summary>
         public void ToggleScore()
         {
-            if (!ScoreOn && (!G.ScoreUnlocked || Host.Input.Mode != InputMode.Play)) return;
+            if (!ScoreOn && (!G.ScoreUnlocked || !Host.Input.OnLake)) return;
             ScoreOn = !ScoreOn;
             Tip.Close();
             Tip.Panel = ScoreOn ? Sheet : Shop;
             UiSound.Play?.Invoke(ScoreOn ? "scroll" : "roll");
+        }
+
+        /// <summary>한 계절을 나면 호수를 탁본으로 뜰 수 있다. 웹에는 그림을 남길 폴더가 없다.</summary>
+        public bool CanPrint => !Web.On && (G.Perm.act > 0 || G.Perm.finished);
+
+        public void TogglePrint()
+        {
+            if (_open == Print) { Dismiss(); return; }
+            if (!CanPrint || !Host.Input.OnLake) return;
+            Print.Take();
+            Open(Print);
+            UiSound.Play?.Invoke("peel");
         }
 
         /// <summary>연출 동안 HUD와 상점을 치운다.</summary>
@@ -324,9 +338,9 @@ namespace Maengnori.UI
                     if (e.Value == 0) Toasts.Push(Words.Boat);
                     break;
                 case GameEventKind.PhraseFound:
-                    Floats.Pop(new Vector3(e.X, 2.4f * G.BoatScale, e.Y), Words.Echo + " +" + Num.Format(e.Value), 32, 2.4f);
+                    if (e.Value > 0) Floats.Pop(new Vector3(e.X, 2.4f * G.BoatScale, e.Y), Words.Echo + " +" + Num.Format(e.Value), 32, 2.4f);
                     if (e.Index < 0) break;
-                    Toasts.Push(Words.Phrase);
+                    Toasts.Push(Words.Phrase(G));
                     if (G.SongWhole) Toasts.Push(Words.Whole);
                     break;
                 case GameEventKind.TargetSpawned:
@@ -353,13 +367,14 @@ namespace Maengnori.UI
         {
             bool started = Host.Started, finished = G.Perm.finished;
             bool brush = Host.Input.BrushOn, still = Host.Input.StillOn;
-            bool hud = started && !_cinema && !finished && !(_open != null && _open.Covers);
-            bool tools = hud && !brush && !still;
+            // 끝을 본 뒤에는 셈과 상점이 물러나고 도구 몇 가지만 남는다
+            bool lake = started && !_cinema && !(_open != null && _open.Covers), hud = lake && !finished;
+            bool tools = lake && !brush && !still;
             Hud.EnableInClassList("hud--off", !tools || AnyScreen);
             // 흐려지는 동안에도 클릭을 가로채지 않는다. 다 흐려지면 그리지도 않는다.
             // 켜질 때는 한 프레임 늦게 받아, 타이틀을 누른 손이 막 나타난 단추까지 누르지 않게 한다.
             // 창이 막 열려 아직 손을 받지 않는 사이에 그 뒤의 단추가 눌리지도 않게 한다
-            bool shopOn = hud && !still, sheetOn = shopOn && ScoreOn && !AnyScreen;
+            bool shopOn = hud && !still, sheetOn = lake && !still && ScoreOn && !AnyScreen;
             if (_hudGate.Open && !tools) Tip.Close();
             _hudGate.Set(tools && _toolsWas && !AnyScreen);
             _shopGate.Set(shopOn && _shopWas && !AnyScreen && !ScoreOn);
@@ -384,7 +399,7 @@ namespace Maengnori.UI
                 if (_sheetGone > 0 && (_sheetGone -= dt) <= 0) Sheet.Show(false);
             }
             // 상점이 실제로 가리는 폭. 화면 비율과 글자 크기에 따라 달라진다
-            float wide = Root.resolvedStyle.width, shop = Shop.resolvedStyle.width, side = hud && !still && wide > 1 && shop > 1 ? shop : 0;
+            float wide = Root.resolvedStyle.width, shop = Shop.resolvedStyle.width, side = (hud || sheetOn) && !still && wide > 1 && shop > 1 ? shop : 0;
             Host.Cam.PanelShare = side > 0 ? Mathf.Min(0.4f, side / wide) : 0;
             Host.Cam.PageShare = _open == Ending && wide > 1 ? Mathf.Min(0.5f, EndingCard.Covered / wide) : 0;
 
@@ -417,10 +432,10 @@ namespace Maengnori.UI
             }
             Guide.Tick(dt, G, !hud || brush || still || AnyScreen);
             if (still && !Input.StillHolding && !_cinema) Guide.Ask(Move.Hold, Lake(new Vector2(0.30f, -0.34f)));
-            else if (brush && hud && !Input.Brush.Drawing && G.Pattern == PatternId.Scatter && G.Stats.strokesDrawn == 0)
+            else if (brush && lake && !Input.Brush.Drawing && G.Pattern == PatternId.Scatter && G.Stats.strokesDrawn == 0)
                 Guide.Ask(Move.Drag, Lake(Vector2.zero), Lake(new Vector2(0.62f, 0)) + new Vector2(0, Lake(new Vector2(0, -0.62f)).y - Lake(Vector2.zero).y));
             Guide.Animate(dt);
-            Toasts.Tick(dt, !hud || AnyScreen);
+            Toasts.Tick(dt, !lake || AnyScreen);
             Story.Beside(side);
             Story.Tick(dt);
             Floats.Tick(dt, Host.MainCamera);

@@ -43,14 +43,17 @@ namespace Maengnori
             !_host.Started ? (_ui.AnyScreen ? InputMode.Screen : InputMode.Title)
             : _ui.AnyScreen ? InputMode.Screen
             : _host.Story.Busy ? InputMode.Story
-            : G.Perm.finished ? InputMode.After
             : StillOn ? InputMode.Still
-            : BrushOn ? InputMode.Brush : InputMode.Play;
+            : BrushOn ? InputMode.Brush
+            : G.Perm.finished ? InputMode.After : InputMode.Play;
+
+        /// <summary>호수를 바로 만지고 있다. 끝을 본 뒤에도 같다.</summary>
+        public bool OnLake => Mode == InputMode.Play || Mode == InputMode.After;
 
         public void ToggleBrush()
         {
             if (BrushOn) { EndBrush(); return; }
-            if (!G.BrushUnlocked || Mode != InputMode.Play) return;
+            if (!G.BrushUnlocked || !OnLake) return;
             BrushOn = true;
             Brush.Begin();
             _host.Lake.BrushMode = true;
@@ -131,13 +134,11 @@ namespace Maengnori
                     if (press) _host.Story.Skip();
                     break;
                 case InputMode.After:
-                    if (press) _ui.Open(_ui.Ending);
-                    break;
                 case InputMode.Play: Play(press, held, over, hit, onLake, dt); break;
                 case InputMode.Brush: Draw(press, held, hit, onLake); break;
                 case InputMode.Still: Still(press, held, over, onLake, dt); break;
             }
-            if (mode != InputMode.Play) Drop();
+            if (mode != InputMode.Play && mode != InputMode.After) Drop();
         }
 
         void View(Mouse mouse, InputMode mode, bool over, float dt)
@@ -283,12 +284,16 @@ namespace Maengnori
             bool space = kb.spaceKey.wasPressedThisFrame, enter = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
             if (mode == InputMode.Title) { if (space || enter) _host.Begin(); return; }
             if (mode == InputMode.Story) { if (space || enter) _host.Story.Skip(); return; }
-            // 끝맺음에서 설정을 열어 둔 때에도 놀이의 창으로 새지 않는다
-            if (G.Perm.finished || mode == InputMode.Still) return;
-            if (kb.sKey.wasPressedThisFrame && G.StarsUnlocked) _ui.Toggle(_ui.Sky);
-            else if (kb.qKey.wasPressedThisFrame && G.StillUnlocked) _ui.Toggle(_ui.Still);
+            if (mode == InputMode.Still) return;
+            bool after = G.Perm.finished;
+            if (enter && _ui.Print.Shown() && mode == InputMode.Screen) { _ui.Print.Keep(); return; }
+            // 끝맺음에서 연 창에서는 다른 창으로 새지 않는다
+            if (after && mode == InputMode.Screen && !_ui.Feats.Shown() && !_ui.Print.Shown()) return;
+            if (kb.sKey.wasPressedThisFrame && G.StarsUnlocked && !after) _ui.Toggle(_ui.Sky);
+            else if (kb.qKey.wasPressedThisFrame && G.StillUnlocked && !after) _ui.Toggle(_ui.Still);
             else if (kb.aKey.wasPressedThisFrame) _ui.Toggle(_ui.Feats);
             else if (kb.dKey.wasPressedThisFrame) _ui.ToggleScore();
+            else if (kb.pKey.wasPressedThisFrame) _ui.TogglePrint();
             mode = Mode; // 방금 창을 열었으면 함께 눌린 다른 키는 버린다
             if (mode == InputMode.Screen) return;
             if (kb.bKey.wasPressedThisFrame) ToggleBrush();
@@ -299,6 +304,11 @@ namespace Maengnori
                 else if (Brush.CanUndo) Brush.Undo();
                 else return;
                 UiSound.Click();
+                return;
+            }
+            if (after)
+            {
+                for (int i = 0; i < 4; i++) if (kb[Key.Digit1 + i].wasPressedThisFrame) _ui.Hud.Play(i);
                 return;
             }
             if (space && G.PulseUnlocked && !G.ReleasePulse()) UiSound.Deny();
@@ -317,9 +327,9 @@ namespace Maengnori
                 case InputMode.Story: _host.Story.Skip(); break;
                 case InputMode.Still: CancelStill(); break;
                 case InputMode.Brush: EndBrush(); break;
-                case InputMode.After: _ui.Open(_ui.Ending); break;
                 default:
                     if (_ui.ScoreOn) _ui.ToggleScore();
+                    else if (G.Perm.finished) _ui.Open(_ui.Ending);
                     else _ui.Open(_ui.Settings);
                     break;
             }
