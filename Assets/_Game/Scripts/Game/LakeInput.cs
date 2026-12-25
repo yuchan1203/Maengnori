@@ -133,7 +133,7 @@ namespace Maengnori
                 case InputMode.After:
                     if (press) _ui.Open(_ui.Ending);
                     break;
-                case InputMode.Play: Play(press, held, over, onLake, dt); break;
+                case InputMode.Play: Play(press, held, over, hit, onLake, dt); break;
                 case InputMode.Brush: Draw(press, held, hit, onLake); break;
                 case InputMode.Still: Still(press, held, over, onLake, dt); break;
             }
@@ -155,7 +155,7 @@ namespace Maengnori
             if (mouse.middleButton.wasPressedThisFrame && !over) _host.Cam.ResetView();
         }
 
-        void Play(bool press, bool held, bool over, bool onLake, float dt)
+        void Play(bool press, bool held, bool over, bool hit, bool onLake, float dt)
         {
             var lake = _host.Lake;
             bool can = G.CanTap;
@@ -167,6 +167,7 @@ namespace Maengnori
                 bool path = G.Layout.StrokeCount > 0 && G.Sim.Nearest(_lake.x, _lake.y, G.TapRadius, onPathOnly: true) >= 0;
                 lake.CursorColor = Palette.Lin(path ? Palette.Gold : Palette.Paper);
             }
+            if (press && hit && Boat()) return;
             if (press && onLake)
             {
                 if (!can)
@@ -207,6 +208,18 @@ namespace Maengnori
             if (!onLake || over) { _repeat = 0; return; }
             _repeat += RepeatEvery;
             G.Tap(_lake.x, _lake.y);
+        }
+
+        /// <summary>조각배와 그 앞의 꽃을 눌렀는가. 앉은 사람은 물 위로 솟아 있어 그 높이에서도 살핀다.</summary>
+        bool Boat()
+        {
+            if (!G.BoatSings) return false;
+            if (G.TouchBoat(_lake.x, _lake.y)) return true;
+            var ray = _host.Cam.Main.ScreenPointToRay(Mouse.current.position.ReadValue());
+            float high = 0.55f * G.BoatScale;
+            var p = ray.origin + ray.direction * ((high - ray.origin.y) / ray.direction.y);
+            var off = new Vector2(p.x - G.Boat.X, p.z - G.Boat.Y);
+            return off.magnitude < 0.75f * G.BoatScale && G.TouchBoat(G.Boat.X, G.Boat.Y);
         }
 
         void Draw(bool press, bool held, bool hit, bool onLake)
@@ -275,6 +288,7 @@ namespace Maengnori
             if (kb.sKey.wasPressedThisFrame && G.StarsUnlocked) _ui.Toggle(_ui.Sky);
             else if (kb.qKey.wasPressedThisFrame && G.StillUnlocked) _ui.Toggle(_ui.Still);
             else if (kb.aKey.wasPressedThisFrame) _ui.Toggle(_ui.Feats);
+            else if (kb.dKey.wasPressedThisFrame) _ui.ToggleScore();
             mode = Mode; // 방금 창을 열었으면 함께 눌린 다른 키는 버린다
             if (mode == InputMode.Screen) return;
             if (kb.bKey.wasPressedThisFrame) ToggleBrush();
@@ -304,7 +318,10 @@ namespace Maengnori
                 case InputMode.Still: CancelStill(); break;
                 case InputMode.Brush: EndBrush(); break;
                 case InputMode.After: _ui.Open(_ui.Ending); break;
-                default: _ui.Open(_ui.Settings); break;
+                default:
+                    if (_ui.ScoreOn) _ui.ToggleScore();
+                    else _ui.Open(_ui.Settings);
+                    break;
             }
         }
     }

@@ -176,6 +176,8 @@ namespace Maengnori.UI
     public static class UiSound
     {
         public static Action<string> Play;
+        /// <summary>악보에 적은 음 하나를 바로 들려준다.</summary>
+        public static Action<int> Note;
         static float _last;
         public static void Hover()
         {

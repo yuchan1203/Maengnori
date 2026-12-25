@@ -20,6 +20,9 @@ namespace Maengnori.UI
         public TitleScreen Title { get; private set; }
         public Hud Hud { get; private set; }
         public ShopPanel Shop { get; private set; }
+        public ScoreSheet Sheet { get; private set; }
+        /// <summary>상점 자리에 악보를 펴 두었다.</summary>
+        public bool ScoreOn { get; private set; }
         public BrushBar BrushBar { get; private set; }
         public StillScreen Still { get; private set; }
         public SkyScreen Sky { get; private set; }
@@ -34,8 +37,10 @@ namespace Maengnori.UI
         SheetScreen _open, _back;
         bool _cinema;
         float _titleAlpha = 1, _hudAlpha;
-        PickGate _hudGate, _shopGate, _titleGate;
-        bool _toolsWas, _shopWas;
+        PickGate _hudGate, _shopGate, _sheetGate, _titleGate;
+        bool _toolsWas, _shopWas, _sheetWas, _told;
+        float _sheetGone;
+        PhraseStrip _phrase;
         Vector2 _tapAt;
         MarkLayer _marks;
         // 두드려 번 울림을 세기 시작한 값과, 지난 프레임까지의 값
@@ -66,12 +71,14 @@ namespace Maengnori.UI
             Root.Add(grain);
             Tip = new Tip(host.Art.rubbing);
             Root.Add(_marks = new MarkLayer());
+            Root.Add(_phrase = new PhraseStrip());
             Root.Add(Floats = new FloatLayer());
             Root.Add(Hud = new Hud(this));
             Guide = new GuideLine(this);
             Root.Add(Toasts = new ToastList());
             Root.Add(BrushBar = new BrushBar(this));
             Root.Add(Shop = new ShopPanel(this));
+            Root.Add(Sheet = new ScoreSheet(this));
             Tip.Panel = Shop;
             // 손은 상점과 단추 위를 짚어야 하므로 그것들 뒤에 얹는다
             Root.Add(Guide);
@@ -91,11 +98,15 @@ namespace Maengnori.UI
             Root.Add(Tip);
             _hudGate = new PickGate(Hud);
             _shopGate = new PickGate(Shop);
+            _sheetGate = new PickGate(Sheet);
+            _sheetGate.Set(false);
             _titleGate = new PickGate(Title);
             _noticeBox.Show(false);
             Title.Refresh(host);
             Hud.AddToClassList("hud--off");
             Shop.AddToClassList("shop--away");
+            Sheet.AddToClassList("shop--away");
+            Sheet.Show(false);
             ApplyScale();
         }
 
@@ -168,6 +179,16 @@ namespace Maengnori.UI
             return Root.panel.Pick(p) != null;
         }
 
+        /// <summary>상점과 악보를 바꿔 편다.</summary>
+        public void ToggleScore()
+        {
+            if (!ScoreOn && (!G.ScoreUnlocked || Host.Input.Mode != InputMode.Play)) return;
+            ScoreOn = !ScoreOn;
+            Tip.Close();
+            Tip.Panel = ScoreOn ? Sheet : Shop;
+            UiSound.Play?.Invoke(ScoreOn ? "scroll" : "roll");
+        }
+
         /// <summary>연출 동안 HUD와 상점을 치운다.</summary>
         public void Cinema(bool on)
         {
@@ -223,6 +244,9 @@ namespace Maengnori.UI
             ApplyScale();
             Title.Refresh(Host);
             Shop.Forget();
+            Sheet.Forget();
+            ScoreOn = _told = false;
+            Tip.Panel = Shop;
             Hud.Forget();
             Guide.Forget();
             Feats.Forget();
@@ -296,6 +320,15 @@ namespace Maengnori.UI
                 case GameEventKind.BellRung:
                     if (!G.Perm.finished) Pop(Words.Afterglow + " +" + Num.Format(e.Value), 34, 2.4f);
                     break;
+                case GameEventKind.BoatCame:
+                    if (e.Value == 0) Toasts.Push(Words.Boat);
+                    break;
+                case GameEventKind.PhraseFound:
+                    Floats.Pop(new Vector3(e.X, 2.4f * G.BoatScale, e.Y), Words.Echo + " +" + Num.Format(e.Value), 32, 2.4f);
+                    if (e.Index < 0) break;
+                    Toasts.Push(Words.Phrase);
+                    if (G.SongWhole) Toasts.Push(Words.Whole);
+                    break;
                 case GameEventKind.TargetSpawned:
                     Toasts.Push(Words.Target(e.Index));
                     break;
@@ -326,16 +359,30 @@ namespace Maengnori.UI
             // 흐려지는 동안에도 클릭을 가로채지 않는다. 다 흐려지면 그리지도 않는다.
             // 켜질 때는 한 프레임 늦게 받아, 타이틀을 누른 손이 막 나타난 단추까지 누르지 않게 한다.
             // 창이 막 열려 아직 손을 받지 않는 사이에 그 뒤의 단추가 눌리지도 않게 한다
-            bool shopOn = hud && !still;
+            bool shopOn = hud && !still, sheetOn = shopOn && ScoreOn && !AnyScreen;
             if (_hudGate.Open && !tools) Tip.Close();
             _hudGate.Set(tools && _toolsWas && !AnyScreen);
-            _shopGate.Set(shopOn && _shopWas && !AnyScreen);
+            _shopGate.Set(shopOn && _shopWas && !AnyScreen && !ScoreOn);
+            _sheetGate.Set(sheetOn && _sheetWas);
             _toolsWas = tools;
-            _shopWas = shopOn;
+            _shopWas = shopOn && !ScoreOn;
+            _sheetWas = sheetOn;
             _titleGate.Set(!started && !AnyScreen);
             _hudAlpha = Mathf.MoveTowards(_hudAlpha, tools ? 1 : 0, dt / 0.5f);
             Hud.visible = _hudAlpha > 0;
-            Shop.EnableInClassList("shop--away", !hud || still || AnyScreen);
+            Shop.EnableInClassList("shop--away", !shopOn || ScoreOn || AnyScreen);
+            // 다 물러난 악보는 그리지 않는다. 다시 펼 때는 한 프레임 놓아둔 뒤에 밀어 넣어야 미끄러져 들어온다
+            if (sheetOn)
+            {
+                if (Sheet.Shown()) Sheet.RemoveFromClassList("shop--away");
+                else Sheet.Show(true);
+                _sheetGone = 0.6f;
+            }
+            else
+            {
+                Sheet.AddToClassList("shop--away");
+                if (_sheetGone > 0 && (_sheetGone -= dt) <= 0) Sheet.Show(false);
+            }
             // 상점이 실제로 가리는 폭. 화면 비율과 글자 크기에 따라 달라진다
             float wide = Root.resolvedStyle.width, shop = Shop.resolvedStyle.width, side = hud && !still && wide > 1 && shop > 1 ? shop : 0;
             Host.Cam.PanelShare = side > 0 ? Mathf.Min(0.4f, side / wide) : 0;
@@ -360,7 +407,14 @@ namespace Maengnori.UI
             Toasts.EnableInClassList("toasts--up", G.InFinale && (wide - shop) * 0.5f - 200 < 450);
             if (brush) BrushBar.Tick(dt);
             if (started && Hud.visible) Hud.Tick(dt);
-            if (hud) Shop.Tick(dt);
+            if (hud && !ScoreOn) Shop.Tick(dt);
+            if (sheetOn) Sheet.Tick(dt);
+            // 이미 그 돌을 지난 저장에서도 악보가 생긴 것을 알린다
+            if (tools && !_told && G.ScoreUnlocked)
+            {
+                _told = true;
+                if ((G.Perm.guide & (1 << GuideLine.Compose)) == 0) Toasts.Push(Words.NewTune);
+            }
             Guide.Tick(dt, G, !hud || brush || still || AnyScreen);
             if (still && !Input.StillHolding && !_cinema) Guide.Ask(Move.Hold, Lake(new Vector2(0.30f, -0.34f)));
             else if (brush && hud && !Input.Brush.Drawing && G.Pattern == PatternId.Scatter && G.Stats.strokesDrawn == 0)
@@ -371,6 +425,7 @@ namespace Maengnori.UI
             Story.Tick(dt);
             Floats.Tick(dt, Host.MainCamera);
             Floats.Show(hud);
+            _phrase.Tick(dt, G, Host.MainCamera, tools && !AnyScreen);
             _marks.Show(hud && !still);
             if (hud && !still) _marks.Tick(dt, G, Host.MainCamera, wide - side);
             _open?.Tick(dt);

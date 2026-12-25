@@ -26,7 +26,7 @@ Label { margin: 0; padding: 0; }
 .picto { width: 264px; height: 140px; flex-shrink: 0; overflow: hidden; }
 
 /* ─── 탁본과 칸 ─── */
-.hud, .shop, .tip, .toasts, .brushbar, .float { color: var(--mark); -unity-font-definition: var(--f-seal-b); }
+.hud, .shop, .tip, .toasts, .brushbar, .float, .phrase { color: var(--mark); -unity-font-definition: var(--f-seal-b); }
 .jeong { flex-shrink: 0; }
 .jeong__cells { position: absolute; left: 0; right: 0; top: 0; bottom: 0; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
 /* 호수 위에 바로 놓인 표의 바탕 */
@@ -92,7 +92,7 @@ Label { margin: 0; padding: 0; }
 .tool__name--long Label { font-size: 19px; }
 .tool__word { font-size: 18px; }
 
-.pulse { position: absolute; left: 372px; right: 392px; bottom: 32px; align-items: center; }
+.pulse { position: absolute; left: 430px; right: 392px; bottom: 32px; align-items: center; }
 .pulse__in { flex-direction: row; align-items: flex-end; justify-content: center; width: 100%; max-width: 1010px; }
 .pulse__core { flex-grow: 1; flex-shrink: 1; max-width: 740px; min-width: 200px; }
 .pulse__line { flex-direction: row; align-items: center; align-self: center; height: 34px; padding: 0 12px; }
@@ -143,6 +143,27 @@ Label { margin: 0; padding: 0; }
 .mastered__name:hover { color: var(--mark); }
 .more { position: absolute; left: 0; right: 0; bottom: 10px; height: 84px; opacity: 0; transition-property: opacity; transition-duration: 0.25s; }
 .more--on { opacity: 1; }
+
+/* 악보. 상점과 같은 자리에 같은 폭으로 편다 */
+.score__body { padding: 6px 6px 8px 6px; }
+.score__head { flex-direction: row; justify-content: space-between; }
+.score__picks { height: 156px; }
+.score__flower { width: 40px; height: 40px; }
+.score__name { font-size: 24px; -unity-font-definition: var(--f-seal); }
+.score__name.cell--on { color: var(--ground); }
+.score__found { padding: 22px 8px 0 8px; }
+.score__grid { flex-shrink: 0; }
+.score__over, .score__at { position: absolute; background-color: var(--touch); }
+.score__at--note { background-color: var(--mark); }
+.score__note { position: absolute; -unity-font-definition: var(--f-seal); -unity-text-align: middle-center; }
+.score__word { position: absolute; font-size: 19px; color: var(--mark-dim); -unity-text-align: middle-center; }
+.score__late { position: absolute; justify-content: center; color: var(--mark-dim); }
+.score__late Label { font-size: 17px; width: 24px; }
+.score__spot { position: absolute; }
+/* 조각배 곁의 좁은 종이와 꽃의 이름 */
+.phrase { position: absolute; }
+.phrase__note { font-size: 20px; left: 0; }
+.phrase__name { position: absolute; width: 60px; font-size: 25px; -unity-font-definition: var(--f-seal); -unity-text-align: upper-center; -unity-text-outline-width: 0.4px; -unity-text-outline-color: rgba(6, 8, 13, 0.85); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95); }
 
 .grain {
     background-image: url("project://database/Assets/_Game/Art/UI/Hanji.png"); background-repeat: repeat repeat; background-size: 460px 460px;

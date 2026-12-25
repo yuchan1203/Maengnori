@@ -196,8 +196,31 @@ namespace Maengnori.UI
             // 별자리를 켠다
             new Step { When = g => g.StarsUnlocked && g.Perm.afterglow >= 1, Done = g => Content.LitStars(g) > 0, Aim = (h, ui) => On(h, ui.Hud.ToolSky, false) },
             // 범종을 친다. 칠 만큼 모였을 때만 짚는다
-            new Step { When = g => g.CanRingBell, Done = g => g.Perm.bell >= 2, Aim = (h, ui) => On(h, ui.Hud.BellButton, false) }
+            new Step { When = g => g.CanRingBell, Done = g => g.Perm.bell >= 2, Aim = (h, ui) => On(h, ui.Hud.BellButton, false) },
+            // 악보를 펴고 첫 칸에 음을 적는다
+            new Step { When = g => g.ScoreUnlocked, Done = Wrote, Aim = (h, ui) => ui.ScoreOn ? On(h, ui.Sheet.FirstCell, true) : On(h, ui.Hud.ToolScore, false) },
+            // 조각배에서 들은 가락을 차례로 받아 준다
+            new Step { Now = true, When = g => g.Boat.Phase == BoatPhase.Listening && g.BoatHushes, Done = g => g.Perm.phrases != 0, Aim = Answer }
         };
+
+        /// <summary>악보를 가르치는 시범의 번호.</summary>
+        public const int Compose = 13;
+
+        static bool Wrote(Game g)
+        {
+            foreach (int code in g.Perm.score) if (code != 0) return true;
+            return false;
+        }
+
+        static bool Answer(GhostHand h, GameUi ui)
+        {
+            var g = ui.Host.Game;
+            if (g.Boat.Step >= g.PhraseNotes) return false;
+            int tone = Score.ToneOf(g.PhraseCode(g.Boat.Step)), k = 0;
+            while (k < g.BlossomCount - 1 && g.BlossomTone(k) != tone) k++;
+            g.BlossomPosition(k, out float x, out float y);
+            return Lake(h, ui, Move.Tap, new Vector2(x, y));
+        }
 
         static bool On(GhostHand h, VisualElement e, bool fromLeft)
         {

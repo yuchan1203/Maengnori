@@ -18,7 +18,9 @@ namespace Maengnori.UI
         // 별이 하는 일
         Dawn, AutoPlant, Deep, Harvest, AutoLearn, Hold, Twin, Layers, Away, Fill, Cheap, Milestone, Guest, FeverUp, FeverLong, Band,
         // 손이 하는 일
-        Heavy, Path, Fever, Rest, Kindle
+        Heavy, Path, Fever, Rest, Kindle,
+        // 악보에 적은 대로 울리는 호수
+        Song
     }
 
     /// <summary>그림 풀이를 돌리는 요소. 보이는 동안만 다시 그린다.</summary>
@@ -971,6 +973,28 @@ namespace Maengnori.UI
                     p.Motes(84, 34, 3, K(v, .64f, .92f), High);
                     break;
                 }
+                // 정간을 위에서 아래로 짚어 가면 그 줄의 꽃이 운다. 빈 칸에서는 쉰다
+                case Scene.Song:
+                {
+                    u = R(t, 4.8f);
+                    const float Top = 4, High_ = 14.5f;
+                    int row = Mathf.Min(3, (int)(u * 4));
+                    p.Area(High, 12, Top + row * High_, 38, Top + row * High_, 38, Top + (row + 1) * High_, 12, Top + (row + 1) * High_);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float y = Top + (i + .5f) * High_, at = i / 4f + .015f;
+                        if (i > 0) p.Line(Ink.A(Low, .7f), 1, 12, Top + i * High_, 38, Top + i * High_);
+                        if (i == 2) continue;
+                        p.Dot(i == row ? Palette.Ground : High, 25, y, 3.6f);
+                        float x = i == 0 ? 60 : i == 1 ? 88 : 116, z = i == 1 ? 40 : 52;
+                        p.Ring(High, x, z, K(u, at, Mathf.Min(1, at + .24f)), 26, 1.9f);
+                        p.Flower(i == 3 ? 2 : i, x, z, 23, Hit(u, at, .11f));
+                        p.Motes(x, z - 18, 2, K(u, at + .01f, Mathf.Min(1, at + .26f)), High);
+                    }
+                    p.Poly(High, 2, 12, Top, 38, Top, 38, Top + 4 * High_, 12, Top + 4 * High_, 12, Top);
+                    break;
+                }
+
                 case Scene.Rest:
                 {
                     u = R(t, 5.4f);

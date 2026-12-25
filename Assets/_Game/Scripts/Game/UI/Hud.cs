@@ -29,7 +29,7 @@ namespace Maengnori.UI
         readonly Breaths _breaths = new Breaths();
         readonly VisualElement[] _slots = new VisualElement[4], _slotSeals = new VisualElement[4], _stoneCells = new VisualElement[Content.StonesPerAct], _stoneFills = new VisualElement[Content.StonesPerAct];
         readonly Label[] _stonePct = new Label[Content.StonesPerAct];
-        VisualElement _toolBrush, _toolSky, _toolStill;
+        VisualElement _toolBrush, _toolSky, _toolStill, _toolScore;
         float _slow, _stoneFlash, _pulseFlash, _fresh, _spend;
         int _streak, _act = -1;
         float _streakAge = 99;
@@ -38,6 +38,7 @@ namespace Maengnori.UI
         public VisualElement ToolBrush => _toolBrush;
         public VisualElement ToolStill => _toolStill;
         public VisualElement ToolSky => _toolSky;
+        public VisualElement ToolScore => _toolScore;
         public VisualElement PulseCore => _core;
         public VisualElement BellButton => _bell;
         /// <summary>계절의 이름이 걸리는 자리. 크게 걸렸던 이름이 여기로 내려앉는다.</summary>
@@ -287,8 +288,9 @@ namespace Maengnori.UI
 
         void BuildTools()
         {
-            _tools = KeyCell.Table(41, 5);
+            _tools = KeyCell.Table(41, 6);
             _toolBrush = Tool(Boons.Brush, "B", () => _ui.Input.ToggleBrush(), t => t.Name(Boons.Brush).Play(Scene.Path).Note("길을 그으면 연꽃이 그 길로 옮겨 온다"));
+            _toolScore = Tool(Words.Tune, "D", () => _ui.ToggleScore(), t => t.Name(Words.Tune).Play(Scene.Song).Note("칸에 음을 적으면 호수가 그대로 울린다"));
             _toolStill = Tool(Boons.Still, "Q", () => _ui.Toggle(_ui.Still), t => t.Name(Boons.Still).Play(Scene.Rest).Note("모은 것을 내려놓고 여운을 얻는다").Say("얻을 여운", "+" + Num.Format(G.AfterglowGain)));
             _toolSky = Tool(Boons.Sky, "S", () => _ui.Toggle(_ui.Sky), t => t.Name(Boons.Sky).Play(Scene.Kindle).Note("여운으로 별자리를 켠다").Say("가진 여운", Num.Format(G.Perm.afterglow)).Say("켠 별", Content.LitStars(G) + " / " + Content.Stars.Length));
             Tool("업적", "A", () => _ui.Toggle(_ui.Feats), t => t.Name("업적").Say(Words.AllEcho, Num.Mult(G.AchievementMult)));
@@ -446,7 +448,8 @@ namespace Maengnori.UI
             }
             _band.Show(bands > 0);
             _band.Fit(bands);
-            foreach (var (tool, on) in new[] { (_toolBrush, g.BrushUnlocked), (_toolStill, g.StillUnlocked), (_toolSky, g.StarsUnlocked) })
+            _toolScore[1].EnableInClassList("cell--on", _ui.ScoreOn);
+            foreach (var (tool, on) in new[] { (_toolBrush, g.BrushUnlocked), (_toolScore, g.ScoreUnlocked), (_toolStill, g.StillUnlocked), (_toolSky, g.StarsUnlocked) })
             {
                 tool.Show(on);
                 if (on) tools++;
