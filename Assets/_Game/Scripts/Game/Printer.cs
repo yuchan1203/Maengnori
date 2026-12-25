@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
 using Maengnori.UI;
 
@@ -70,9 +71,17 @@ namespace Maengnori
             var raw = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4);
             var view = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Trilinear };
             var was = cam.targetTexture;
+            // 호수를 성기게 그리는 설정이어도 종이에는 촘촘하게 뜬다
+            var rp = UniversalRenderPipeline.asset;
+            float scale = rp.renderScale;
+            int samples = rp.msaaSampleCount;
+            rp.renderScale = 1;
+            rp.msaaSampleCount = 4;
             cam.targetTexture = raw;
             cam.Render();
             cam.targetTexture = was;
+            rp.renderScale = scale;
+            rp.msaaSampleCount = samples;
             Graphics.Blit(raw, view);
             view.GenerateMips();
             var mat = _host.Art.print;
