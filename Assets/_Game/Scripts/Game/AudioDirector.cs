@@ -108,8 +108,15 @@ namespace Maengnori
 
         // ─── 한 번 나는 소리 ──────────────────────────────────────────
 
-        /// <param name="tune">부르고 받는 가락이다. 「울림」이 아니라 「음악」의 크기를 따른다.</param>
-        void Fx(AudioClip clip, float volume = 1, float pitch = 1, float gap = 0, float pan = 0, float delay = 0, bool tune = false)
+        /// <summary>
+        /// 어느 크기를 따르는가. 치고 울리는 것은 「울림」, 부르고 받는 가락은 「음악」, 비질과 물살처럼 절로 나는 것은 「바람」이다.
+        /// 「울림」을 줄여 둔 사람에게도 누가 와서 무엇을 하는지는 들려야 한다.
+        /// </summary>
+        enum Dial { Echo, Tune, Air }
+
+        float Level(Dial by) => (by == Dial.Tune ? S.music : by == Dial.Air ? S.ambient : S.sfx) * S.master;
+
+        void Fx(AudioClip clip, float volume = 1, float pitch = 1, float gap = 0, float pan = 0, float delay = 0, Dial by = Dial.Echo)
         {
             if (clip == null || !Rested(clip, gap)) return;
             // 아직 울리는 소리를 끊지 않게 빈자리를 찾는다. 다 찼으면 가장 먼저 난 것이 자리를 내준다
@@ -124,20 +131,24 @@ namespace Maengnori
             s.clip = clip;
             s.pitch = pitch;
             s.panStereo = pan;
-            s.volume = volume * (tune ? S.music : S.sfx) * S.master;
+            s.volume = volume * Level(by);
             if (delay > 0) s.PlayDelayed(delay);
             else s.Play();
         }
 
         /// <summary>같은 일이 거듭돼도 똑같이 들리지 않게, 방금 난 것을 빼고 하나를 고른다.</summary>
-        void Fx(AudioClip[] set, float volume = 1, float pitch = 1, float gap = 0, float pan = 0, float delay = 0)
+        void Fx(AudioClip[] set, float volume = 1, float pitch = 1, float gap = 0, float pan = 0, float delay = 0, Dial by = Dial.Echo)
         {
             if (set == null || set.Length == 0 || !Rested(set, gap)) return;
             int k = Random.Range(0, set.Length);
             if (set.Length > 1 && _turn.TryGetValue(set, out int before) && k == before) k = (k + Random.Range(1, set.Length)) % set.Length;
             _turn[set] = k;
-            Fx(set[k], volume, pitch, 0, pan, delay);
+            Fx(set[k], volume, pitch, 0, pan, delay, by);
         }
+
+        /// <summary>노와 비, 흙과 물살, 짐승처럼 치지 않아도 나는 소리.</summary>
+        void Stir(AudioClip clip, float volume, float pitch = 1, float gap = 0, float pan = 0, float delay = 0) => Fx(clip, volume, pitch, gap, pan, delay, Dial.Air);
+        void Stir(AudioClip[] set, float volume, float pitch = 1, float gap = 0, float pan = 0, float delay = 0) => Fx(set, volume, pitch, gap, pan, delay, Dial.Air);
 
         bool Rested(object key, float gap)
         {
@@ -239,16 +250,16 @@ namespace Maengnori
                     Fx(_bank.bigBell, 1);
                     _duck = 0.35f;
                     // 문간에서 자던 개가 고개를 든다
-                    if (G.Helped(GuestId.Dog)) Fx(_bank.collar, 0.3f, 1, 0, 0, 0.7f);
+                    if (G.Helped(GuestId.Dog)) Stir(_bank.collar, 0.3f, 1, 0, 0, 0.7f);
                     break;
                 case GameEventKind.ScoreNote: if (Core.Score.IsNote(e.Index)) Song(e); break;
-                case GameEventKind.BoatCame: Fx(_bank.boat, 0.7f, 1, 0, Pan(e.X)); break;
-                case GameEventKind.BoatLeft: Fx(_bank.boat, 0.45f, 0.94f, 0, Pan(e.X)); break;
-                case GameEventKind.BoatSang: Fx(Flute(e.Index), 0.95f, 1, 0, Pan(e.X) * 0.6f, tune: true); break;
+                case GameEventKind.BoatCame: Stir(_bank.boat, 0.7f, 1, 0, Pan(e.X)); break;
+                case GameEventKind.BoatLeft: Stir(_bank.boat, 0.45f, 0.94f, 0, Pan(e.X)); break;
+                case GameEventKind.BoatSang: Fx(Flute(e.Index), 0.95f, 1, 0, Pan(e.X) * 0.6f, by: Dial.Tune); break;
                 case GameEventKind.BoatHeard:
                     // 맞게 받으면 대금이 같은 음을 나직이 겹친다. 꽃 소리만으로는 호수의 종소리와 가려지지 않는다
-                    Fx(At(_bank.song, e.Index - 1), 1, 1, 0, Pan(e.X), tune: true);
-                    Fx(Flute(e.Index), 0.45f, 1, 0, Pan(e.X) * 0.6f, tune: true);
+                    Fx(At(_bank.song, e.Index - 1), 1, 1, 0, Pan(e.X), by: Dial.Tune);
+                    Fx(Flute(e.Index), 0.45f, 1, 0, Pan(e.X) * 0.6f, by: Dial.Tune);
                     break;
                 case GameEventKind.BoatMissed: Fx(_bank.stoneDull, 0.5f, 1.1f, 0, Pan(e.X)); break;
                 case GameEventKind.PhraseFound: Again(); break;
@@ -257,7 +268,7 @@ namespace Maengnori
                 case GameEventKind.GuestHand: Hand(e); break;
                 case GameEventKind.GuestMiss: Fx(_bank.stoneDull, 0.4f, 1.2f, 0, Pan(e.X)); break;
                 case GameEventKind.GuestHelped: Thanks(); break;
-                case GameEventKind.GuestLeft: if (e.Index != (int)GuestId.Sweeper) Fx(_bank.boat, 0.3f, 0.92f, 0, Pan(e.X)); break;
+                case GameEventKind.GuestLeft: if (e.Index != (int)GuestId.Sweeper) Stir(_bank.boat, 0.3f, 0.92f, 0, Pan(e.X)); break;
                 case GameEventKind.LotusBought: if (e.Value > 0) Fx(_bank.achievement, 0.4f, 1.12f, 1.2f); break;
             }
         }
@@ -266,7 +277,7 @@ namespace Maengnori
 
         void Preview(int code)
         {
-            if (Core.Score.IsNote(code)) Fx(At(_bank.song, code - 1), 0.62f, 1, 0.02f, tune: true);
+            if (Core.Score.IsNote(code)) Fx(At(_bank.song, code - 1), 0.62f, 1, 0.02f, by: Dial.Tune);
         }
 
         AudioClip Flute(int code)
@@ -307,18 +318,18 @@ namespace Maengnori
                     Fx(At(_bank.targets, 0), 0.5f, 0.82f, 0, pan);
                     break;
                 case GuestId.Planter:
-                    Fx(_bank.boat, 0.45f, 0.9f, 0, pan);
+                    Stir(_bank.boat, 0.45f, 0.9f, 0, pan);
                     Fx(At(_bank.targets, 1), 0.5f, 0.85f, 0, pan, 1.9f);
                     break;
                 case GuestId.Writer:
-                    Fx(_bank.boat, 0.6f, 1.04f, 0, pan);
-                    Fx(_bank.page, 0.55f, 1, 0, pan, 2.1f);
-                    Fx(_bank.lap, 0.32f, 1, 0, pan, 4.1f);
+                    Stir(_bank.boat, 0.6f, 1.04f, 0, pan);
+                    Stir(_bank.page, 0.55f, 1, 0, pan, 2.1f);
+                    Stir(_bank.lap, 0.32f, 1, 0, pan, 4.1f);
                     break;
                 default:
-                    if (known) Fx(_bank.collar, 0.3f, 1, 0, pan, 0.2f);
-                    else Fx(At(_bank.splash, 0), 0.4f, 1, 0, -0.5f);
-                    Fx(_bank.collar, 0.42f, 1.02f, 0, pan, known ? 1.4f : 4.0f);
+                    if (known) Stir(_bank.collar, 0.3f, 1, 0, pan, 0.2f);
+                    else Stir(At(_bank.splash, 0), 0.4f, 1, 0, -0.5f);
+                    Stir(_bank.collar, 0.42f, 1.02f, 0, pan, known ? 1.4f : 4.0f);
                     break;
             }
         }
@@ -330,14 +341,14 @@ namespace Maengnori
             switch ((GuestId)e.Index)
             {
                 // 벗의 비는 낮고 멀게, 손의 비는 높고 가깝게 들려 둘이 갈린다
-                case GuestId.Sweeper: Fx(_bank.broom, 0.19f, Random.Range(0.80f, 0.88f), 0, pan); break;
-                case GuestId.Planter: Fx(_bank.earth, 0.85f, Random.Range(0.97f, 1.03f), 0, pan); break;
+                case GuestId.Sweeper: Stir(_bank.broom, 0.19f, Random.Range(0.80f, 0.88f), 0, pan); break;
+                case GuestId.Planter: Stir(_bank.earth, 0.85f, Random.Range(0.97f, 1.03f), 0, pan); break;
                 case GuestId.Dog:
-                    if (e.Value > 0) { Fx(_bank.lap, 0.42f, 0.9f, 0, pan); break; }
+                    if (e.Value > 0) { Stir(_bank.lap, 0.42f, 0.9f, 0, pan); break; }
                     // 개가 뛰어들고, 막대가 날아가 떨어진다
-                    Fx(_bank.brush, 0.4f, 1.5f, 0, pan * 0.4f);
-                    Fx(At(_bank.splash, 0), 0.5f, Random.Range(0.96f, 1.05f), 0, 0, 0.2f);
-                    Fx(At(_bank.splash, 1), 0.4f, 1, 0, pan, 0.74f);
+                    Stir(_bank.brush, 0.4f, 1.5f, 0, pan * 0.4f);
+                    Stir(At(_bank.splash, 0), 0.5f, Random.Range(0.96f, 1.05f), 0, 0, 0.2f);
+                    Stir(At(_bank.splash, 1), 0.4f, 1, 0, pan, 0.74f);
                     break;
             }
         }
@@ -349,7 +360,7 @@ namespace Maengnori
             double now = AudioSettings.dspTime;
             switch ((GuestId)e.Index)
             {
-                case GuestId.Sweeper: Fx(_bank.broom, 0.27f, Random.Range(1.08f, 1.22f), 0.19f, pan); break;
+                case GuestId.Sweeper: Stir(_bank.broom, 0.27f, Random.Range(1.08f, 1.22f), 0.19f, pan); break;
                 case GuestId.Planter:
                     int tone = Game.TreeTone((int)e.Value);
                     String(Core.Score.Note(tone, 1), now, 1, pan);
@@ -357,11 +368,11 @@ namespace Maengnori
                     break;
                 case GuestId.Writer:
                     float far = Mathf.InverseLerp(G.RaftY, G.BeaconY, e.Y);
-                    Fx(_bank.lap, 0.40f, Random.Range(0.94f, 1.06f), 0.2f, pan);
+                    Stir(_bank.lap, 0.40f, Random.Range(0.94f, 1.06f), 0.2f, pan);
                     String(Core.Score.Note(Game.TreeTone(1 + (int)(far * 4.99f)), 1), now, 0.55f, pan);
                     break;
                 default:
-                    Fx(_bank.collar, 0.42f, 1, 0, pan);
+                    Stir(_bank.collar, 0.42f, 1, 0, pan);
                     String(Core.Score.Note(Game.TreeTone((int)e.Value * 2 - 1), 1), now + 0.1, 0.9f, pan);
                     break;
             }
@@ -376,8 +387,8 @@ namespace Maengnori
             _paddle = 0.52f;
             var at = _host.Guests.DogAt;
             float near = Mathf.Lerp(1, 0.4f, new Vector2(at.x, at.z).magnitude / G.LakeRadius);
-            Fx(_bank.lap, 0.26f * near, Random.Range(0.92f, 1.12f), 0, Pan(at.x));
-            if (_strokes++ % 3 == 0) Fx(_bank.collar, 0.24f * near, Random.Range(0.97f, 1.03f), 0, Pan(at.x));
+            Stir(_bank.lap, 0.26f * near, Random.Range(0.92f, 1.12f), 0, Pan(at.x));
+            if (_strokes++ % 3 == 0) Stir(_bank.collar, 0.24f * near, Random.Range(0.97f, 1.03f), 0, Pan(at.x));
         }
 
         /// <summary>다섯 음을 낮은 것부터 훑어 올린다.</summary>
@@ -563,8 +574,8 @@ namespace Maengnori
             }
             _duck = Mathf.MoveTowards(_duck, 1, dt * 0.35f);
             _noteLevel = Mathf.MoveTowards(_noteLevel, _ended ? 0.22f : busy ? 0.45f : 1, dt * 1.2f);
-            // 조각배와 노래를 주고받는 동안에는 호수가 숨을 죽인다
-            _hush = Mathf.MoveTowards(_hush, G.Hushed ? 0.22f : 1, dt * 1.5f);
+            // 귀로 듣고 맞추는 놀이에서는 호수가 숨을 죽인다. 조각배와 노래를 주고받을 때와 흙을 다독이는 박에 맞출 때다
+            _hush = Mathf.MoveTowards(_hush, G.Hushed || G.Playing(GuestId.Planter) ? 0.22f : 1, dt * 1.5f);
             _musicFade = Mathf.MoveTowards(_musicFade, _ended || busy && G.Perm.finished ? 0 : G.Perm.finished ? 0.7f : 1, dt * 0.3f);
             if (_risePending && !_host.Story.Due) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
             Edges();
