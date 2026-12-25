@@ -417,7 +417,7 @@ namespace Maengnori.UI
             }
 
             BrushBar.Show(brush && !_cinema);
-            Toasts.EnableInClassList("toasts--high", brush);
+            Toasts.EnableInClassList("toasts--high", brush || Guide.AtCorner);
             // 아래 가운데 놓인 종 단추가 왼쪽까지 닿으면 알림을 그 위로 올린다
             Toasts.EnableInClassList("toasts--up", G.InFinale && (wide - shop) * 0.5f - 200 < 450);
             if (brush) BrushBar.Tick(dt);

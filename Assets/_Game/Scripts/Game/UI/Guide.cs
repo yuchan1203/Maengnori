@@ -46,6 +46,9 @@ namespace Maengnori.UI
 
         public void Off() => _want = false;
 
+        /// <summary>화면 왼쪽 아래의 도구 줄을 위에서 짚고 있다. 손이 바로 위의 알림을 가린다.</summary>
+        public bool AtCorner => _want && _move == Move.Press && _turn < 0 && _on.xMin < 460;
+
         void Begin(Move move)
         {
             if (!_want || _move != move) _t = 0;
@@ -216,9 +219,7 @@ namespace Maengnori.UI
         {
             var g = ui.Host.Game;
             if (g.Boat.Step >= g.PhraseNotes) return false;
-            int tone = Score.ToneOf(g.PhraseCode(g.Boat.Step)), k = 0;
-            while (k < g.BlossomCount - 1 && g.BlossomTone(k) != tone) k++;
-            g.BlossomPosition(k, out float x, out float y);
+            g.BlossomPosition(g.BlossomOf(Score.ToneOf(g.PhraseCode(g.Boat.Step))), out float x, out float y);
             return Lake(h, ui, Move.Tap, new Vector2(x, y));
         }
 
@@ -298,6 +299,8 @@ namespace Maengnori.UI
 
         /// <summary>지금 보이는 시범의 번호. 없으면 -1.</summary>
         public int Shown { get; private set; } = -1;
+        /// <summary>알림이 쌓이는 자리 바로 아래를 짚고 있는가.</summary>
+        public bool AtCorner => _hand.AtCorner;
 
         public GuideLine(GameUi ui = null)
         {
