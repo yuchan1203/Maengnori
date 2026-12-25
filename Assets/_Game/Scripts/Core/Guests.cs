@@ -113,8 +113,8 @@ namespace Maengnori.Core
             _callIn = wait;
         }
 
-        /// <summary>한 사람이 떠난 뒤 다음 사람까지의 틈. 해가 뜬 뒤에는 달리 할 일이 없으므로 더 자주 온다.</summary>
-        float NextCallIn() => (AnyoneDue ? _rng.Range(130f, 190f) : _rng.Range(280f, 400f)) * (Perm.finished ? 0.3f : 1);
+        /// <summary>한 사람이 떠난 뒤 다음 사람까지의 틈. 해가 뜬 뒤에는 달리 할 일이 없으므로 더 자주 온다. 못 만난 이가 있으면 더욱 그렇다.</summary>
+        float NextCallIn() => AnyoneDue ? _rng.Range(130f, 190f) * (Perm.finished ? 0.2f : 1) : _rng.Range(280f, 400f) * (Perm.finished ? 0.3f : 1);
 
         void UpdateCallers(float dt)
         {

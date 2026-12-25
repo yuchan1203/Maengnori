@@ -167,6 +167,8 @@ namespace Maengnori.BalanceSim
             }
             // 봄날 한낮에서 시작한다. 두 마디를 비워 두어 조각배도 온다
             Write(folder, "after", g.Data, p => { p.hour = 0.33f; p.days = 1; p.phrases = (1 << Score.Phrases.Length) - 1 & ~(1 << 4 | 1 << 8); p.scoreOld = p.scoreOn = true; });
+            // 해가 막 진 봄밤. 노래는 다 이었고 아직 만나지 못한 넷이 차례로 온다
+            Write(folder, "visits", g.Data, p => { p.hour = 0.53f; p.days = 1; p.phrases = (1 << Score.Phrases.Length) - 1; p.scoreOld = p.scoreOn = true; p.guests = new int[Content.Guests.Length]; });
             Console.WriteLine($"{g.Stats.playSeconds / 60:F0}분 논 저장을 {folder}에 두었다");
             return 0;
         }
@@ -176,7 +178,8 @@ namespace Maengnori.BalanceSim
             var json = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
             var copy = System.Text.Json.JsonSerializer.Deserialize<SaveData>(System.Text.Json.JsonSerializer.Serialize(d, json), json);
             copy.perm.introSeen = true;
-            copy.perm.guide = int.MaxValue;
+            // 찾아온 이의 놀이를 알려 주는 손만 남긴다
+            copy.perm.guide = (1 << 15) - 1;
             copy.run.targets.Clear();
             // 자리를 비운 몫을 셈하지 않게 앞날에 적은 것으로 해 둔다
             copy.savedAtUnix = 4102444800;
