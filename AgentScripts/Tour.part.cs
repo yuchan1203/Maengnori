@@ -1,3 +1,41 @@
+/// <summary>글쇠를 진짜 눌린 것처럼 보낸다. 규칙이 아니라 손이 닿는 길을 시험할 때 쓴다.</summary>
+public static class Press
+{
+    static void Hit(UnityEngine.InputSystem.Key key) => GameHost.I.StartCoroutine(Tap(key));
+    static IEnumerator Tap(UnityEngine.InputSystem.Key key)
+    {
+        // 에디터가 다른 창 뒤에 있으면 글쇠가 꺼져 있다. 누르는 동안만 켜 둔다
+        var set = UnityEngine.InputSystem.InputSystem.settings;
+        var back = set.backgroundBehavior;
+        var way = set.editorInputBehaviorInPlayMode;
+        set.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+        set.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        UnityEngine.InputSystem.InputSystem.EnableDevice(kb);
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+        yield return null;
+        yield return null;
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+        yield return null;
+        yield return null;
+        set.backgroundBehavior = back;
+        set.editorInputBehaviorInPlayMode = way;
+    }
+    public static void Esc() => Hit(UnityEngine.InputSystem.Key.Escape);
+    public static void Enter() => Hit(UnityEngine.InputSystem.Key.Enter);
+    public static void Space() => Hit(UnityEngine.InputSystem.Key.Space);
+    public static void A() => Hit(UnityEngine.InputSystem.Key.A);
+    public static void B() => Hit(UnityEngine.InputSystem.Key.B);
+    public static void D() => Hit(UnityEngine.InputSystem.Key.D);
+    public static void P() => Hit(UnityEngine.InputSystem.Key.P);
+    public static void Q() => Hit(UnityEngine.InputSystem.Key.Q);
+    public static void S() => Hit(UnityEngine.InputSystem.Key.S);
+    public static void One() => Hit(UnityEngine.InputSystem.Key.Digit1);
+    public static void Two() => Hit(UnityEngine.InputSystem.Key.Digit2);
+    public static void Three() => Hit(UnityEngine.InputSystem.Key.Digit3);
+    public static void Four() => Hit(UnityEngine.InputSystem.Key.Digit4);
+}
+
 /// <summary>화면을 하나씩 만들어 찍는다. look.sh가 Debug.cs와 합쳐 돌린다. 그림은 Captures/look에 남는다.</summary>
 public static class Tour
 {
@@ -46,6 +84,8 @@ public static class Tour
             if (p.Length > 1 && p[1] != "")
                 foreach (string call in p[1].Split(','))
                 {
+                    // 카메라가 옮겨 가는 동안처럼 그저 기다릴 때
+                    if (call == "Wait") { yield return new WaitForSecondsRealtime(1); continue; }
                     Call(call);
                     yield return new WaitForSecondsRealtime(0.25f);
                 }
@@ -100,6 +140,28 @@ public static class Tour
     public static void Untitle() { Host("Started", true); H.Cam.Cut(Shot.Play, true); }
     public static void Dawn() { H.Game.Perm.finished = true; H.Sky.Dawn = 1; U.Story.Day(true); H.Cam.Cut(Shot.Sunrise, true); }
     public static void Undawn() { H.Game.Perm.finished = false; H.Sky.Dawn = 0; U.Story.Day(false); H.Cam.Cut(Shot.Play, true); }
+    /// <summary>끝을 본 뒤의 하루. 때(0 해돋이, 0.25 한낮, 0.47 해넘이, 0.75 한밤)와 지난 날을 정한다.</summary>
+    static void Hour(float at, int days)
+    {
+        var p = H.Game.Perm;
+        p.finished = true;
+        p.hour = at;
+        p.days = days;
+        H.Sky.SetSeason(H.Game.SeasonNow, true);
+        H.Sky.Follow();
+        H.Cam.Cut(Shot.Play, true);
+    }
+    public static void Morning() => Hour(0.01f, 0);
+    public static void NoonSpring() => Hour(0.22f, 1);
+    public static void NoonAutumn() => Hour(0.22f, 4);
+    public static void NoonWinter() => Hour(0.22f, 5);
+    public static void Dusk() => Hour(0.485f, 2);
+    public static void NightAfter() => Hour(0.75f, 3);
+    public static void EndHour() { H.Game.Perm.finished = false; H.Sky.SetSeason(H.Game.SeasonNow, true); H.Sky.Follow(); }
+    /// <summary>탁본을 떠서 연다. Keep은 그 장을 Captures/맥놀이에 남긴다.</summary>
+    public static void Print() { if (U.Print.style.display == DisplayStyle.None) U.TogglePrint(); }
+    public static void Keep() => U.Print.Keep();
+    public static void Unprint() { if (U.Print.style.display != DisplayStyle.None) U.Close(); }
     static void Stage(Shot shot) { U.Cinema(true); H.Cam.Cut(shot, true); U.Story.Skippable(true); }
     public static void Line() { Stage(Shot.Title); U.Story.Line("천 년째 밤이다."); }
     public static void DayLine() { U.Story.Skippable(true); U.Story.Line("약속은 지켜졌다."); }
@@ -200,7 +262,9 @@ public static class Tour
     // ─── 오래 돌리기 ───
 
     static readonly string[] Mix = ("Tour.Unsay DebugUi.None DebugState.Act4 DebugState.Early DebugUi.Still DebugUi.Sky DebugUi.Feats DebugUi.Settings Tour.Line Tour.Stele2 Tour.Done Tour.Unsay "
-        + "Tour.Night Tour.Pick Tour.Unpick Tour.Away DebugUi.None DebugState.Finale Tour.Slip DebugState.Act2 Tour.Unsay Tour.Title Tour.Untitle Tour.Dawn Tour.Undawn DebugUi.None").Split(' ');
+        + "Tour.Night Tour.Pick Tour.Unpick Tour.Away DebugUi.None DebugState.Finale Tour.Slip DebugState.Act2 Tour.Unsay Tour.Title Tour.Untitle Tour.Dawn Tour.Undawn DebugUi.None "
+        + "Tour.Sheet Tour.Unsheet Tour.SomeSong Tour.WholeSong Tour.NoSong Tour.BoatSinging Tour.BoatListening Tour.BoatThanks Tour.Unboat DebugState.Act3 "
+        + "Tour.Morning Tour.NoonSpring Tour.Dusk Tour.NightAfter Tour.EndHour Tour.Print Tour.Unprint Tour.Print Press.Esc Press.P Press.B Press.D Press.A Press.Four Press.Enter").Split(' ');
 
     /// <summary>창과 장면을 뒤섞어 여닫으며, 오류가 나면 그때의 걸음과 함께 Captures/look/soak.txt에 적는다.</summary>
     public static string Soak(int rounds)
