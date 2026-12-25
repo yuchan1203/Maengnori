@@ -21,6 +21,44 @@ public static class Press
         set.backgroundBehavior = back;
         set.editorInputBehaviorInPlayMode = way;
     }
+    static IEnumerator Click(Vector2 at)
+    {
+        var set = UnityEngine.InputSystem.InputSystem.settings;
+        var back = set.backgroundBehavior;
+        var way = set.editorInputBehaviorInPlayMode;
+        set.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+        set.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        UnityEngine.InputSystem.InputSystem.EnableDevice(mouse);
+        for (int i = 0; i < 6; i++)
+        {
+            var state = new UnityEngine.InputSystem.LowLevel.MouseState { position = at };
+            if (i == 2 || i == 3) state = state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left);
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, state);
+            yield return null;
+        }
+        set.backgroundBehavior = back;
+        set.editorInputBehaviorInPlayMode = way;
+    }
+
+    static void On(VisualElement e)
+    {
+        var all = e.panel.visualTree.layout;
+        var c = e.worldBound.center;
+        GameHost.I.StartCoroutine(Click(new Vector2(c.x / all.width * Screen.width, Screen.height - c.y / all.height * Screen.height)));
+    }
+
+    /// <summary>조각배가 부른 가락의 다음 꽃을 누른다.</summary>
+    public static void Blossom()
+    {
+        var g = GameHost.I.Game;
+        if (g.Boat.Step >= g.PhraseNotes) return;
+        g.BlossomPosition(g.BlossomOf(Score.ToneOf(g.PhraseCode(g.Boat.Step))), out float x, out float y);
+        GameHost.I.StartCoroutine(Click(GameHost.I.Cam.LakeToScreen(new Vector3(x, 0.1f, y))));
+    }
+    /// <summary>악보의 첫 칸, 그리고 도구 줄의 악보.</summary>
+    public static void Cell() => On(GameHost.I.Ui.Sheet.FirstCell);
+    public static void Tool() => On(GameHost.I.Ui.Hud.ToolScore);
     public static void Esc() => Hit(UnityEngine.InputSystem.Key.Escape);
     public static void Enter() => Hit(UnityEngine.InputSystem.Key.Enter);
     public static void Space() => Hit(UnityEngine.InputSystem.Key.Space);

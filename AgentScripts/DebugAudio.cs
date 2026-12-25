@@ -41,6 +41,8 @@ public static class DebugAudio
 
     public static string Ten() { GameHost.I.StartCoroutine(Take(10, "Captures/audio.wav")); return "ok"; }
     public static string Long() { GameHost.I.StartCoroutine(Take(28, "Captures/audio.wav")); return "ok"; }
+    /// <summary>정한 이름으로 정한 만큼 받는다. script run의 --args로 부른다.</summary>
+    public static string Into(string name, float seconds) { GameHost.I.StartCoroutine(Take(seconds, "Captures/" + name + ".wav")); return "ok"; }
     public static string Info()
     {
         int on = 0;
