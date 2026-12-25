@@ -34,7 +34,7 @@ namespace Maengnori.Core
         /// <summary>누른 채로 끈다. 빨리 움직여도 지나온 길을 빠짐없이 쓴다.</summary>
         public void DragGuest(float x, float y)
         {
-            if (!Playing(GuestId.Sweeper)) return;
+            if (ActClearPending || !Playing(GuestId.Sweeper)) return;
             float dx = x - _rubX, dy = y - _rubY, d = Far(dx, dy), step = 0.35f * BoatScale;
             for (float at = step; at < d; at += step) Rub(_rubX + dx * at / d, _rubY + dy * at / d);
             Rub(x, y);

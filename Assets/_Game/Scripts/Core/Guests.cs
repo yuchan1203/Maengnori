@@ -70,6 +70,7 @@ namespace Maengnori.Core
         /// <summary>지금까지 다녀간 수와, 저마다 몇 번째로 다녀갔는지.</summary>
         int _calls;
         readonly int[] _came = new int[Content.Guests.Length + 1];
+        int _noRoom;
 
         /// <summary>처음 올 때가 되었거나, 아직 이어 주지 못한 것이 있다. 0은 조각배의 사람, 그다음은 GuestId의 차례다.</summary>
         bool Due(int who) => who == Singer ? NextPhrase >= 0 : Stage >= Content.Guests[who - 1].Stage && Perm.guests[who - 1] == 0;
@@ -126,8 +127,17 @@ namespace Maengnori.Core
                 int who = PickCaller();
                 // 올 이가 없거나 댈 자리가 없으면 조금 뒤에 다시 본다
                 if (who < 0) _callIn = 30;
-                else if (!(who == Singer ? BoatArrives() : GuestArrives((GuestId)(who - 1)))) _callIn = 10;
-                else _came[who] = ++_calls;
+                else if (who == Singer ? BoatArrives() : GuestArrives((GuestId)(who - 1)))
+                {
+                    _came[who] = ++_calls;
+                    _noRoom = 0;
+                }
+                else
+                {
+                    // 1분을 찾아도 자리가 없으면 차례를 물린다. 얼음꽃에 막힌 이가 남의 길까지 막지 않는다
+                    _callIn = 10;
+                    if (++_noRoom % 6 == 0) _came[who] = _calls;
+                }
             }
         }
 

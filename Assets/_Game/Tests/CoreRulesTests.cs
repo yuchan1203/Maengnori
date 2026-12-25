@@ -1359,5 +1359,252 @@ namespace Maengnori.Tests
                     Assert.Greater(Content.Acts[a].StoneHp[i], Content.Acts[a].StoneHp[i - 1]);
             }
         }
+
+        [Test]
+        public void 손님이_있는_동안_고요에_들면_물러나고_숨죽임도_풀린다()
+        {
+            var g = Welcome(GuestId.Planter, Season(GuestId.Planter));
+            float gx = g.Guest.X, gy = g.Guest.Y;
+            Assert.IsTrue(g.Hushed);
+            Assert.IsFalse(g.ScorePlaying);
+
+            Assert.IsTrue(g.Still(3, 2));
+            Assert.IsFalse(g.GuestHere);
+            Assert.AreEqual(GuestPhase.Away, g.Guest.Phase);
+            Assert.IsFalse(g.Hushed);
+            Assert.IsTrue(g.ScorePlaying);
+            Assert.IsFalse(g.TouchGuest(gx, gy));
+            Assert.IsFalse(g.Helped(GuestId.Planter));
+            Assert.AreEqual(0, g.GuestCount);
+        }
+
+        [Test]
+        public void 막이_넘어갈_때는_손님이_멈추고_새_막에서는_물러난다()
+        {
+            var d = Season(GuestId.Writer);
+            d.perm.stones = Content.StonesPerAct - 1;
+            var g = Welcome(GuestId.Writer, d);
+            g.Perm.stoneHp = 1e-6;
+            var st = g.StonePosition(g.Perm.stones);
+            Assert.IsTrue(g.Tap(st.x, st.y));
+            Run(g, 0.2);
+            Assert.IsTrue(g.ActClearPending);
+
+            Assert.IsFalse(g.Nudge(g.LetterX, g.LetterY - g.BoatScale), "막이 넘어가는 동안에는 손님을 건드릴 수 없다");
+            float age = g.Guest.Age, idle = g.Guest.Idle;
+            Run(g, 5);
+            Assert.AreEqual(age, g.Guest.Age, "막이 넘어가는 동안에는 손님의 시간도 멈춘다");
+            Assert.AreEqual(idle, g.Guest.Idle);
+
+            g.AdvanceAct();
+            Assert.AreEqual(Content.FinaleAct, g.Perm.act);
+            Assert.IsFalse(g.GuestHere);
+            Assert.AreEqual(GuestPhase.Away, g.Guest.Phase);
+            Assert.IsFalse(g.Nudge(g.LetterX, g.LetterY - g.BoatScale));
+            Assert.IsFalse(g.Helped(GuestId.Writer));
+            Assert.AreEqual(0, g.GuestCount);
+        }
+
+        [Test]
+        public void 손님이_있는_동안_저장하고_불러오면_진행은_비고_도운_기록만_남는다()
+        {
+            var g = Welcome(GuestId.Planter, Season(GuestId.Planter));
+            var def = Content.Guests[(int)GuestId.Planter];
+            for (int i = 0; i < 80 && (g.PatAge < 0 || g.PatAge < g.PatBeat); i++) Run(g, 0.05);
+            Assert.IsTrue(g.TouchGuest(g.Guest.X, g.Guest.Y));
+            Assert.AreEqual(1, g.Guest.Step);
+            float gx = g.Guest.X, gy = g.Guest.Y;
+
+            var mid = new Game(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(g.Data)));
+            Assert.IsFalse(mid.GuestHere);
+            Assert.AreEqual(GuestPhase.Away, mid.Guest.Phase);
+            Assert.IsFalse(mid.Hushed);
+            Assert.IsTrue(mid.ScorePlaying);
+            Assert.IsFalse(mid.Helped(GuestId.Planter));
+            Assert.AreEqual(0, mid.GuestCount);
+            Assert.IsFalse(mid.TouchGuest(gx, gy));
+
+            Help(g);
+            Assert.AreEqual(GuestPhase.Thanks, g.Guest.Phase);
+            var after = new Game(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(g.Data)));
+            Assert.IsFalse(after.GuestHere);
+            Assert.IsTrue(after.Helped(GuestId.Planter));
+            Assert.AreEqual(1, after.Perm.guests[(int)GuestId.Planter]);
+            Assert.AreEqual(1, after.GuestCount);
+            Assert.AreEqual(def.Helped, after.BellLine(def.Line));
+            Assert.IsTrue(after.Summon(GuestId.Planter));
+            Assert.IsTrue(after.Guest.Known);
+        }
+
+        [Test]
+        public void 다시_도울_때의_보상은_처음과_기준이_다르고_표지도_음수가_된다()
+        {
+            var g = Welcome(GuestId.Sweeper, Season(GuestId.Sweeper));
+            var def = Content.Guests[(int)GuestId.Sweeper];
+            Run(g, 10.5);
+            Assert.AreEqual(1, g.Swept);
+            Drain(g);
+
+            double echo1 = g.Run.echo;
+            double want1 = Math.Max(g.Run.rate * 90, g.AverageValue * 120);
+            for (int c = Game.SnowColumns / 2; c < Game.SnowColumns; c++)
+            for (int r = 0; r < Game.SnowRows; r++)
+            {
+                g.SnowAt(c, r, out float sx, out float sy);
+                if (c == Game.SnowColumns / 2 && r == 0) Assert.IsTrue(g.TouchGuest(sx, sy));
+                else g.DragGuest(sx, sy);
+            }
+            Assert.AreEqual(GuestPhase.Thanks, g.Guest.Phase);
+            var ev1 = Drain(g).Single(e => e.Kind == GameEventKind.GuestHelped);
+            Assert.AreEqual((int)GuestId.Sweeper, ev1.Index);
+            Assert.AreEqual(want1, ev1.Value, want1 * 1e-9);
+            Assert.AreEqual(want1, g.Run.echo - echo1, want1 * 1e-9);
+
+            Assert.IsTrue(g.Summon(GuestId.Sweeper));
+            Assert.IsTrue(g.Guest.Known);
+            Run(g, def.Comes + 0.1 + 10.5);
+            Assert.AreEqual(1, g.Swept);
+            Drain(g);
+
+            double echo2 = g.Run.echo;
+            double want2 = Math.Max(g.Run.rate * 45, g.AverageValue * 60);
+            for (int c = Game.SnowColumns / 2; c < Game.SnowColumns; c++)
+            for (int r = 0; r < Game.SnowRows; r++)
+            {
+                g.SnowAt(c, r, out float sx, out float sy);
+                if (c == Game.SnowColumns / 2 && r == 0) Assert.IsTrue(g.TouchGuest(sx, sy));
+                else g.DragGuest(sx, sy);
+            }
+            Assert.AreEqual(GuestPhase.Thanks, g.Guest.Phase);
+            var ev2 = Drain(g).Single(e => e.Kind == GameEventKind.GuestHelped);
+            Assert.AreEqual(-1 - (int)GuestId.Sweeper, ev2.Index);
+            Assert.AreEqual(want2, ev2.Value, want2 * 1e-9);
+            Assert.AreEqual(want2, g.Run.echo - echo2, want2 * 1e-9);
+        }
+
+        [Test]
+        public void 손을_대지_않으면_숨죽임이_먼저_풀리고_끝내_떠난다()
+        {
+            var g = Welcome(GuestId.Planter, Season(GuestId.Planter));
+            var def = Content.Guests[(int)GuestId.Planter];
+            Assert.IsTrue(g.Hushed);
+            Assert.IsFalse(g.ScorePlaying);
+
+            Run(g, 13.5);
+            Assert.IsTrue(g.Playing(GuestId.Planter));
+            Assert.IsTrue(g.Hushed);
+            Assert.IsFalse(g.ScorePlaying);
+
+            Run(g, 1.0);
+            Assert.IsTrue(g.Playing(GuestId.Planter));
+            Assert.IsFalse(g.Hushed, "오래 손을 대지 않으면 악보가 다시 울린다");
+            Assert.IsTrue(g.ScorePlaying);
+
+            Run(g, 55);
+            Assert.IsTrue(g.Playing(GuestId.Planter));
+            Assert.IsTrue(g.TouchGuest(g.Guest.X, g.Guest.Y));
+            Assert.IsTrue(g.Guest.Met);
+            Assert.AreEqual(0, g.Guest.Idle, 0.001f);
+            Assert.IsTrue(g.Hushed, "다시 손을 대면 기다림을 처음부터 센다");
+
+            Drain(g);
+            Run(g, 74);
+            Assert.IsTrue(g.Playing(GuestId.Planter));
+            Run(g, 2);
+            Assert.AreEqual(GuestPhase.Leaving, g.Guest.Phase);
+            Assert.AreEqual(1, Drain(g).Count(e => e.Kind == GameEventKind.GuestLeft && e.Index == (int)GuestId.Planter));
+            Assert.IsFalse(g.Helped(GuestId.Planter));
+            Assert.AreEqual(0, g.GuestCount);
+
+            Run(g, def.Leaves + 0.5);
+            Assert.IsFalse(g.GuestHere);
+        }
+
+        [Test]
+        public void 조각배와_손님은_겹치지_않고_다음_돌도_비켜_선다()
+        {
+            var g = new Game(At(2, 1, 60));
+            Assert.IsTrue(Hear(g));
+            Assert.IsTrue(g.BoatHere);
+            Assert.IsFalse(g.GuestHere);
+            Assert.IsFalse(g.TouchGuest(g.Boat.X, g.Boat.Y));
+
+            float bs = g.BoatScale, bWide = (g.BlossomCount - 1) * 0.775f * bs + 0.95f * bs, bMinR = g.StoneRadius + 0.5f;
+            foreach (int k in new[] { g.Perm.stones, g.Perm.stones + 1 })
+            {
+                var st = g.StonePosition(k);
+                float dx = st.x - Math.Max(g.Boat.X - bWide, Math.Min(g.Boat.X + bWide, st.x));
+                float dy = st.y - Math.Max(g.Boat.Y - 2.6f * bs, Math.Min(g.Boat.Y + 0.9f * bs, st.y));
+                Assert.GreaterOrEqual(dx * dx + dy * dy, bMinR * bMinR, "조각배가 " + k + "번째 돌과 겹친다");
+            }
+
+            // 조각배를 기다리는 동안 돋은 얼음꽃이 긴 눈길의 자리를 막을 수 있다
+            g.Run.targets.Clear();
+            Assert.IsTrue(g.Summon(GuestId.Sweeper));
+            Assert.IsFalse(g.BoatHere);
+            Assert.AreEqual(BoatPhase.Away, g.Boat.Phase);
+            Assert.IsFalse(g.BoatHushes);
+            Assert.IsTrue(g.GuestHere);
+            Assert.IsFalse(g.TouchBoat(g.Guest.X, g.Guest.Y));
+
+            foreach (var who in new[] { GuestId.Sweeper, GuestId.Planter, GuestId.Writer })
+            {
+                var h = new Game(Season(who));
+                Run(h, 0.1);
+                float s = h.BoatScale, minR = h.StoneRadius + 0.5f;
+                var next = h.StonePosition(h.Perm.stones + 1);
+                int sat = 0;
+                for (int i = 0; i < 10; i++)
+                {
+                    if (!h.Summon(who)) continue;
+                    sat++;
+                    float wide = who == GuestId.Sweeper ? h.PathHalf + 0.5f * s : who == GuestId.Planter ? h.RimRadius + 0.2f * s : h.LaneWide + 0.2f * s;
+                    float low = who == GuestId.Sweeper ? h.PathWide + 0.4f * s : who == GuestId.Planter ? h.RimRadius + 0.2f * s : h.LaneHalf;
+                    float high = who == GuestId.Sweeper ? h.PathWide + 1.1f * s : who == GuestId.Planter ? h.RimRadius + 0.2f * s : h.LaneHalf;
+                    float dx = next.x - Math.Max(h.Guest.X - wide, Math.Min(h.Guest.X + wide, next.x));
+                    float dy = next.y - Math.Max(h.Guest.Y - low, Math.Min(h.Guest.Y + high, next.y));
+                    Assert.GreaterOrEqual(dx * dx + dy * dy, minR * minR, who + "의 자리가 다음 돌과 겹친다");
+                }
+                Assert.Greater(sat, 6, who + "이 다음 돌을 비켜 앉을 자리가 있어야 한다");
+            }
+        }
+
+        [Test]
+        public void 막을_마친_뒤에는_끌던_손도_눈을_쓸지_못한다()
+        {
+            var d = Season(GuestId.Sweeper);
+            d.perm.stones = Content.StonesPerAct - 1;
+            var g = Welcome(GuestId.Sweeper, d);
+            g.SnowAt(Game.SnowColumns - 1, 2, out float x, out float y);
+            Assert.IsTrue(g.TouchGuest(x, y));
+            g.Perm.stoneHp = 1e-6;
+            var st = g.StonePosition(g.Perm.stones);
+            Assert.IsTrue(g.Tap(st.x, st.y));
+            Run(g, 0.2);
+            Assert.IsTrue(g.ActClearPending);
+            for (int c = Game.SnowColumns - 1; c >= 0; c--)
+            for (int r = 0; r < Game.SnowRows; r++)
+            {
+                g.SnowAt(c, r, out x, out y);
+                g.DragGuest(x, y);
+            }
+            Assert.IsFalse(g.Helped(GuestId.Sweeper), "비석이 뜬 뒤에 도운 것으로 치면 고맙다는 말도 없이 지나간다");
+        }
+
+        [Test]
+        public void 해가_뜬_뒤에_처음_만난_이에게도_안내가_나온다()
+        {
+            var d = Season(GuestId.Dog);
+            d.perm.finished = true;
+            var g = Welcome(GuestId.Dog, d);
+            var guide = new GuideLine();
+            var seen = new HashSet<int>();
+            for (float t = 0; t < 6; t += 0.1f)
+            {
+                guide.Tick(0.1f, g, false);
+                if (guide.Shown >= 0) seen.Add(guide.Shown);
+            }
+            Assert.AreEqual(GuideLine.Callers + 1 + (int)GuestId.Dog, seen.Single(), "끝을 본 호수에서는 찾아온 이를 맞는 법만 가르친다");
+        }
     }
 }
