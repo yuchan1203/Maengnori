@@ -28,7 +28,8 @@ Label { margin: 0; padding: 0; }
 /* ─── 탁본과 칸 ─── */
 .hud, .shop, .tip, .toasts, .brushbar, .float, .phrase { color: var(--mark); -unity-font-definition: var(--f-seal-b); }
 .jeong { flex-shrink: 0; }
-.jeong__cells { position: absolute; left: 0; right: 0; top: 0; bottom: 0; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+/* 화면 배율에 따라 칸의 폭이 반올림되어 표보다 조금 넓어지면 마지막 칸이 아래로 밀린다. 오른쪽에 그만큼 틈을 둔다 */
+.jeong__cells { position: absolute; left: 0; right: -4px; top: 0; bottom: 0; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
 /* 호수 위에 바로 놓인 표의 바탕 */
 .jeong__ink { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(13, 14, 18, 0.88); }
 .jeong__lines { position: absolute; left: -5px; right: -5px; top: -5px; bottom: -5px; }
