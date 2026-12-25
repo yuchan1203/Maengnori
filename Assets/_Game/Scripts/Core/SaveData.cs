@@ -138,5 +138,6 @@ namespace Maengnori.Core
         public bool fullscreen = true;
         public bool vsync = true;
         public int uiScale = 1;      // 0 작게, 1 보통, 2 크게, 3 아주 크게
+        public int fitted;           // 「빛」을 어느 무게까지 맞춰 보았는지. 손으로 고르면 끝까지 맞춘 것으로 친다
     }
 }

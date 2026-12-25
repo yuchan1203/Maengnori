@@ -54,8 +54,8 @@ namespace Maengnori
         // 앞 프레임의 벽시계(초)와, 창이 비기를 기다리는 자리 비운 몫
         double _seenAt = Clock, _owed, _owedFor;
         bool _full;
-        // 웹에서 「빛」을 맞춰 본 무게의 끝, 내가 정해 둔 값, 지켜본 시간(초)과 밀린 몫
-        int _fitted, _given;
+        // 내가 정해 둔 「빛」, 지켜본 시간(초)과 밀린 몫
+        int _given;
         float _watched, _late;
         // 타이틀 뒤에서 호수가 도는 동안 일어난 일. 플레이가 시작되면 차례로 보여 준다
         readonly System.Collections.Generic.List<GameEvent> _missed = new System.Collections.Generic.List<GameEvent>();
@@ -112,7 +112,8 @@ namespace Maengnori
             Printer.Init(this);
             ApplySettings();
             Web.Watch(Leave);
-            int.TryParse(Web.Read(FitKey), out _fitted);
+            // 웹에서 전에 따로 적어 둔 것을 이어받는다
+            if (Web.On && Game.Data.settings.fitted == 0) int.TryParse(Web.Read("maengnori.fitted"), out Game.Data.settings.fitted);
             _given = Quality;
         }
 
@@ -148,10 +149,7 @@ namespace Maengnori
             Application.targetFrameRate = s.vsync ? -1 : 120;
             Lake.QualityChanged();
 #if !UNITY_EDITOR
-            // 「적게」에서는 호수만 성기게 그린다. 글자와 단추는 제 해상도로 남는다
-            var rp = UniversalRenderPipeline.asset;
-            rp.renderScale = s.effects == 0 ? 0.7f : 1;
-            rp.msaaSampleCount = s.effects == 0 ? 2 : 4;
+            UniversalRenderPipeline.asset.msaaSampleCount = s.effects == 0 ? 2 : 4;
             if (Web.On)
             {
                 // 글자와 창을 그리는 몫은 캔버스의 칸 수를 따라간다
@@ -292,11 +290,12 @@ namespace Maengnori
             Sky.Tick(dt);
             Ui.Tick(dt);
             Audio.Tick(dt);
-            if (Web.On)
+            if (Web.On) Page();
+            // 에디터의 빠르기로는 맞추지 않는다
+            if (!Application.isEditor)
             {
-                Page();
-                // 에디터의 빠르기로는 맞추지 않는다
-                if (!Application.isEditor) Fit();
+                Grain();
+                Fit();
             }
 
             if (!Started) return;
@@ -333,10 +332,16 @@ namespace Maengnori
             _owed = _owedFor = 0;
         }
 
-        const string FitKey = "maengnori.fitted";
+        /// <summary>「적게」에서는 호수만 성기게 그리고, 「보통」에서는 촘촘한 화면에서만 그렇게 한다. 글자와 단추는 제 해상도로 남는다.</summary>
+        void Grain()
+        {
+            float scale = Quality == 0 ? 0.7f : Quality == 1 ? Mathf.Clamp(Mathf.Sqrt(2.6e6f / (Screen.width * (float)Screen.height)), 0.7f, 1) : 1;
+            var rp = UniversalRenderPipeline.asset;
+            if (rp.renderScale != scale) rp.renderScale = scale;
+        }
 
         /// <summary>
-        /// 브라우저는 흔히 내장 그래픽으로 그리고 요즘 화면은 촘촘하다. 30초 동안 지켜보아 프레임이 내내 밀리면 「빛」을
+        /// 내장 그래픽으로 그리는 컴퓨터가 많고 요즘 화면은 촘촘하다. 30초 동안 지켜보아 프레임이 내내 밀리면 「빛」을
         /// 한 칸씩 낮춘다. 화면이 커지거나 연꽃이 늘어 더 무거워지면 다시 지켜보고, 손으로 고른 뒤에는 건드리지 않는다.
         /// </summary>
         void Fit()
@@ -345,10 +350,12 @@ namespace Maengnori
             // 연꽃 400송이는 빈 호수를 그리는 만큼 더 든다
             int weight = (int)(Screen.width * Screen.height * (1 + Game.TotalLotus / 400f));
             // 막 열었을 때의 걸림은 세지 않는다
-            if (weight <= _fitted || ViewTime < 2) return;
+            if (weight <= Game.Data.settings.fitted || ViewTime < 2 || !Web.On && !Application.isFocused) return;
+            // 본디 느리게 바뀌는 화면은 그만큼 봐준다
+            float slow = Web.On ? 0.024f : Mathf.Max(0.024f, 1.4f / (float)Screen.currentResolution.refreshRateRatio.value);
             // 한 번 걸린 것은 곧 지워지고, 늘 늦는 것만 쌓인다
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.4f);
-            _late = Mathf.Max(0, _late + (dt > 0.024f ? dt : -dt));
+            _late = Mathf.Max(0, _late + (dt > slow ? dt : -dt));
             _watched += dt;
             if (_late >= 1 && Quality > 0)
             {
@@ -364,8 +371,7 @@ namespace Maengnori
         {
             _given = Quality;
             _watched = _late = 0;
-            _fitted = weight;
-            Web.Write(FitKey, weight.ToString());
+            Game.Data.settings.fitted = weight;
         }
 
         static bool Keeps(GameEventKind k) =>
