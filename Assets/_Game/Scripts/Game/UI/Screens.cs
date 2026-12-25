@@ -774,10 +774,10 @@ namespace Maengnori.UI
 
         public OfflineCard(GameUi ui) : base(ui, "back")
         {
-            var table = new Jeonggan(111, new[] { 180f, 300, 140 }, new[] { 84f });
+            var table = new Jeonggan(111, new[] { 180f, 290, 176 }, new[] { 84f });
             table.Put(Ui.Box("back__cell", Ui.Text("비운 시간", "back__k"), _time = Ui.Text("", "back__v")));
             table.Put(Ui.Box("back__cell", _name = Ui.Text("", "back__k"), _gain = Ui.Text("", "back__n")));
-            table.Put(Ui.Box("back__go", new Seal("bell__seal", 6), Ui.Text("받기"))).Press(() => UI.Close());
+            table.Put(Ui.Box("back__go", new Seal("bell__seal", 6), Ui.Text("받기"), Ui.Text(Words.EnterKey, "bell__key"))).Press(() => UI.Close());
             var leaf = Ui.Box("leaf", new Takbon(ui.Host.Art.rubbing, 17, 8), table);
             leaf.pickingMode = PickingMode.Position;
             Add(leaf);

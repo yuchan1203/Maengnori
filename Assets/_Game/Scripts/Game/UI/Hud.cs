@@ -312,7 +312,7 @@ namespace Maengnori.UI
         {
             var table = new Jeonggan(51, new[] { 132f, 250 }, new[] { 74f }, afloat: true);
             table.Put(Ui.Box("bell__next", _bellNext = Ui.Text("", "bell__n"), Ui.Text(Words.NthBell, "bell__nth")));
-            table.Put(Ui.Box("bell__do", _bellSeal = new Seal("bell__seal", 2), _bellCost = Ui.Text("", "bell__cost"), _bellWait = Ui.Text("", "bell__wait"), _bellKey = Ui.Text("엔터", "bell__key"), _bellFill = Ui.Box("price__fill")));
+            table.Put(Ui.Box("bell__do", _bellSeal = new Seal("bell__seal", 2), _bellCost = Ui.Text("", "bell__cost"), _bellWait = Ui.Text("", "bell__wait"), _bellKey = Ui.Text(Words.EnterKey, "bell__key"), _bellFill = Ui.Box("price__fill")));
             _bell = Ui.Box("bell", table);
             Under(new Vector4(130, 70, 130, 60), _bell);
             _bell.Press(() => G.RingBell(), () => G.CanRingBell);

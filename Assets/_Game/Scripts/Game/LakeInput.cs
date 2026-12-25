@@ -285,6 +285,7 @@ namespace Maengnori
             if (mode == InputMode.Title) { if (space || enter) _host.Begin(); return; }
             if (mode == InputMode.Story) { if (space || enter) _host.Story.Skip(); return; }
             if (mode == InputMode.Still) return;
+            if ((space || enter) && _ui.Showing(_ui.Offline)) { _ui.Dismiss(); return; }
             bool after = G.Perm.finished;
             if (enter && _ui.Print.Shown() && mode == InputMode.Screen) { _ui.Print.Keep(); return; }
             // 끝맺음에서 연 창에서는 다른 창으로 새지 않는다

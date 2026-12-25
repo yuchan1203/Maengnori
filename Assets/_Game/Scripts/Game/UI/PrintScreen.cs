@@ -33,7 +33,7 @@ namespace Maengnori.UI
         {
             var keys = KeyCell.Table(95.3f, 2, 92);
             keys.AddToClassList("leaf__close");
-            _keep = KeyCell.Put(keys, "엔터", Words.Keep, out _seal).Press(Keep, () => !_kept);
+            _keep = KeyCell.Put(keys, Words.EnterKey, Words.Keep, out _seal).Press(Keep, () => !_kept);
             KeyCell.Put(keys, "Esc", "닫기", out _).Press(() => UI.Close());
             var side = Ui.Box("leaf__side", new BrushName(95, Words.Print), Ui.Box("grow"), keys);
             var leaf = Ui.Box("leaf", new Takbon(ui.Host.Art.rubbing, 19, 10), side, Ui.Box("print__shown", _page = Ui.Box("print__page"), _said = Ui.Text("", "print__said")));

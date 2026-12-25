@@ -62,7 +62,7 @@ namespace Maengnori.UI
             AllEcho = "모든 울림", Now = "지금", NthBell = "번째 종",
             Lotus = "연꽃", Instrument = "악기", Stone = "침묵석", Without = "없이", None = "없음", Then = "다음", AutoPlant = "저절로 심기", AutoLearn = "저절로 익히기", AwakeMult = "×1.6",
             Title = "맥놀이", Subtitle = "가라앉은 종",
-            Tune = "악보", MyTune = "내 가락", OldTune = "옛 노래", Found = "되찾은 마디", Print = "탁본", Keep = "간직하기";
+            Tune = "악보", MyTune = "내 가락", OldTune = "옛 노래", Found = "되찾은 마디", Print = "탁본", Keep = "간직하기", EnterKey = "엔터";
 
         // ─── 알림 ─────────────────────────────────────────────────────
 
