@@ -26,6 +26,7 @@ namespace Maengnori
         public StoneView Stones { get; private set; }
         public CreatureView Creatures { get; private set; }
         public BoatView Boats { get; private set; }
+        public GuestView Guests { get; private set; }
         public CameraDirector Cam { get; private set; }
         public GameUi Ui { get; private set; }
         public LakeInput Input { get; private set; }
@@ -90,6 +91,7 @@ namespace Maengnori
             Stones = Child<StoneView>("Stone View");
             Creatures = Child<CreatureView>("Creature View");
             Boats = Child<BoatView>("Boat View");
+            Guests = Child<GuestView>("Guest View");
             Cam = Child<CameraDirector>("Camera Director");
             Lake.Init(this);
             Sky.Init(this, Volume);
@@ -97,6 +99,7 @@ namespace Maengnori
             Stones.Init(this);
             Creatures.Init(this);
             Boats.Init(this);
+            Guests.Init(this);
             Cam.Init(this, MainCamera);
             Water.Init(this, MainCamera);
 
@@ -222,6 +225,7 @@ namespace Maengnori
             Lake.Snap();
             Pavilion.Snap();
             Boats.Snap();
+            Guests.Snap();
             Sky.Follow();
             Sky.SetSeason(Game.SeasonNow, true);
             Creatures.ClearLanterns();
@@ -247,7 +251,7 @@ namespace Maengnori
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             ViewTime += dt;
             Input.Tick(dt);
-            // 타이틀 뒤나 창에 가린 호수에는 조각배가 오지 않는다
+            // 타이틀 뒤나 창에 가린 호수에는 아무도 오지 않는다
             Game.Unwatched = !Input.OnLake;
             if (Started || HadSave) Game.Tick(dt * Slow * Speed);
 
@@ -268,6 +272,7 @@ namespace Maengnori
                 Pavilion.OnEvent(e);
                 Stones.OnEvent(e);
                 Boats.OnEvent(e);
+                Guests.OnEvent(e);
                 if (Started)
                 {
                     Cam.OnEvent(e);
@@ -285,6 +290,7 @@ namespace Maengnori
             Creatures.TickLanterns(dt);
             Boats.Tick(dt);
             Pavilion.Tick(dt);
+            Guests.Tick(dt);
             Cam.Tick(dt);
             Lake.Tick(dt);
             Sky.Tick(dt);

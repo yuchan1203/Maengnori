@@ -26,7 +26,9 @@ namespace Maengnori
         public int Add(Vector3 p, Vector3 n, Vector2 uv)
         {
             P.Add(M.MultiplyPoint3x4(p));
-            N.Add(M.MultiplyVector(n).normalized);
+            n = M.MultiplyVector(n).normalized;
+            // 한 점으로 모인 면은 결이 0이 된다. 그대로 두면 셰이더에서 NaN이 되어 빛이 번진다
+            N.Add(n == Vector3.zero ? Vector3.up : n);
             C.Add(Tint);
             U.Add(uv);
             return P.Count - 1;

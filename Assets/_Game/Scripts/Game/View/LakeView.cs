@@ -384,15 +384,18 @@ namespace Maengnori
             for (int i = 0; i < _blooms.Count; i++) _lotus[n + i] = _blooms[i];
             _drawn = n + _blooms.Count;
             _blooms.Clear();
-            _clearing = 0;
+            _clearing = _hullSize = 0;
+            _rooms.Clear();
             if (_drawn > 0) _lotusRows.Set(_lotus, _drawn);
         }
 
         // ─── 따로 띄운 꽃과 배가 드는 자리 ────────────────────────────
 
         readonly List<LotusData> _blooms = new List<LotusData>();
-        Vector2 _clearAt, _clearHalf, _hullAt, _hullDir;
-        float _clearing, _clearPower, _hullSize;
+        struct Room { public Vector2 At, Half; public float Power; public bool Round; }
+        readonly List<Room> _rooms = new List<Room>();
+        Vector2 _hullAt, _hullDir;
+        float _clearing, _hullSize;
 
         /// <summary>밭에 없는 꽃 하나를 이번 프레임에 띄운다.</summary>
         /// <param name="age">울린 뒤 지난 시간.</param>
@@ -403,19 +406,18 @@ namespace Maengnori
             _blooms.Add(new LotusData { Pos = at, Tone = tone, Seed = Frac(tone * 0.37f + 0.21f), Age = age, Ready = ready, Born = 9, Scale = scale, Loud = 1.2f, Alone = 1 });
         }
 
-        /// <summary>네모난 자리의 연꽃을 물 밑으로 가라앉힌다. 울리는 것은 그대로다.</summary>
-        public void Clear(Vector2 at, Vector2 half, float power)
+        /// <summary>네모난 자리의 연꽃을 물 밑으로 가라앉힌다. 울리는 것은 그대로다. 한 프레임에 여섯 곳까지 비운다.</summary>
+        /// <param name="round">둥근 자리로 비운다.</param>
+        public void Clear(Vector2 at, Vector2 half, float power, bool round = false)
         {
+            if (power <= 0 || _rooms.Count >= 6) return;
             _clearing = 1;
-            _clearAt = at;
-            _clearHalf = half;
-            _clearPower = power;
+            _rooms.Add(new Room { At = at, Half = half, Power = power, Round = round });
         }
 
         /// <summary>배가 지나는 자리의 연잎을 옆으로 밀어낸다.</summary>
         public void Hull(Vector2 at, float yaw, float size)
         {
-            if (_clearing <= 0) _clearPower = 0;
             _clearing = 1;
             _hullAt = at;
             _hullDir = new Vector2(Mathf.Cos(yaw), -Mathf.Sin(yaw));
@@ -424,17 +426,21 @@ namespace Maengnori
 
         void Part(ref LotusData d)
         {
-            // 배의 등줄기에서 가장 가까운 곳으로부터 밀려난다
-            Vector2 to = d.Pos - _hullAt;
-            float along = Mathf.Clamp(Vector2.Dot(to, _hullDir), -1.15f * _hullSize, 1.15f * _hullSize), reach = 0.95f * _hullSize;
-            Vector2 off = to - _hullDir * along;
-            float far = off.magnitude;
-            if (far < reach) d.Pos += (far > 0.01f ? off / far : new Vector2(-_hullDir.y, _hullDir.x)) * (reach - far) * 0.8f;
-            if (_clearPower <= 0) return;
-            Vector2 q = d.Pos - _clearAt;
-            float x = Mathf.Abs(q.x) / _clearHalf.x, y = Mathf.Abs(q.y) / _clearHalf.y;
-            float inside = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.86f, 1.12f, Mathf.Max(x, y)));
-            d.Scale *= 1 - inside * _clearPower;
+            if (_hullSize > 0)
+            {
+                // 배의 등줄기에서 가장 가까운 곳으로부터 밀려난다
+                Vector2 to = d.Pos - _hullAt;
+                float along = Mathf.Clamp(Vector2.Dot(to, _hullDir), -1.15f * _hullSize, 1.15f * _hullSize), reach = 0.95f * _hullSize;
+                Vector2 off = to - _hullDir * along;
+                float far = off.magnitude;
+                if (far < reach) d.Pos += (far > 0.01f ? off / far : new Vector2(-_hullDir.y, _hullDir.x)) * (reach - far) * 0.8f;
+            }
+            foreach (var r in _rooms)
+            {
+                float x = Mathf.Abs(d.Pos.x - r.At.x) / r.Half.x, y = Mathf.Abs(d.Pos.y - r.At.y) / r.Half.y;
+                float inside = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.86f, 1.12f, r.Round ? Mathf.Sqrt(x * x + y * y) : Mathf.Max(x, y)));
+                d.Scale *= 1 - inside * r.Power;
+            }
         }
 
         static float Frac(float v) => v - Mathf.Floor(v);
@@ -456,6 +462,15 @@ namespace Maengnori
             {
                 Center = c, Radius = radius, Width = width, Color = new Vector4(color.r, color.g, color.b, power), Height = height, Kind = kind
             };
+        }
+
+        struct Band { public Vector2 C; public float Radius, Width, Power, Height; public Color Color; }
+        readonly List<Band> _hoops = new List<Band>();
+
+        /// <summary>이번 프레임에 수면에 그을 둥근 선. 스스로 번지거나 사라지지 않는다.</summary>
+        public void Hoop(Vector2 c, float radius, float width, Color color, float power, float height)
+        {
+            if (power > 0.01f && _hoops.Count < 16) _hoops.Add(new Band { C = c, Radius = radius, Width = width, Power = power, Height = height, Color = color });
         }
 
         int _every = 1;
@@ -515,6 +530,8 @@ namespace Maengnori
                 float t = f.Age / f.Life, e = 1 - (1 - t) * (1 - t);
                 PushRing(f.C, Mathf.Lerp(f.From, f.To, e), f.Width * (0.6f + t * 0.8f), f.Color, (1 - t) * (1 - t), f.Height * (1 - t));
             }
+            foreach (var h in _hoops) PushRing(h.C, h.Radius, h.Width, h.Color, h.Power, h.Height);
+            _hoops.Clear();
             if (CursorOn)
             {
                 PushRing(Cursor, CursorRadius, 0.030f, CursorColor, 0.42f, 0, 1);

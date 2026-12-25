@@ -18,7 +18,7 @@ namespace Maengnori
         public bool BrushOn { get; private set; }
         public bool StillOn { get; private set; }
 
-        bool _down, _orbiting;
+        bool _down, _orbiting, _rubs;
         float _held, _repeat, _charge, _still;
         int _koan;
         Vector2 _lake, _aim;
@@ -90,7 +90,7 @@ namespace Maengnori
 
         public void Drop()
         {
-            _down = false;
+            _down = _rubs = false;
             _charge = 0;
             _held = 0;
         }
@@ -167,10 +167,24 @@ namespace Maengnori
                 lake.CursorRadius = G.TapRadius;
                 bool path = G.Layout.StrokeCount > 0 && G.Sim.Nearest(_lake.x, _lake.y, G.TapRadius, onPathOnly: true) >= 0;
                 lake.CursorColor = Palette.Lin(path ? Palette.Gold : Palette.Paper);
+                Hand(lake);
             }
             if (press && hit && Boat()) return;
+            if (press && hit && G.TouchGuest(_lake.x, _lake.y)) _rubs = true;
+            if (_rubs)
+            {
+                // 손님을 만지던 손은 뗄 때까지 물을 두드리지 않는다
+                if (!held) _rubs = false;
+                else if (hit) G.DragGuest(_lake.x, _lake.y);
+                return;
+            }
             if (press && onLake)
             {
+                if (!can && G.Nudge(_lake.x, _lake.y))
+                {
+                    lake.AddRing(_lake, 0.2f, 1.4f * G.BoatScale, 0.7f, 0.05f, 0.4f, Palette.Lin(Palette.Mark) * 0.8f);
+                    return;
+                }
                 if (!can)
                 {
                     UiSound.Deny();
@@ -209,6 +223,23 @@ namespace Maengnori
             if (!onLake || over) { _repeat = 0; return; }
             _repeat += RepeatEvery;
             G.Tap(_lake.x, _lake.y);
+        }
+
+        /// <summary>손님의 자리에서는 손끝의 고리가 그 놀이에 맞게 바뀐다.</summary>
+        void Hand(LakeView lake)
+        {
+            if (G.Guest.Phase != GuestPhase.Playing) return;
+            float s = G.BoatScale;
+            switch (G.Guest.Who)
+            {
+                case GuestId.Writer:
+                case GuestId.Dog: lake.CursorOn = true; return;
+                case GuestId.Planter when (_lake - new Vector2(G.Guest.X, G.Guest.Y)).magnitude < G.RimRadius + 0.45f * s: lake.CursorRadius = 0.30f * s; break;
+                case GuestId.Sweeper when G.OnPath(_lake.x, _lake.y): lake.CursorRadius = 0.62f * s; break;
+                default: return;
+            }
+            lake.CursorOn = true;
+            lake.CursorColor = Palette.Lin(Palette.Mark);
         }
 
         /// <summary>조각배와 그 앞의 꽃을 눌렀는가. 앉은 사람은 물 위로 솟아 있어 그 높이에서도 살핀다.</summary>

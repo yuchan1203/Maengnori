@@ -301,6 +301,76 @@ public static class Tour
     public static void BoatLeaving() => Row(BoatPhase.Leaving, 2.4f, 0);
     public static void Unboat() => H.Game.Boat = default;
 
+    // ─── 종이 불러 찾아온 이 ───
+
+    static void Pass(float seconds) { H.Game.Unwatched = false; for (float t = 0; t < seconds; t += 0.05f) H.Game.Tick(0.05); }
+
+    /// <summary>그 장면이 될 때까지 흘려보낸다. hand면 놀이도 대신 해 준다.</summary>
+    static void Until(Func<Game, bool> done, bool hand)
+    {
+        var g = H.Game;
+        g.Unwatched = false;
+        for (int i = 0; i < 3000 && g.GuestHere && !done(g); i++)
+        {
+            if (hand && i % 4 == 0) Help(g);
+            g.Tick(0.05);
+        }
+    }
+
+    static void Help(Game g)
+    {
+        switch (g.Guest.Who)
+        {
+            case GuestId.Sweeper:
+                for (int c = Game.SnowColumns - 1; c >= 0; c--)
+                    for (int r = 0; r < Game.SnowRows; r++)
+                        if (g.Playing(GuestId.Sweeper) && g.Snow(c, r)) { g.SnowAt(c, r, out float sx, out float sy); g.TouchGuest(sx, sy); return; }
+                break;
+            case GuestId.Planter: if (g.PatAge >= 0 && Math.Abs(g.PatAge - g.PatBeat) < 0.12f) g.TouchGuest(g.Guest.X, g.Guest.Y); break;
+            case GuestId.Writer: if (UnityEngine.Random.value < 0.25f) g.Nudge(g.LetterX, g.LetterY - 0.9f * g.BoatScale); break;
+            case GuestId.Dog: Throw(g); break;
+        }
+    }
+
+    static void Throw(Game g)
+    {
+        for (int i = 0; i < Game.LostThings; i++)
+            if (!g.LostFound(i) && g.Dog.Act == Game.DogAct.Sit) { g.LostAt(i, out float x, out float y); g.Nudge(x, y); return; }
+    }
+
+    static void Call(GuestId who) { H.Game.Unwatched = false; for (int i = 0; i < 60 && !H.Game.Summon(who); i++) { } }
+    static void Meet(GuestId who, float after = 0) { Call(who); Until(g => g.Guest.Phase != GuestPhase.Coming, false); Pass(after); }
+    public static void Thanks() => Until(g => g.Guest.Phase == GuestPhase.Thanks, true);
+    public static void Second() => Pass(1);
+    public static void Leaves() => Until(g => g.Guest.Phase == GuestPhase.Leaving, false);
+    public static void Unguest() { Set(H.Game, "_callIn", 60f); H.Game.Guest = default; }
+    static void Left(int sweeper, int planter, int writer, int dog) { H.Game.Perm.guests = new[] { sweeper, planter, writer, dog }; H.Game.MarkDirty(); H.Guests.Snap(); }
+    public static void Traces() => Left(1, 3, 3, 1);
+    /// <summary>찾아온 이의 놀이를 알려 주는 손만 다시 나오게 한다.</summary>
+    public static void Untaught() => H.Game.Perm.guide = 0x7FFF;
+    public static void NoTraces() => Left(0, 0, 0, 0);
+
+    public static void SweepComes() { Call(GuestId.Sweeper); Pass(1.0f); }
+    /// <summary>벗이 반쯤 쓸어 왔고 이쪽에서도 한 줄 쓸었다.</summary>
+    public static void Sweep()
+    {
+        Meet(GuestId.Sweeper, 5);
+        var g = H.Game;
+        g.TouchGuest(g.Guest.X + g.PathHalf * 0.95f, g.Guest.Y + 0.2f);
+        g.DragGuest(g.Guest.X + g.PathHalf * 0.45f, g.Guest.Y - 0.2f);
+    }
+    public static void PlantComes() { Call(GuestId.Planter); Pass(2.2f); }
+    public static void Plant() => Meet(GuestId.Planter, 0.8f);
+    public static void PlantHalf() => Until(g => g.Guest.Step >= 3, true);
+    public static void WriteComes() { Call(GuestId.Writer); Pass(2.6f); }
+    public static void Write() => Meet(GuestId.Writer, 0.5f);
+    public static void WriteHalf() => Until(g => g.LetterY > g.Guest.Y, true);
+    public static void DogComes() { Call(GuestId.Dog); Pass(1.6f); }
+    public static void Dog() => Meet(GuestId.Dog, 1);
+    public static void DogSwims() { Throw(H.Game); Pass(1.1f); }
+    public static void DogBrings() { Until(g => g.Dog.Act == Game.DogAct.Back, true); Pass(0.4f); }
+    public static void DogOne() => Until(g => g.Guest.Step == 1 && g.Dog.Act == Game.DogAct.Sit, true);
+
     // ─── 움직이는 그림을 한 벽에 ───
 
     static VisualElement _wall;
@@ -334,6 +404,7 @@ public static class Tour
     static readonly string[] Mix = ("Tour.Unsay DebugUi.None DebugState.Act4 DebugState.Early DebugUi.Still DebugUi.Sky DebugUi.Feats DebugUi.Settings Tour.Line Tour.Stele2 Tour.Done Tour.Unsay "
         + "Tour.Night Tour.Pick Tour.Unpick Tour.Away DebugUi.None DebugState.Finale Tour.Slip DebugState.Act2 Tour.Unsay Tour.Title Tour.Untitle Tour.Dawn Tour.Undawn DebugUi.None "
         + "Tour.Sheet Tour.Unsheet Tour.SomeSong Tour.WholeSong Tour.NoSong Tour.BoatSinging Tour.BoatListening Tour.BoatThanks Tour.Unboat DebugState.Act3 "
+        + "Tour.SweepComes Tour.Sweep Tour.Thanks Tour.Plant Tour.PlantHalf Tour.Thanks Tour.Leaves Tour.Write Tour.WriteHalf Tour.Thanks Tour.Dog Tour.DogSwims Tour.DogBrings Tour.Thanks Tour.Unguest Tour.Traces Tour.NoTraces "
         + "Tour.Morning Tour.NoonSpring Tour.Dusk Tour.NightAfter Tour.EndHour Tour.Print Tour.Unprint Tour.Print Press.Esc Press.P Press.B Press.D Press.A Press.Four Press.Enter").Split(' ');
 
     /// <summary>창과 장면을 뒤섞어 여닫으며, 오류가 나면 그때의 걸음과 함께 Captures/look/soak.txt에 적는다.</summary>

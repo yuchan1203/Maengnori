@@ -112,6 +112,15 @@ public static class DebugCam
         return Look(p + new Vector3(1.6f, 2.0f, -4.6f), p + Vector3.up * 0.5f, 34, "Captures/stone.png");
     }
 
+    /// <summary>찾아온 이를 가까이에서. 그림은 Captures/guest.png에 남는다.</summary>
+    public static string Guest()
+    {
+        var g = GameHost.I.Game;
+        var p = new Vector3(g.Guest.X, 0, g.Guest.Y);
+        float s = g.BoatScale;
+        return Look(p + new Vector3(0, 5.2f, -7.2f) * s, p + Vector3.up * 0.4f * s, 42, "Captures/guest.png");
+    }
+
     public static string Hall() => Look(new Vector3(2.6f, 1.5f, -6.4f), new Vector3(0, 1.7f, 0), 40, "Captures/hall.png");
     public static string Flower()
     {

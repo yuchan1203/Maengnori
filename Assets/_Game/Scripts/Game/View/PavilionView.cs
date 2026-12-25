@@ -31,6 +31,8 @@ namespace Maengnori
         float _height = -10, _target, _rumble, _logPush;
         public bool Rising => Mathf.Abs(_height - _target) > 0.01f;
         public float Size { get; private set; } = 1;
+        /// <summary>누각에 무언가를 앉힐 때 쓰는 바탕.</summary>
+        public Transform Root => _root;
         public Vector3 BellPosition => _bell != null ? _bell.position : Vector3.up;
 
         public void Init(GameHost host)
