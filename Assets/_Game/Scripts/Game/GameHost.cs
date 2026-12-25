@@ -25,6 +25,7 @@ namespace Maengnori
         public PavilionView Pavilion { get; private set; }
         public StoneView Stones { get; private set; }
         public CreatureView Creatures { get; private set; }
+        public BoatView Boats { get; private set; }
         public CameraDirector Cam { get; private set; }
         public GameUi Ui { get; private set; }
         public LakeInput Input { get; private set; }
@@ -85,12 +86,14 @@ namespace Maengnori
             Pavilion = Child<PavilionView>("Pavilion View");
             Stones = Child<StoneView>("Stone View");
             Creatures = Child<CreatureView>("Creature View");
+            Boats = Child<BoatView>("Boat View");
             Cam = Child<CameraDirector>("Camera Director");
             Lake.Init(this);
             Sky.Init(this, Volume);
             Pavilion.Init(this);
             Stones.Init(this);
             Creatures.Init(this);
+            Boats.Init(this);
             Cam.Init(this, MainCamera);
             Water.Init(this, MainCamera);
 
@@ -216,6 +219,7 @@ namespace Maengnori
             ShownLakeRadius = Game.LakeRadius;
             Lake.Snap();
             Pavilion.Snap();
+            Boats.Snap();
             Sky.Dawn = Game.Perm.finished ? 1 : 0;
             Sky.SetSeason(Game.Perm.act, true);
             Creatures.ClearLanterns();
@@ -241,6 +245,8 @@ namespace Maengnori
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             ViewTime += dt;
             Input.Tick(dt);
+            // 타이틀 뒤나 창에 가린 호수에는 조각배가 오지 않는다
+            Game.Unwatched = Input.Mode != InputMode.Play;
             if (Started || HadSave) Game.Tick(dt * Slow * Speed);
 
             var sim = Game.Sim;
@@ -259,6 +265,7 @@ namespace Maengnori
                 Sky.OnEvent(e);
                 Pavilion.OnEvent(e);
                 Stones.OnEvent(e);
+                Boats.OnEvent(e);
                 if (Started)
                 {
                     Cam.OnEvent(e);
@@ -274,6 +281,7 @@ namespace Maengnori
             Stones.Tick(dt);
             Creatures.Tick(dt);
             Creatures.TickLanterns(dt);
+            Boats.Tick(dt);
             Pavilion.Tick(dt);
             Cam.Tick(dt);
             Lake.Tick(dt);

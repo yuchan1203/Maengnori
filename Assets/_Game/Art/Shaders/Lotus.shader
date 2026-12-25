@@ -30,7 +30,7 @@ Shader "Maengnori/Lotus"
                 float3 n : TEXCOORD1;
                 float4 uv : TEXCOORD2;       // u, v, 층, 종류
                 FLAT float4 tint : TEXCOORD3; // 음의 색, 번쩍임
-                FLAT float4 state : TEXCOORD4; // 벌어짐, 침묵, 구름 그늘, 물러남
+                FLAT float4 state : TEXCOORD4; // 벌어짐, 침묵, 구름 그늘, 물러남(따로 띄운 꽃은 2)
             };
 
             Varyings Vert(Attributes a, uint id : SV_InstanceID)
@@ -87,7 +87,7 @@ Shader "Maengnori/Lotus"
                     n = normalize(a.pos * float3(1, .8, 1) + float3(0, .02, 0));
                 }
 
-                float yield = Yield(d.pos);
+                float yield = max(Yield(d.pos), d.alone);
                 float pop = d.scale * _LotusSize * (1 + flash * .14) * lerp(.80, 1, yield);
                 float rs, rc;
                 sincos(d.seed * 6.2831 + sin(t * .33) * .05, rs, rc);
@@ -112,7 +112,7 @@ Shader "Maengnori/Lotus"
                 o.n = n;
                 o.uv = float4(a.pos.xy, layer, a.extra.z);
                 o.tint = float4(_ToneColor[tone].rgb, flash * d.loud);
-                o.state = float4(saturate(open), d.mute, CloudShade(d.pos), yield);
+                o.state = float4(saturate(open), d.mute, lerp(CloudShade(d.pos), 1, d.alone), yield + d.alone);
                 return o;
             }
 
@@ -124,9 +124,9 @@ Shader "Maengnori/Lotus"
                 n = dot(n, V) < 0 ? -n : n;
                 float open = i.state.x, flash = i.tint.w, mute = i.state.y;
                 float3 tone = i.tint.rgb;
-                float yield = lerp(.34 + .30 * saturate(flash), 1, i.state.w);
+                float alone = step(1.5, i.state.w), yield = lerp(.34 + .30 * saturate(flash), 1, saturate(i.state.w));
                 // 밭이 차면 가만한 꽃은 색을 거두고 먹빛으로 가라앉는다. 울린 꽃만 제 색으로 터져 물결이 보인다
-                float crowd = _Crowd * (1 - _Dawn);
+                float crowd = _Crowd * (1 - _Dawn) * (1 - alone);
                 float calm = crowd * (1 - saturate(flash * 1.6));
                 tone = lerp(tone, dot(tone, float3(.30, .50, .20)).xxx * float3(.80, .92, 1.10), calm * .42);
                 float awake = smoothstep(.2, .8, open);

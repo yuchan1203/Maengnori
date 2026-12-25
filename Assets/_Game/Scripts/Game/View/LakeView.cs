@@ -14,7 +14,9 @@ namespace Maengnori
         struct LotusData
         {
             public Vector2 Pos;
-            public float Tone, Seed, Age, Ready, Born, Streak, Mute, Scale, Loud, Pad;
+            public float Tone, Seed, Age, Ready, Born, Streak, Mute, Scale, Loud;
+            /// <summary>1이면 밭의 꽃이 아니라 따로 띄운 꽃이다. 둘레가 물러나거나 밭이 차도 여려지지 않는다.</summary>
+            public float Alone;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -38,7 +40,7 @@ namespace Maengnori
             public float Kind;
         }
 
-        const int MaxRings = 4096, MaxDecals = 64, MaxMotes = 3072;
+        const int MaxRings = 4096, MaxDecals = 64, MaxMotes = 3072, MaxBlooms = 8;
 
         static readonly int IdLotus = Shader.PropertyToID("_Lotus"), IdRings = Shader.PropertyToID("_Rings"), IdMotes = Shader.PropertyToID("_Motes");
         static readonly int IdLotusSize = Shader.PropertyToID("_LotusSize"), IdGlowGain = Shader.PropertyToID("_GlowGain"), IdCrowd = Shader.PropertyToID("_Crowd");
@@ -52,14 +54,14 @@ namespace Maengnori
         Rows<LotusData> _lotusRows;
         Rows<RingData> _ringRows, _decalRows;
         Rows<MoteData> _moteRows;
-        readonly LotusData[] _lotus = new LotusData[LakeSim.MaxLotus];
+        readonly LotusData[] _lotus = new LotusData[LakeSim.MaxLotus + MaxBlooms];
         readonly RingData[] _rings = new RingData[MaxRings];
         readonly RingData[] _decals = new RingData[MaxDecals];
         readonly MoteData[] _motes = new MoteData[MaxMotes];
         readonly float[] _moteLife = new float[MaxMotes];
         readonly float[] _px = new float[LakeSim.MaxLotus], _py = new float[LakeSim.MaxLotus];
         readonly float[] _mute = new float[LakeSim.MaxLotus];
-        int _moteNext, _moteHigh, _shown, _ringCount, _decalCount;
+        int _moteNext, _moteHigh, _shown, _drawn, _ringCount, _decalCount;
         CommandBuffer _cmd;
         MaterialPropertyBlock _lotusProps, _moteProps, _ringProps, _decalProps, _pathProps, _draftProps;
 
@@ -99,7 +101,7 @@ namespace Maengnori
             _ringMesh = MeshKit.Ring();
             _quad = MeshKit.Quad();
             _strip = MeshKit.Strip(10);
-            _lotusRows = new Rows<LotusData>("LotusRows", LakeSim.MaxLotus);
+            _lotusRows = new Rows<LotusData>("LotusRows", LakeSim.MaxLotus + MaxBlooms);
             _ringRows = new Rows<RingData>("RingRows", MaxRings);
             _decalRows = new Rows<RingData>("DecalRows", MaxDecals);
             _moteRows = new Rows<MoteData>("MoteRows", MaxMotes);
@@ -375,9 +377,64 @@ namespace Maengnori
                 float high = Mathf.Min(1, d.Streak / cap);
                 bool struck = sim.SourceOf[i] != RippleKind.Lotus && sim.SourceOf[i] != RippleKind.Echo;
                 d.Loud = struck ? 1 + 0.25f * crowd : Mathf.Lerp(1, Mathf.Lerp(0.42f + 0.40f * high * high, 1, _blaze), crowd);
+                d.Alone = 0;
+                if (_clearing > 0) Part(ref d);
             }
             _shown = n;
-            if (n > 0) _lotusRows.Set(_lotus, n);
+            for (int i = 0; i < _blooms.Count; i++) _lotus[n + i] = _blooms[i];
+            _drawn = n + _blooms.Count;
+            _blooms.Clear();
+            _clearing = 0;
+            if (_drawn > 0) _lotusRows.Set(_lotus, _drawn);
+        }
+
+        // ─── 따로 띄운 꽃과 배가 드는 자리 ────────────────────────────
+
+        readonly List<LotusData> _blooms = new List<LotusData>();
+        Vector2 _clearAt, _clearHalf, _hullAt, _hullDir;
+        float _clearing, _clearPower, _hullSize;
+
+        /// <summary>밭에 없는 꽃 하나를 이번 프레임에 띄운다.</summary>
+        /// <param name="age">울린 뒤 지난 시간.</param>
+        /// <param name="ready">깨어난 뒤 지난 시간. 음수면 오므린다.</param>
+        public void Bloom(Vector2 at, int tone, float age, float ready, float scale)
+        {
+            if (_blooms.Count >= MaxBlooms || scale <= 0.01f) return;
+            _blooms.Add(new LotusData { Pos = at, Tone = tone, Seed = Frac(tone * 0.37f + 0.21f), Age = age, Ready = ready, Born = 9, Scale = scale, Loud = 1.2f, Alone = 1 });
+        }
+
+        /// <summary>네모난 자리의 연꽃을 물 밑으로 가라앉힌다. 울리는 것은 그대로다.</summary>
+        public void Clear(Vector2 at, Vector2 half, float power)
+        {
+            _clearing = 1;
+            _clearAt = at;
+            _clearHalf = half;
+            _clearPower = power;
+        }
+
+        /// <summary>배가 지나는 자리의 연잎을 옆으로 밀어낸다.</summary>
+        public void Hull(Vector2 at, float yaw, float size)
+        {
+            if (_clearing <= 0) _clearPower = 0;
+            _clearing = 1;
+            _hullAt = at;
+            _hullDir = new Vector2(Mathf.Cos(yaw), -Mathf.Sin(yaw));
+            _hullSize = size;
+        }
+
+        void Part(ref LotusData d)
+        {
+            // 배의 등줄기에서 가장 가까운 곳으로부터 밀려난다
+            Vector2 to = d.Pos - _hullAt;
+            float along = Mathf.Clamp(Vector2.Dot(to, _hullDir), -1.15f * _hullSize, 1.15f * _hullSize), reach = 0.95f * _hullSize;
+            Vector2 off = to - _hullDir * along;
+            float far = off.magnitude;
+            if (far < reach) d.Pos += (far > 0.01f ? off / far : new Vector2(-_hullDir.y, _hullDir.x)) * (reach - far) * 0.8f;
+            if (_clearPower <= 0) return;
+            Vector2 q = d.Pos - _clearAt;
+            float x = Mathf.Abs(q.x) / _clearHalf.x, y = Mathf.Abs(q.y) / _clearHalf.y;
+            float inside = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.86f, 1.12f, Mathf.Max(x, y)));
+            d.Scale *= 1 - inside * _clearPower;
         }
 
         static float Frac(float v) => v - Mathf.Floor(v);
@@ -430,6 +487,8 @@ namespace Maengnori
                         break;
                     case RippleKind.Echo: power *= 0.6f; break;
                     case RippleKind.Tap: width = 0.085f; power = 1.15f; height = 0.5f; break;
+                    // 악보가 울린 물결은 그 음의 색으로 또렷하게 번진다
+                    case RippleKind.Song: width = 0.075f; power = 0.95f; height = 0.4f; break;
                     case RippleKind.Heavy: width = 0.17f; power = 1.6f; height = 0.95f; break;
                     case RippleKind.Wind: width = 0.05f; power = 0.55f; height = 0.22f; break;
                     case RippleKind.Rain: width = 0.035f; power = 0.42f; height = 0.22f; break;
@@ -514,7 +573,7 @@ namespace Maengnori
         public void Draw()
         {
             var g = _host.Game;
-            int n = g.Sim.Count;
+            int n = g.Sim.Count, all = _drawn;
             float size = 0.80f;
             Shader.SetGlobalFloat(IdLotusSize, size);
             Shader.SetGlobalFloat(IdGlowGain, 0.72f / (1f + n / 420f));
@@ -548,17 +607,17 @@ namespace Maengnori
             _cmd.GenerateMips(Surface);
             _cmd.SetRenderTarget(Glow);
             _cmd.ClearRenderTarget(false, true, Color.clear);
-            if (n > 0) _cmd.DrawMeshInstancedProcedural(_quad, 0, _art.glow, 0, n, _lotusProps);
+            if (all > 0) _cmd.DrawMeshInstancedProcedural(_quad, 0, _art.glow, 0, all, _lotusProps);
             Graphics.ExecuteCommandBuffer(_cmd);
 
             var bounds = new Bounds(Vector3.zero, Vector3.one * 120);
-            if (n > 0)
+            if (all > 0)
             {
                 bool low = n > (_host.Quality == 0 ? 200 : _host.Quality == 1 ? 700 : 1500);
                 var rp = new RenderParams(_art.lotus) { worldBounds = bounds, matProps = _lotusProps, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
-                Graphics.RenderMeshPrimitives(rp, low ? _lotusLow : _lotusHigh, 0, n);
+                Graphics.RenderMeshPrimitives(rp, low ? _lotusLow : _lotusHigh, 0, all);
                 var pp = new RenderParams(_art.pad) { worldBounds = bounds, matProps = _lotusProps, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
-                Graphics.RenderMeshPrimitives(pp, _pad, 0, n);
+                Graphics.RenderMeshPrimitives(pp, _pad, 0, all);
             }
             if (_moteHigh > 0)
             {

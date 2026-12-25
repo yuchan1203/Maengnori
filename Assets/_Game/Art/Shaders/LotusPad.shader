@@ -28,7 +28,7 @@ Shader "Maengnori/LotusPad"
             Varyings Vert(float3 pos : POSITION, uint id : SV_InstanceID)
             {
                 LotusData d = ReadLotus(id);
-                float yield = Yield(d.pos);
+                float yield = max(Yield(d.pos), d.alone);
                 float size = d.scale * _LotusSize * (.92 + .22 * frac(d.seed * 7.13)) * lerp(.86, 1, yield);
                 float s, c;
                 sincos(d.seed * 31.4 + 1.3, s, c);

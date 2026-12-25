@@ -48,6 +48,7 @@ struct LotusData
     float mute;
     float scale;
     float loud;     // 이 울림이 얼마나 밝게 터지는지
+    float alone;    // 1이면 따로 띄운 꽃. 둘레와 함께 물러나지 않는다
 };
 
 TEXTURE2D_FLOAT(_Lotus);
@@ -58,7 +59,7 @@ LotusData ReadLotus(uint id)
     LotusData d;
     d.pos = a.xy; d.tone = a.z; d.seed = a.w;
     d.age = b.x; d.ready = b.y; d.born = b.z; d.streak = b.w;
-    d.mute = c.x; d.scale = c.y; d.loud = c.z;
+    d.mute = c.x; d.scale = c.y; d.loud = c.z; d.alone = c.w;
     return d;
 }
 
