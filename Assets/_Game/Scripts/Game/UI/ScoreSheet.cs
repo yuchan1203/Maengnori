@@ -344,6 +344,18 @@ namespace Maengnori.UI
                 }
             }
             if (ink) _ink.MarkDirtyRepaint();
+            if (_now >= 0) Mark(_now);
+        }
+
+        /// <summary>지나는 칸을 뒤집는다. 빈 칸이면 바탕만 조금 밝아진다. 그 칸에 막 적거나 지웠을 때도 부른다.</summary>
+        void Mark(int cell)
+        {
+            bool any = _codes[cell * 2] != 0 || _codes[cell * 2 + 1] != 0;
+            _at.EnableInClassList("score__at--note", any);
+            if (!any) return;
+            Tint(cell * 2, true);
+            Tint(cell * 2 + 1, true);
+            _words[cell].style.color = Palette.Ground;
         }
 
         void Note(int half, int code, float x, float y, float w, float h, bool small)
@@ -363,7 +375,6 @@ namespace Maengnori.UI
 
         public void Tick(float dt)
         {
-            // 지나는 칸은 흑백이 뒤집힌다. 빈 칸을 지날 때는 바탕만 조금 밝아진다
             int half = G.ScoreHalf, cell = half < 0 ? -1 : half / 2;
             if (cell == _now) return;
             if (_now >= 0) { Tint(_now * 2, false); Tint(_now * 2 + 1, false); _words[_now].style.color = StyleKeyword.Null; }
@@ -371,11 +382,9 @@ namespace Maengnori.UI
             _at.Show(cell >= 0);
             _ink.MarkDirtyRepaint();
             if (cell < 0) return;
-            bool any = _codes[cell * 2] != 0 || _codes[cell * 2 + 1] != 0;
-            _at.EnableInClassList("score__at--note", any);
             var r = At(cell);
             Place(_at, r.x + 2, r.y + 2, r.width - 4, r.height - 4);
-            if (any) { Tint(cell * 2, true); Tint(cell * 2 + 1, true); _words[cell].style.color = Palette.Ground; }
+            Mark(cell);
         }
 
         void Dots(MeshGenerationContext ctx)

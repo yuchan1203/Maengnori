@@ -58,9 +58,16 @@ namespace Maengnori.UI
         /// <summary>계절이 바뀐다. 비석이 이미 알린 것은 지우고, 막을 마치는 동안 쌓인 업적은 남겨 둔다.</summary>
         public void Turn()
         {
-            var kept = _wait.ToArray();
+            var kept = new List<VisualElement>();
+            foreach (var (e, _) in _live) kept.Add(e);
+            kept.AddRange(_wait);
             ClearAll();
-            foreach (var e in kept) if (e.ClassListContains(Keep)) _wait.Enqueue(e);
+            foreach (var e in kept)
+            {
+                if (!e.ClassListContains(Keep)) continue;
+                e.RemoveFromClassList("toast--in");
+                _wait.Enqueue(e);
+            }
         }
 
         /// <param name="hold">창이나 이야기가 떴다. 떠 있던 것도 거두어 두었다가, 닫힌 뒤에 남은 동안을 마저 보인다.</param>
