@@ -292,6 +292,7 @@ namespace Maengnori
 
         const int Trees = 3;
         Group _isle, _tree, _bud, _bloom, _gran;
+        Group[] _garden = new Group[0], _plant;
         Transform _granBody, _granArms;
         float _grown, _grownV, _rim;
         int _planted;
@@ -314,6 +315,8 @@ namespace Maengnori
             _granBody.localPosition = new Vector3(0, 0.30f, 0.01f);
             _granArms = Part(_gran, "Arms", GuestMeshes.PlanterArms(), _granBody);
             _granArms.localPosition = new Vector3(0, 0.195f, 0.02f);
+            _plant = new[] { _tree, _bud, _bloom };
+            _garden = new[] { _isle, _tree, _bud, _bloom, _gran };
         }
 
         void Planter(Game g, in Game.GuestInfo q, bool on, float age, float dt)
@@ -321,7 +324,7 @@ namespace Maengnori
             if (!on)
             {
                 if (_isle == null) return;
-                foreach (var x in new[] { _isle, _tree, _bud, _bloom, _gran }) Vanish(x, dt);
+                foreach (var x in _garden) Vanish(x, dt);
                 _grown = _grownV = 0;
                 return;
             }
@@ -350,7 +353,7 @@ namespace Maengnori
             float k = Mathf.Lerp(0.26f, 1.06f, _grown) * S(1.8f, 2.8f, q.Phase == GuestPhase.Coming ? age : 99);
             var foot = at + new Vector3(0.16f, 0.195f, 0.10f) * scale;
             var lean = Quaternion.Euler(Sway(0.9f, 1.2f), 40, Sway(0.7f, 1.0f, 1));
-            foreach (var x in new[] { _tree, _bud, _bloom })
+            foreach (var x in _plant)
             {
                 x.T.SetPositionAndRotation(foot, lean);
                 x.T.localScale = Vector3.one * (scale * k);
@@ -400,6 +403,7 @@ namespace Maengnori
         // ─── 편지를 못 부친 이 ────────────────────────────────────────
 
         Group _raft, _writer, _letter, _beacon;
+        Group[] _post = new Group[0];
         Transform _writerArms;
         Vector3 _letterAt, _letterWas;
         float _letterYaw, _letterWake;
@@ -418,6 +422,7 @@ namespace Maengnori
             Part(_letter, "Letter", GuestMeshes.PaperBoat());
             _beacon = Make("Beacon");
             Part(_beacon, "Beacon", GuestMeshes.Beacon());
+            _post = new[] { _raft, _writer, _letter, _beacon };
         }
 
         void Writer(Game g, in Game.GuestInfo q, bool on, float age, float dt)
@@ -425,7 +430,7 @@ namespace Maengnori
             if (!on)
             {
                 if (_raft == null) return;
-                foreach (var x in new[] { _raft, _writer, _letter, _beacon }) Vanish(x, dt);
+                foreach (var x in _post) Vanish(x, dt);
                 _sent = false;
                 return;
             }
@@ -496,6 +501,7 @@ namespace Maengnori
         readonly float[] _glint = new float[Game.LostThings];
         Transform _sitHead, _sitTail, _swimHead;
         Vector3 _dogAt, _dogWas, _stickFrom, _stickTo;
+        bool _dogHere;
         float _wade, _dogYaw, _headYaw, _wag, _stickAge = 9, _shake, _dogWake, _perk;
         int _stickState; // 0 없음, 1 날아가거나 떠 있음, 2 물려 있음
 
@@ -539,14 +545,14 @@ namespace Maengnori
             Vector3 seat = On(0, 0.44f, -1.04f), bed = On(0.05f, 0.435f, -0.90f);
             if (!on)
             {
-                DogSwims = false;
+                DogSwims = _dogHere = false;
                 Vanish(_dogSit, dt);
                 Vanish(_dogSwim, dt);
                 Vanish(_stick, dt);
                 foreach (var x in _things) Vanish(x, dt);
                 // 종이 울리면 고개를 든다
                 _perk = Mathf.Max(0, _perk - dt);
-                bool up = _perk > 0 && _perk < 3.4f;
+                bool up = lives && _perk > 0 && _perk < 3.4f;
                 Put(_dogSleep, bed, 30, DogSize);
                 _dogSleep.T.localScale = new Vector3(1, 1 + Sway(1.25f, 0.035f), 1) * DogSize;
                 Show(_dogSleep, lives && !up ? 1 : 0);
@@ -572,7 +578,6 @@ namespace Maengnori
                 water = Vector3.Lerp(new Vector3(-g.LakeRadius - 0.6f * _s, 0, -g.LakeRadius * 0.30f), water, t);
                 shown = S(0, 0.8f, age);
                 _wade = age < 3.9f ? 1 : Mathf.MoveTowards(_wade, 0, dt * 2);
-                if (age < 0.1f) _dogAt = water;
             }
             else if (leaving && !helped)
             {
@@ -587,6 +592,7 @@ namespace Maengnori
             float wade = Mathf.SmoothStep(0, 1, _wade);
             if (playing && d.Act != Game.DogAct.Sit) water += (new Vector3(d.AimX, 0, d.AimY) - water).normalized * (g.Alpha * LakeSim.Dt * 2.9f * _s);
             var at = Vector3.Lerp(seat, water, wade) + Vector3.up * (Mathf.Sin(wade * Mathf.PI) * 0.42f * _s);
+            if (!_dogHere) { _dogHere = true; _dogAt = _dogWas = at; }
             _dogAt = Vector3.Lerp(_dogAt, at, 1 - Mathf.Exp(-dt * 16));
             var ran = _dogAt - _dogWas;
             _dogWas = _dogAt;
@@ -602,7 +608,7 @@ namespace Maengnori
             _wag += dt * (q.Phase == GuestPhase.Thanks ? 19 : 11);
             _shake = Mathf.Max(0, _shake - dt);
             float shake = _calm ? 0 : Mathf.Sin(_shake * 56) * Mathf.Min(1, _shake * 2.4f) * 13;
-            if (_shake > 0.2f && Random.value < dt * 60)
+            if (!_calm && _shake > 0.2f && Random.value < dt * 60)
                 _host.Lake.Mote(_dogAt + Vector3.up * 0.4f * DogSize, new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(0.4f, 1.6f), Random.Range(-1.6f, 1.6f)) * _s, Palette.Lin(0xCFE0F4) * 0.9f, 0.06f * _s, 0.45f);
             if (swims)
             {
@@ -637,13 +643,13 @@ namespace Maengnori
         {
             var mouth = swims ? _swimHead.TransformPoint(new Vector3(0, 0.02f, 0.20f)) : _sitHead.TransformPoint(new Vector3(0, 0.02f, 0.20f));
             // 막대는 누각에서 날아가 그 자리에 떠 있는다
-            _stickAge += dt;
+            if (!g.Unwatched) _stickAge += dt;
             if (_stickState == 1)
             {
                 float t = Mathf.Clamp01(_stickAge / 0.75f);
                 var p = Vector3.Lerp(_stickFrom, _stickTo, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 2.6f * _s + 0.03f * _s);
-                Put(_stick, p, 40 + _stickAge * (t < 1 ? 900 : 8), _s * 1.25f);
-                if (t < 1) _stick.T.rotation *= Quaternion.Euler(0, 0, _stickAge * 700);
+                Put(_stick, p, 40 + _stickAge * (t >= 1 ? 8 : _calm ? 0 : 900), _s * 1.25f);
+                if (t < 1) _stick.T.rotation *= Quaternion.Euler(0, 0, _calm ? 0 : _stickAge * 700);
                 else if (_stickAge - dt < 0.75f)
                 {
                     _host.Lake.AddRing(new Vector2(p.x, p.z), 0.1f, 1.3f * _s, 0.9f, 0.05f * _s, 0.8f, Palette.Lin(0xCFE0F4));
@@ -679,7 +685,7 @@ namespace Maengnori
                         _host.Lake.Clear(new Vector2(x, y), Vector2.one * 0.95f * _s, gone, true);
                         _host.Lake.Extra.Add(new LakeView.Decal { At = new Vector2(x, y), Size = 1.35f * _s, Kind = 3, Color = Palette.Lin(0xFFF1D2), Power = (0.36f + 0.16f * Mathf.Sin(_t * 1.7f + i * 2)) * gone });
                     }
-                    if (playing && (_glint[i] -= dt) <= 0)
+                    if (playing && !g.Unwatched && (_glint[i] -= dt) <= 0)
                     {
                         _glint[i] = Random.Range(1.3f, 2.1f);
                         _host.Lake.AddRing(new Vector2(x, y), 0.15f * _s, 1.0f * _s, 1.2f, 0.04f * _s, 0.2f, Palette.Lin(Palette.Mark) * 0.8f);
@@ -732,7 +738,7 @@ namespace Maengnori
         }
 
         // 글과 도구가 놓인 아래쪽을 비켜 물가를 떠돈다
-        static readonly float[] ReplyAt = { 214, 338, 12 };
+        static readonly float[] ReplyAt = { 227, 338, 12 };
 
         void Left(Game g, in Game.GuestInfo q, float dt)
         {
@@ -747,7 +753,7 @@ namespace Maengnori
             if (_snowman != null)
             {
                 _snowmanUp = Mathf.MoveTowards(_snowmanUp, man ? 1 : 0, dt * 0.5f);
-                Put(_snowman, Bank(197, 0.55f) + Vector3.up * Sway(0.8f, 0.02f * _s), 152, _s * 0.98f);
+                Put(_snowman, Bank(204, 0.55f) + Vector3.up * Sway(0.8f, 0.02f * _s), 152, _s * 0.98f);
                 _snowman.T.rotation *= Quaternion.Euler(Sway(0.7f, 1.2f), 0, Sway(0.9f, 1.5f, 1));
                 Show(_snowman, _snowmanUp);
             }
@@ -793,8 +799,10 @@ namespace Maengnori
                         x = _crown[k, c] = Make("Crown " + (k + 1) + "-" + c);
                         x.Emit = c == 3 ? White : c == 2 ? Palette.Lin(0xFFD2A0) : Blush;
                         Part(x, "Crown", Crown(1 + k, c));
-                        // 막 닿은 나무는 핀 채로 이어받고, 불러온 호수에서는 곧바로 제철의 모습이다
-                        Show(x, _stands[k] >= 1 || _t < 2 ? 1 : 0);
+                        // 막 닿은 나무는 핀 채로 이어받고, 불러온 호수에서는 곧바로 제철의 모습이다. 철이 바뀐 것이면 서서히 번진다
+                        bool dressed = false;
+                        for (int o = 0; o < 4; o++) dressed |= o != c && _crown[k, o] != null && _crown[k, o].Shown > 0;
+                        Show(x, !dressed && (_stands[k] >= 1 || _t < 2) ? 1 : 0);
                     }
                     x.T.SetPositionAndRotation(foot, lean);
                     x.T.localScale = Vector3.one * (big * 1.06f);
@@ -908,8 +916,11 @@ namespace Maengnori
         {
             foreach (var x in new[] { _ice, _snow, _friend, _isle, _tree, _bud, _bloom, _gran, _raft, _writer, _letter, _beacon, _dogSit, _dogSwim, _dogSleep, _stick, _snowman }) Show(x, 0);
             foreach (var x in _things) Show(x, 0);
-            _snowIn = _grown = _grownV = _wade = 0;
-            _met = _sent = false;
+            foreach (var x in _shoreIsle) Show(x, 0);
+            foreach (var x in _shoreTree) Show(x, 0);
+            foreach (var x in _reply) Show(x, 0);
+            _snowIn = _grown = _grownV = _wade = _perk = 0;
+            _met = _sent = _dogHere = false;
             _fresh = true;
             _stickState = 0;
             // 불러온 호수에는 두고 간 것이 처음부터 제자리에 있다
