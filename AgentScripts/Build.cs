@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.IO.Compression;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -87,10 +86,10 @@ public static class Build
     {
         const string from = "Builds/Web", to = "Builds/maengnori-web.zip";
         File.Delete(to);
-        using (var zip = new ZipArchive(File.Create(to), ZipArchiveMode.Create))
-            foreach (string f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
-                using (var into = zip.CreateEntry(Path.GetRelativePath(from, f).Replace('\\', '/')).Open())
-                using (var file = File.OpenRead(f)) file.CopyTo(into);
+        // 이 스크립트에서는 압축하는 라이브러리를 부를 수 없다. 윈도우에 들어 있는 tar가 zip도 만든다
+        string what = string.Join(" ", Array.ConvertAll(Directory.GetFileSystemEntries(from), Path.GetFileName));
+        var way = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "tar.exe"), "-a -cf " + to + " -C " + from + " " + what) { UseShellExecute = false, CreateNoWindow = true };
+        using (var tar = System.Diagnostics.Process.Start(way)) tar.WaitForExit();
         foreach (string f in Directory.GetFiles("Tools/Web")) File.Copy(f, Path.Combine("Builds", Path.GetFileName(f)), true);
         return to + " " + (new FileInfo(to).Length / 1048576f).ToString("0.0") + "MB";
     }
