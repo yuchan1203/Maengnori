@@ -27,6 +27,12 @@ public static class DebugAudio
             n = Mathf.Min(n, l.Length);
             for (int i = l.Length - n; i < l.Length; i++) { all.Add(l[i]); all.Add(r[i]); }
         }
+        Save(all, path);
+    }
+
+    static void Save(List<float> all, string path)
+    {
+        int rate = AudioSettings.outputSampleRate;
         using (var w = new BinaryWriter(File.Create(path)))
         {
             int bytes = all.Count * 4;
@@ -41,8 +47,37 @@ public static class DebugAudio
 
     public static string Ten() { GameHost.I.StartCoroutine(Take(10, "Captures/audio.wav")); return "ok"; }
     public static string Long() { GameHost.I.StartCoroutine(Take(28, "Captures/audio.wav")); return "ok"; }
-    /// <summary>정한 이름으로 정한 만큼 받는다. script run의 --args로 부른다.</summary>
-    public static string Into(string name, float seconds) { GameHost.I.StartCoroutine(Take(seconds, "Captures/" + name + ".wav")); return "ok"; }
+    /// <summary>정한 이름으로 정한 만큼 받는다. 받는 동안 스피커에서는 소리가 나지 않는다. script run의 --args로 부른다.</summary>
+    public static string Into(string name, float seconds) { GameHost.I.StartCoroutine(Hush(seconds, "Captures/" + name + ".wav")); return "ok"; }
+
+    /// <summary>귀에 닿기 바로 앞에서 소리를 담고, 스피커로는 고요만 보낸다.</summary>
+    sealed class Ear : MonoBehaviour
+    {
+        public readonly List<float> All = new List<float>();
+
+        void OnAudioFilterRead(float[] data, int channels)
+        {
+            lock (All) All.AddRange(data);
+            System.Array.Clear(data, 0, data.Length);
+        }
+    }
+
+    static IEnumerator Hush(float seconds, string path)
+    {
+        // look.sh가 에디터의 소리를 꺼 두면 담을 것도 없으므로 그동안만 켠다
+        bool was = UnityEditor.EditorUtility.audioMasterMute;
+        var ear = Object.FindFirstObjectByType<AudioListener>().gameObject.AddComponent<Ear>();
+        yield return null;
+        UnityEditor.EditorUtility.audioMasterMute = false;
+        yield return new WaitForSecondsRealtime(seconds);
+        UnityEditor.EditorUtility.audioMasterMute = was;
+        yield return new WaitForSecondsRealtime(0.2f);
+        var all = new List<float>();
+        lock (ear.All) all.AddRange(ear.All);
+        Object.Destroy(ear);
+        Save(all, path);
+    }
+
     public static string Info()
     {
         int on = 0;

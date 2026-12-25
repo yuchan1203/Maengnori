@@ -196,6 +196,38 @@ public static class Tour
     public static void Dusk() => Hour(0.485f, 2);
     public static void NightAfter() => Hour(0.75f, 3);
     public static void EndHour() { H.Game.Perm.finished = false; H.Sky.SetSeason(H.Game.SeasonNow, true); H.Sky.Follow(); }
+    /// <summary>끝난 뒤의 하루를 처음부터 끝까지 흘려 Captures/lapse에 장마다 남긴다. 글과 표는 감춘다.</summary>
+    public static string Lapse(string shot, int frames)
+    {
+        const string to = "Captures/lapse/";
+        if (Directory.Exists(to)) Directory.Delete(to, true);
+        Directory.CreateDirectory(to);
+        H.StartCoroutine(Flow((Shot)Enum.Parse(typeof(Shot), shot), frames, to));
+        return "lapse " + frames;
+    }
+
+    static IEnumerator Flow(Shot shot, int frames, string to)
+    {
+        DebugUi.None();
+        Hour(0, 1);
+        H.Cam.Cut(shot, true);
+        U.Root.style.visibility = Visibility.Hidden;
+        yield return new WaitForSecondsRealtime(2.5f);
+        for (int i = 0; i < frames; i++)
+        {
+            H.Game.Perm.hour = (float)i / frames;
+            yield return null;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(to + i.ToString("000") + ".jpg", tex.EncodeToJPG(93));
+            UnityEngine.Object.Destroy(tex);
+        }
+        U.Root.style.visibility = Visibility.Visible;
+        H.Cam.Cut(Shot.Play, true);
+        File.WriteAllText(to + "done", "ok");
+    }
+
     /// <summary>탁본을 떠서 연다. Keep은 그 장을 Captures/맥놀이에 남긴다.</summary>
     public static void Print() { if (U.Print.style.display == DisplayStyle.None) U.TogglePrint(); }
     public static void Keep() => U.Print.Keep();
