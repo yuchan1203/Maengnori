@@ -16,7 +16,7 @@ namespace Maengnori.BalanceSim
         public double Fever;
         public double Visitor;
         public bool SmartPattern;
-        /// <summary>악보를 채우는 비율. 0이면 악보와 조각배를 거들떠보지 않는다.</summary>
+        /// <summary>악보를 채우는 비율. 0이면 악보와 찾아오는 이를 거들떠보지 않는다.</summary>
         public double Song;
         public int Seed = 1;
 
@@ -96,7 +96,7 @@ namespace Maengnori.BalanceSim
                 Think();
             }
 
-            if (_awake) Answer(dt);
+            if (_awake) { Answer(dt); Help(dt); }
         }
 
         // ─── 노래 ─────────────────────────────────────────────────────
@@ -115,6 +115,53 @@ namespace Maengnori.BalanceSim
             if (R < 0.06) k = (k + 1) % _g.BlossomCount;
             _g.BlossomPosition(k, out float x, out float y);
             _g.TouchBoat(x, y);
+        }
+
+        double _helpIn = 1;
+        bool _late;
+
+        /// <summary>찾아온 이의 놀이를 거든다. 박자는 사람만큼 어긋난다.</summary>
+        void Help(double dt)
+        {
+            if (_p.Song <= 0 || _g.Guest.Phase != GuestPhase.Playing) return;
+            float s = _g.BoatScale;
+            if (_g.Guest.Who == GuestId.Planter)
+            {
+                // 물결이 테에 닿을 무렵 한 번 누른다
+                double off = (R - 0.5) * 0.5;
+                if (_g.PatAge < 0.1) _late = false;
+                else if (!_late && _g.PatAge >= _g.PatBeat + off) { _late = true; _g.TouchGuest(_g.Guest.X, _g.Guest.Y); }
+                return;
+            }
+            _helpIn -= dt;
+            if (_helpIn > 0) return;
+            _helpIn = _g.Guest.Who == GuestId.Sweeper ? 0.2 : 0.8 + 0.7 * R;
+            switch (_g.Guest.Who)
+            {
+                case GuestId.Sweeper:
+                    for (int c = Game.SnowColumns - 1; c >= Game.SnowColumns / 2; c--)
+                    for (int r = 0; r < Game.SnowRows; r++)
+                    {
+                        if (!_g.Snow(c, r)) continue;
+                        _g.SnowAt(c, r, out float x, out float y);
+                        _g.TouchGuest(x, y);
+                        return;
+                    }
+                    break;
+                case GuestId.Writer:
+                    _g.Tap(_g.LetterX + (float)(R - 0.5) * s, _g.LetterY - (0.6f + 0.8f * (float)R) * s);
+                    break;
+                case GuestId.Dog:
+                    if (_g.Dog.Act != Game.DogAct.Sit) return;
+                    for (int i = 0; i < Game.LostThings; i++)
+                    {
+                        if (_g.LostFound(i)) continue;
+                        _g.LostAt(i, out float x, out float y);
+                        _g.Tap(x + (float)(R - 0.5) * 4 * s, y + (float)(R - 0.5) * 4 * s);
+                        break;
+                    }
+                    break;
+            }
         }
 
         /// <summary>깨어난 음을 상생 차례로 적는다. 채우는 만큼은 사람마다 다르다.</summary>

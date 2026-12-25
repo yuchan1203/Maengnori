@@ -196,11 +196,20 @@ namespace Maengnori.Core
             new KoanDef { Id = KoanId.OneBreath, Name = "한 호흡", Gain = Feel.Fever, GainBy = "×3", Loss = Feel.Band, Stage = 15 }
         };
 
-        /// <summary>제야의 종 서른세 번. 한 번에 한 사람씩 부른다.</summary>
         /// <summary>노래를 못 끝낸 이의 자리와, 그 노래를 이어 주었을 때 부르는 이름.</summary>
         public const int Singer = 6;
         public const string SingerDone = "노래를 끝마친 이에게.";
 
+        /// <summary>저마다의 놀이를 들고 찾아오는 이. 차례는 GuestId와 같다.</summary>
+        public static readonly GuestDef[] Guests =
+        {
+            new GuestDef { Line = 29, Stage = 9, Act = 2, Helped = "눈길에서 만난 벗에게.", Comes = 3.5f, Thanks = 6.5f, Leaves = 4.5f },
+            new GuestDef { Line = 3, Stage = 13, Act = 3, Helped = "산벚을 피운 이에게.", Comes = 4f, Thanks = 4.5f, Leaves = 7f },
+            new GuestDef { Line = 4, Stage = 17, Act = 4, Helped = "편지를 부친 이에게.", Comes = 4.5f, Thanks = 6f, Leaves = 4.5f },
+            new GuestDef { Line = 27, Stage = 19, Act = 4, Helped = "종각을 지키는 개에게.", Comes = 5f, Thanks = 4f, Leaves = 3f }
+        };
+
+        /// <summary>제야의 종 서른세 번. 한 번에 한 사람씩 부른다.</summary>
         public static readonly string[] BellLines =
         {
             "먼저 잠든 이에게.",

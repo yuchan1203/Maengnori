@@ -677,8 +677,8 @@ namespace Maengnori.Tests
 
         // ─── 악보와 조각배 ────────────────────────────────────────────
 
-        /// <summary>조각배가 와서 한 마디를 부르고 귀를 기울일 때까지 돌린다.</summary>
-        static bool Hear(Game g, double most = 260)
+        /// <summary>조각배가 와서 한 마디를 부르고 귀를 기울일 때까지 돌린다. 다른 이가 먼저 다녀갈 수도 있다.</summary>
+        static bool Hear(Game g, double most = 900)
         {
             for (double t = 0; t < most && g.Boat.Phase != BoatPhase.Listening; t += 0.25) Run(g, 0.25);
             return g.Boat.Phase == BoatPhase.Listening;
@@ -915,6 +915,261 @@ namespace Maengnori.Tests
             Assert.AreEqual(Score.Phrases.Length, g.PhraseCount);
         }
 
+        // ─── 찾아오는 이 ──────────────────────────────────────────────
+
+        /// <summary>그 사람을 불러 놀이가 시작될 때까지 돌린다.</summary>
+        static Game Welcome(GuestId who, SaveData d)
+        {
+            var g = new Game(d);
+            Run(g, 0.1);
+            Assert.IsTrue(g.Summon(who), who + "이 댈 자리가 있어야 한다");
+            Run(g, Content.Guests[(int)who].Comes + 0.1);
+            Assert.IsTrue(g.Playing(who));
+            Drain(g);
+            return g;
+        }
+
+        static SaveData Season(GuestId who) => At(Content.Guests[(int)who].Stage / 4, Content.Guests[(int)who].Stage % 4);
+
+        /// <summary>사람이 하듯 놀이를 끝까지 한다. 걸린 시간을 돌려준다.</summary>
+        static double Help(Game g)
+        {
+            double t = 0;
+            bool answered = false;
+            for (; t < 90 && g.Guest.Phase == GuestPhase.Playing; t += 0.05)
+            {
+                switch (g.Guest.Who)
+                {
+                    case GuestId.Sweeper:
+                        // 오른쪽 끝에서 가운데로 지그재그로 문지른다
+                        float k = (float)Math.Min(1, t / 6), x = g.Guest.X + g.PathHalf * (1 - k), y = g.Guest.Y + g.PathWide * 0.7f * (float)Math.Sin(k * 40);
+                        if (t == 0) Assert.IsTrue(g.TouchGuest(x, y));
+                        else g.DragGuest(x, y);
+                        break;
+                    case GuestId.Planter:
+                        if (g.PatAge < g.PatBeat * 0.5f) answered = false;
+                        if (!answered && g.PatAge >= g.PatBeat) { answered = true; Assert.IsTrue(g.TouchGuest(g.Guest.X, g.Guest.Y - 1)); }
+                        break;
+                    case GuestId.Writer:
+                        if ((int)(t * 20 + 0.5) % 16 == 0) Assert.IsTrue(g.Tap(g.LetterX, g.LetterY - g.BoatScale * 0.8f));
+                        break;
+                    default:
+                        for (int i = 0; i < Game.LostThings && g.Dog.Act == Game.DogAct.Sit; i++)
+                        {
+                            if (g.LostFound(i)) continue;
+                            g.LostAt(i, out float lx, out float ly);
+                            Assert.IsTrue(g.Tap(lx + 0.5f, ly));
+                            Assert.AreEqual(Game.DogAct.Out, g.Dog.Act);
+                        }
+                        break;
+                }
+                Run(g, 0.05);
+            }
+            return t;
+        }
+
+        [Test]
+        public void 찾아온_이의_놀이를_해내면_이름과_울림이_달라진다([Values] GuestId who)
+        {
+            var g = Welcome(who, Season(who));
+            var def = Content.Guests[(int)who];
+            Assert.AreEqual(Content.BellLines[def.Line], g.BellLine(def.Line));
+            double mult = g.GlobalMult, echo = g.Run.echo;
+            double took = Help(g);
+            Assert.AreEqual(GuestPhase.Thanks, g.Guest.Phase, "끝까지 해낼 수 있어야 한다");
+            Assert.Less(took, 45, "한 번 놀아 주는 데 오래 걸리지 않는다");
+            Assert.IsTrue(g.Helped(who));
+            Assert.AreEqual(1, g.GuestCount);
+            Assert.AreEqual(def.Helped, g.BellLine(def.Line));
+            Assert.Greater(g.Run.echo, echo);
+            Assert.AreEqual(1, Drain(g).Count(e => e.Kind == GameEventKind.GuestHelped && e.Index == (int)who));
+            Run(g, 0.1);
+            Assert.Greater(g.GlobalMult, mult, "도운 만큼 모든 울림이 커진다");
+            Run(g, def.Thanks + def.Leaves + 0.5);
+            Assert.IsFalse(g.GuestHere);
+            // 다시 와도 같은 몫을 거듭 얻지는 않는다
+            Assert.IsTrue(g.Summon(who));
+            Assert.IsTrue(g.Guest.Known);
+            Run(g, def.Comes + 0.1);
+            Help(g);
+            Assert.AreEqual(2, g.Perm.guests[(int)who]);
+            Assert.AreEqual(1, g.GuestCount);
+        }
+
+        [Test]
+        public void 찾아온_이는_어느_돌_앞에서도_자리를_찾는다([Values] GuestId who)
+        {
+            for (int stage = Content.Guests[(int)who].Stage; stage <= 20; stage++)
+            {
+                var g = new Game(At(stage / 4, stage % 4, 60));
+                Run(g, 0.1);
+                for (int again = 0; again < 6; again++)
+                {
+                    Assert.IsTrue(g.Summon(who), stage + "단계에 댈 자리가 없다");
+                    float s = g.BoatScale;
+                    var spots = new List<Vector2>();
+                    if (who == GuestId.Sweeper) for (int k = -4; k <= 4; k++) spots.Add(new Vector2(g.Guest.X + g.PathHalf * k / 4, g.Guest.Y));
+                    if (who == GuestId.Planter) for (int k = 0; k < 8; k++) spots.Add(new Vector2(g.Guest.X, g.Guest.Y) + new Vector2(Mathf.Cos(k * 0.785f), Mathf.Sin(k * 0.785f)) * g.RimRadius);
+                    if (who == GuestId.Writer) for (int k = -4; k <= 4; k++) spots.Add(new Vector2(g.Guest.X, g.Guest.Y + g.LaneHalf * k / 4));
+                    if (who == GuestId.Dog) for (int i = 0; i < Game.LostThings; i++) { g.LostAt(i, out float x, out float y); spots.Add(new Vector2(x, y)); }
+                    foreach (var at in spots)
+                    {
+                        Assert.Less(at.magnitude, g.LakeRadius, "놀이는 물 위에서 벌어진다");
+                        Assert.Greater(at.magnitude, g.P.InnerRadius, "누각에 파묻히지 않는다");
+                        if (!g.StoneActive) continue;
+                        var stone = g.StonePosition(g.Perm.stones);
+                        Assert.Greater((at - new Vector2(stone.x, stone.y)).magnitude, g.StoneRadius, "돌에 파묻히지 않는다");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void 때가_되면_한_사람씩_찾아온다()
+        {
+            // 노래를 다 이은 겨울. 처음 올 이는 눈을 쓸던 벗뿐이다
+            var d = Season(GuestId.Sweeper);
+            d.perm.phrases = (1 << Score.Phrases.Length) - 1;
+            var early = new Game(At(2, 0));
+            early.Perm.phrases = d.perm.phrases;
+            for (double t = 0; t < 400; t += 1) { Run(early, 1); Assert.IsFalse(early.GuestHere, "아직 때가 아니다"); }
+            var g = new Game(d);
+            for (double t = 0; t < 60 && !g.GuestHere; t += 0.5) Run(g, 0.5);
+            Assert.AreEqual(GuestId.Sweeper, g.Guest.Who);
+            Assert.IsTrue(g.GuestHere);
+            // 모른 체하면 떠났다가 나중에 다시 온다. 그동안 다른 이와 겹치지 않는다
+            double away = 0;
+            for (double t = 0; t < 120 && g.GuestHere; t += 0.5) { Run(g, 0.5); Assert.IsFalse(g.BoatHere); }
+            Assert.IsFalse(g.GuestHere);
+            Assert.AreEqual(0, g.GuestCount);
+            for (; away < 260 && !g.GuestHere; away += 0.5) { Run(g, 0.5); Assert.IsFalse(g.GuestHere && g.BoatHere); }
+            Assert.IsTrue(g.GuestHere, "다시 온다");
+            Assert.Greater(away, 100, "곧바로 다시 오지는 않는다");
+        }
+
+        [Test]
+        public void 호수를_보지_않는_동안에는_찾아온_이도_기다린다([Values] GuestId who)
+        {
+            var g = Welcome(who, Season(who));
+            g.Unwatched = true;
+            Run(g, 200);
+            Assert.IsTrue(g.Playing(who), "창을 열어 둔 사이에 떠나지 않는다");
+            g.Unwatched = false;
+            Help(g);
+            Assert.IsTrue(g.Helped(who));
+        }
+
+        [Test]
+        public void 마구_두드려서는_산벚이_자라지_않는다()
+        {
+            var g = Welcome(GuestId.Planter, Season(GuestId.Planter));
+            double taps = g.Stats.taps;
+            for (int i = 0; i < 300; i++)
+            {
+                g.TouchGuest(g.Guest.X, g.Guest.Y);
+                Run(g, 0.05);
+            }
+            Assert.IsTrue(g.Playing(GuestId.Planter));
+            Assert.AreEqual(0, g.Guest.Step);
+            Assert.AreEqual(taps, g.Stats.taps, "섬을 누른 것은 물을 두드린 것이 아니다");
+            Assert.IsTrue(g.Hushed);
+            Help(g);
+            Assert.IsTrue(g.Helped(GuestId.Planter), "놓친 뒤에도 이어서 키울 수 있다");
+        }
+
+        [Test]
+        public void 편지는_두드린_쪽에서_멀어지고_물길을_벗어나지_않는다()
+        {
+            var g = Welcome(GuestId.Writer, Season(GuestId.Writer));
+            float from = g.LetterY;
+            Run(g, 10);
+            Assert.AreEqual(from, g.LetterY, 0.01f, "가만두면 떠내려가지 않는다");
+            Assert.IsFalse(g.TouchGuest(g.LetterX, g.LetterY), "물을 두드려서 민다");
+            g.Tap(g.LetterX, g.LetterY - g.BoatScale);
+            Run(g, 3);
+            Assert.Greater(g.LetterY, from + 0.5f * g.BoatScale);
+            for (int i = 0; i < 10; i++)
+            {
+                g.Tap(g.LetterX - g.BoatScale, g.LetterY);
+                Run(g, 0.4);
+                Assert.Less(Math.Abs(g.LetterX - g.Guest.X), g.LaneWide);
+            }
+            float at = g.LetterY;
+            g.Tap(g.LetterX, g.LetterY + g.BoatScale);
+            Run(g, 3);
+            Assert.Less(g.LetterY, at);
+            Assert.GreaterOrEqual(g.LetterY, from - 0.01f);
+        }
+
+        [Test]
+        public void 개는_던진_곳까지_갔다가_돌아온다()
+        {
+            var g = Welcome(GuestId.Dog, Season(GuestId.Dog));
+            g.DogHome(out float hx, out float hy);
+            // 누각 뒤로 던져도 돌아서 간다
+            foreach (var to in new[] { new Vector2(0, g.LakeRadius * 0.9f), new Vector2(g.StonePosition(g.Perm.stones).x, g.StonePosition(g.Perm.stones).y), new Vector2(g.LakeRadius + 0.7f, 0) })
+            {
+                Assert.IsTrue(g.Tap(to.x, to.y));
+                Assert.AreEqual(Game.DogAct.Out, g.Dog.Act);
+                double t = 0;
+                for (; t < 25 && g.Dog.Act != Game.DogAct.Sit; t += 0.1)
+                {
+                    Run(g, 0.1);
+                    Assert.Greater(Math.Sqrt(g.Dog.X * g.Dog.X + g.Dog.Y * g.Dog.Y), g.P.InnerRadius, "누각을 뚫고 가지 않는다");
+                }
+                Assert.Less(t, 16);
+                Assert.AreEqual(hx, g.Dog.X, 0.01f);
+                Assert.AreEqual(hy, g.Dog.Y, 0.01f);
+            }
+        }
+
+        [Test]
+        public void 무위의_밤에도_편지와_개에게는_손이_닿는다()
+        {
+            var d = Season(GuestId.Writer);
+            d.run.koan = (int)KoanId.NonAction;
+            var g = Welcome(GuestId.Writer, d);
+            float from = g.LetterY;
+            Assert.IsFalse(g.Tap(g.LetterX, g.LetterY - 1));
+            Assert.IsTrue(g.Nudge(g.LetterX, g.LetterY - 1));
+            Run(g, 2);
+            Assert.Greater(g.LetterY, from + 0.5f);
+            d = Season(GuestId.Dog);
+            d.run.koan = (int)KoanId.NonAction;
+            g = Welcome(GuestId.Dog, d);
+            Assert.IsTrue(g.Nudge(-g.LakeRadius * 0.6f, 0));
+            Assert.AreEqual(Game.DogAct.Out, g.Dog.Act);
+        }
+
+        [Test]
+        public void 끝을_본_뒤에도_못_만난_이가_모두_찾아온다()
+        {
+            var g = new Game(After((1 << Score.Phrases.Length) - 1));
+            double echo = g.Run.echo;
+            for (double t = 0; t < 900 && g.GuestCount < 4; t += 0.05)
+            {
+                Run(g, 0.05);
+                if (g.Guest.Phase == GuestPhase.Playing) t += Help(g);
+            }
+            Assert.AreEqual(4, g.GuestCount);
+            Assert.AreEqual(echo, g.Run.echo, "해가 뜬 뒤에는 셈이 멈춰 있다");
+        }
+
+        [Test]
+        public void 찾아온_이가_없던_저장도_연다()
+        {
+            var g = new Game(JsonUtility.FromJson<SaveData>("{\"perm\":{\"act\":2,\"stones\":1}}"));
+            Assert.AreEqual(Content.Guests.Length, g.Perm.guests.Length);
+            Assert.AreEqual(0, g.GuestCount);
+            var d = At(2, 1);
+            d.perm.guests = new[] { -3, 1000 };
+            g = new Game(d);
+            Assert.AreEqual(Content.Guests.Length, g.Perm.guests.Length);
+            Assert.AreEqual(0, g.Perm.guests[0]);
+            Assert.AreEqual(99, g.Perm.guests[1]);
+            Assert.AreEqual(1, g.GuestCount);
+        }
+
         // ─── 끝을 본 뒤 ───────────────────────────────────────────────
 
         static SaveData After(int phrases = 0)
@@ -1052,6 +1307,9 @@ namespace Maengnori.Tests
         public void 글자료의_수가_맞다()
         {
             Assert.AreEqual(33, Content.BellLines.Length);
+            Assert.AreEqual(Enum.GetValues(typeof(GuestId)).Length, Content.Guests.Length);
+            Assert.AreEqual("눈을 쓸던 벗에게.", Content.BellLines[Content.Guests[(int)GuestId.Sweeper].Line]);
+            Assert.AreEqual("함께 늙은 개에게.", Content.BellLines[Content.Guests[(int)GuestId.Dog].Line]);
             Assert.AreEqual(33, Content.BellCount);
             Assert.AreEqual(35, Content.Stars.Length);
             Assert.AreEqual(42, Content.Achievements.Length, "저장된 업적의 번호가 밀리면 안 된다");

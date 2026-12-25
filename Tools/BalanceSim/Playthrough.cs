@@ -51,6 +51,11 @@ namespace Maengnori.BalanceSim
             public double End = double.NaN;
             public int Nights;
             public double LongestWait;
+            /// <summary>찾아온 이를 처음 도운 때와, 온 횟수·도운 횟수.</summary>
+            public readonly double[] HelpedAt = new double[Content.Guests.Length];
+            public readonly int[] Came = new int[Content.Guests.Length];
+            public int Phrases;
+            public int[] Helped;
         }
 
         static Result Play(Profile p, double limitMinutes, bool verbose)
@@ -86,6 +91,8 @@ namespace Maengnori.BalanceSim
                             if (verbose && (e.Index % 4 == 1 || e.Index == 33)) res.Lines.Add(Row($"종 {e.Index}", Snap(g, bot)));
                             break;
                         case GameEventKind.Ending: res.End = now; break;
+                        case GameEventKind.GuestCame: res.Came[e.Index]++; break;
+                        case GameEventKind.GuestHelped when e.Index >= 0: res.HelpedAt[e.Index] = now; break;
                     }
                 }
                 if (g.ActClearPending)
@@ -96,6 +103,8 @@ namespace Maengnori.BalanceSim
                 }
             }
             res.Nights = g.Perm.nights;
+            res.Phrases = g.PhraseCount;
+            res.Helped = g.Perm.guests;
             res.Lines.Add(Row("끝", Snap(g, bot)));
             var lit = new List<string>();
             for (int i = 0; i < Content.Stars.Length; i++) lit.Add($"{Content.Stars[i].Name} {g.Perm.stars[i]}/{Content.Stars[i].Max}");
@@ -123,6 +132,9 @@ namespace Maengnori.BalanceSim
                 string At(int i) => r.StoneAt[i] > 0 ? r.StoneAt[i].ToString("F0") : "-";
                 Console.WriteLine($"{r.Profile.Name,-10}{At(3),7}{At(7),7}{At(11),7}{At(15),7}{At(19),7}{(double.IsNaN(r.End) ? "-" : r.End.ToString("F0")),8}{r.Nights,5}{r.StoneAt[0],7:F1}{r.LongestWait,10:F0}초");
             }
+            Console.WriteLine($"\n{"찾아온 이",-10}{"마디",6}   처음 도운 때(분), 온 횟수, 도운 횟수");
+            foreach (var r in results)
+                Console.WriteLine($"{r.Profile.Name,-10}{r.Phrases,6}   " + string.Join("  ", Enumerable.Range(0, Content.Guests.Length).Select(i => $"{(GuestId)i} {r.HelpedAt[i]:F0}/{r.Came[i]}/{r.Helped[i]}")));
             Console.WriteLine($"\n계산 {watch.Elapsed.TotalSeconds:F1}초");
             return 0;
         }

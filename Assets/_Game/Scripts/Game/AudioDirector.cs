@@ -453,7 +453,7 @@ namespace Maengnori
             _duck = Mathf.MoveTowards(_duck, 1, dt * 0.35f);
             _noteLevel = Mathf.MoveTowards(_noteLevel, _ended ? 0.22f : busy ? 0.45f : 1, dt * 1.2f);
             // 조각배와 노래를 주고받는 동안에는 호수가 숨을 죽인다
-            _hush = Mathf.MoveTowards(_hush, G.BoatHushes ? 0.22f : 1, dt * 1.5f);
+            _hush = Mathf.MoveTowards(_hush, G.Hushed ? 0.22f : 1, dt * 1.5f);
             _musicFade = Mathf.MoveTowards(_musicFade, _ended || busy && G.Perm.finished ? 0 : G.Perm.finished ? 0.7f : 1, dt * 0.3f);
             if (_risePending && !_host.Story.Due) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
             Edges();

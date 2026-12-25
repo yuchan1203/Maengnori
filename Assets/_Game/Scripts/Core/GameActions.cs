@@ -36,6 +36,7 @@ namespace Maengnori.Core
             else Sim.EmitAt(x, y, TapRadius, TapSpeed, RippleKind.Tap, pay, (float)TapMult);
             HitVisitor(x, y, TapRadius);
             TouchTargets(x, y, TapRadius, TargetTap);
+            Reach(x, y, TapRadius, 1);
             Events.Push(GameEventKind.Tap, x, y, near >= 0 ? 1 : 0);
             return true;
         }
@@ -65,6 +66,7 @@ namespace Maengnori.Core
             _moonPull = 14;
             HitVisitor(x, y, radius);
             TouchTargets(x, y, radius, TargetHeavy * (1 + charge));
+            Reach(x, y, radius, 1.5f + charge);
             Events.Push(GameEventKind.Heavy, x, y, charge);
             return true;
         }
@@ -590,6 +592,7 @@ namespace Maengnori.Core
                 // 셈이 멎으므로, 지나가던 손님과 달무리를 호수에 남겨 두지 않는다
                 Visitor.Active = false;
                 TailwindLeft = 0;
+                SendCallersAway(20);
                 _paramsDirty = true;
                 CheckAchievements();
                 Events.Push(GameEventKind.Ending);

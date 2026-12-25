@@ -76,6 +76,8 @@ namespace Maengnori.Core
         public bool scoreOld;
         /// <summary>조각배의 사람과 되찾은 마디. 비트 번호는 Score.Phrases의 차례다.</summary>
         public int phrases;
+        /// <summary>찾아온 이들을 도운 횟수. 차례는 GuestId와 같다.</summary>
+        public int[] guests = new int[4];
     }
 
     [Serializable]

@@ -39,7 +39,6 @@ namespace Maengnori.Core
         public bool Unwatched;
 
         public BoatInfo Boat;
-        float _boatIn;
         readonly int[] _phraseCode = new int[Score.MostNotes], _phraseAt = new int[Score.MostNotes];
         public int PhraseNotes { get; private set; }
         public int PhraseCode(int k) => _phraseCode[k];
@@ -142,9 +141,7 @@ namespace Maengnori.Core
         {
             Boat.Phase = BoatPhase.Thanks;
             Boat.Age = 0;
-            // 끝을 본 뒤에는 셈이 멈춰 있다. 노래만 돌아온다
-            double gain = Perm.finished ? 0 : Boat.Known ? Math.Max(Run.rate * 45, AverageValue * 60) : Math.Max(Run.rate * 90, AverageValue * 120);
-            Gain(gain);
+            double gain = Repay(Boat.Known);
             if (!Boat.Known)
             {
                 Perm.phrases |= 1 << Boat.Phrase;
@@ -180,37 +177,27 @@ namespace Maengnori.Core
             return -1;
         }
 
-        void SendBoatAway(float wait)
+        bool BoatArrives()
         {
-            Boat = default;
-            _boatIn = wait;
+            int phrase = NextPhrase;
+            bool known = phrase < 0;
+            if (known) phrase = AnyPhrase();
+            float s = BoatScale, half = (BlossomCount - 1) * 0.775f * s + 0.95f * s;
+            if (phrase < 0 || !FindRoom(half, 2.6f * s, 0.9f * s, 0.62f, -0.18f, 0.74f, out float x, out float y)) return false;
+            // 늘 가까운 물가에서 온다. 누각을 가로지르지 않는다
+            float far = (LakeRadius + 5) / Math.Max(1, Far(x, y));
+            Boat = new BoatInfo { Phase = BoatPhase.Coming, X = x, Y = y, FarX = x * far, FarY = y * far, Phrase = phrase, Known = known };
+            PhraseNotes = Score.Notes(Score.Phrases[phrase], _phraseCode, _phraseAt);
+            Events.Push(GameEventKind.BoatCame, x, y, known ? 1 : 0, phrase);
+            return true;
         }
 
         void UpdateBoat(float dt)
         {
-            if (!ScoreUnlocked || ActClearPending) return;
-            if (Unwatched)
-            {
-                if (Boat.Phase == BoatPhase.Away) return;
-                if (Boat.Phase == BoatPhase.Singing || Boat.Phase == BoatPhase.Listening) { SingAgain(0.8f); return; }
-            }
+            if (Unwatched && (Boat.Phase == BoatPhase.Singing || Boat.Phase == BoatPhase.Listening)) { SingAgain(0.8f); return; }
             Boat.Age += dt;
             switch (Boat.Phase)
             {
-                case BoatPhase.Away:
-                    _boatIn -= dt;
-                    if (_boatIn > 0 || Sim.Count == 0) break;
-                    int phrase = NextPhrase;
-                    bool known = phrase < 0;
-                    if (known) phrase = AnyPhrase();
-                    if (phrase < 0) { _boatIn = 30; break; }
-                    if (!FindBerth(out float x, out float y)) { _boatIn = 10; break; }
-                    // 늘 가까운 물가에서 온다. 누각을 가로지르지 않는다
-                    float far = (LakeRadius + 5) / Math.Max(1, (float)Math.Sqrt(x * x + y * y));
-                    Boat = new BoatInfo { Phase = BoatPhase.Coming, X = x, Y = y, FarX = x * far, FarY = y * far, Phrase = phrase, Known = known };
-                    PhraseNotes = Score.Notes(Score.Phrases[phrase], _phraseCode, _phraseAt);
-                    Events.Push(GameEventKind.BoatCame, x, y, known ? 1 : 0, phrase);
-                    break;
                 case BoatPhase.Coming:
                     if (Boat.Age >= BoatComes) SingAgain(0.4f);
                     break;
@@ -240,7 +227,7 @@ namespace Maengnori.Core
                     if (Boat.Age >= BoatThanks) Depart();
                     break;
                 case BoatPhase.Leaving:
-                    if (Boat.Age >= BoatLeaves) SendBoatAway(NextPhrase >= 0 ? _rng.Range(130f, 190f) : _rng.Range(280f, 400f));
+                    if (Boat.Age >= BoatLeaves) SendCallersAway(NextCallIn());
                     break;
             }
         }
@@ -251,47 +238,6 @@ namespace Maengnori.Core
             Boat.Age = 0;
             Boat.Step = 0;
             Events.Push(GameEventKind.BoatLeft, Boat.X, Boat.Y);
-        }
-
-        /// <summary>돌과 누각, 돌볼 것을 비켜 연꽃이 가장 성긴 자리를 찾는다.</summary>
-        bool FindBerth(out float x, out float y)
-        {
-            float s = BoatScale, half = (BlossomCount - 1) * 0.775f * s + 0.95f * s, low = 2.6f * s, high = 0.9f * s;
-            float best = float.MaxValue;
-            x = y = 0;
-            for (int tries = 0; tries < 90; tries++)
-            {
-                float cx = _rng.Range(-0.62f, 0.62f) * LakeRadius, cy = _rng.Range(-0.18f, 0.74f) * LakeRadius;
-                float l = cx - half, r = cx + half, b = cy - low, t = cy + high;
-                float edge = LakeRadius * 0.97f;
-                if (Far(l, b) > edge || Far(r, b) > edge || Far(l, t) > edge || Far(r, t) > edge) continue;
-                // 누각은 높아서 그 뒤까지 가린다
-                if (Covers(l, r, b, t, 0, 0, P.InnerRadius + 0.5f) || t > 0 && b < LakeRadius * 0.45f && l < 1.9f && r > -1.9f) continue;
-                bool clear = true;
-                for (int k = Perm.stones; k <= Perm.stones + 1 && k < Content.StonesPerAct && !InFinale; k++)
-                {
-                    var stone = StonePosition(k);
-                    if (Covers(l, r, b, t, stone.x, stone.y, StoneRadius + 0.5f)) clear = false;
-                }
-                foreach (var g in Run.targets) if (Covers(l, r, b, t, g.x * LakeRadius, g.y * LakeRadius, 0.9f)) clear = false;
-                if (!clear) continue;
-                float cost = _rng.NextFloat() * 6;
-                for (int j = 0; j < Sim.Count; j++)
-                    if (Sim.X[j] > l && Sim.X[j] < r && Sim.Y[j] > b && Sim.Y[j] < t) cost += Sim.StrokeOf[j] >= 0 ? 1 : 0.5f;
-                if (cost >= best) continue;
-                best = cost;
-                x = cx;
-                y = cy;
-            }
-            return best < float.MaxValue;
-        }
-
-        static float Far(float x, float y) => (float)Math.Sqrt(x * x + y * y);
-
-        static bool Covers(float l, float r, float b, float t, float x, float y, float radius)
-        {
-            float dx = x - Math.Max(l, Math.Min(r, x)), dy = y - Math.Max(b, Math.Min(t, y));
-            return dx * dx + dy * dy < radius * radius;
         }
     }
 }

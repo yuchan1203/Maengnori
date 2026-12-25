@@ -16,7 +16,9 @@ namespace Maengnori.Core
         TargetSpawned, TargetProgress, TargetDone,
         LayoutChanged, BellReady, BellRung, Ending, Offline,
         ScoreUnlocked, ScoreNote,
-        BoatCame, BoatSang, BoatHeard, BoatMissed, BoatLeft, PhraseFound
+        BoatCame, BoatSang, BoatHeard, BoatMissed, BoatLeft, PhraseFound,
+        // 찾아온 이. Index는 GuestId이고, Acts는 그 사람이 한 일, Hand는 손이 해낸 일이다
+        GuestCame, GuestActs, GuestHand, GuestMiss, GuestHelped, GuestLeft
     }
 
     public struct GameEvent

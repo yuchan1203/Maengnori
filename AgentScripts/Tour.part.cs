@@ -285,9 +285,9 @@ public static class Tour
         var g = H.Game;
         if (g.Boat.Phase == BoatPhase.Away)
         {
-            Set(g, "_boatIn", 0f);
+            Set(g, "_callIn", 0f);
             g.Unwatched = false;
-            for (int i = 0; i < 40 && g.Boat.Phase == BoatPhase.Away; i++) { Set(g, "_boatIn", 0f); g.Tick(0.05); }
+            for (int i = 0; i < 40 && g.Boat.Phase == BoatPhase.Away; i++) { Set(g, "_callIn", 0f); g.Tick(0.05); }
         }
         g.Boat.Phase = phase;
         g.Boat.Age = age;

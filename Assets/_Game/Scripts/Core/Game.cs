@@ -75,6 +75,8 @@ namespace Maengnori.Core
             for (int i = 0; i < Score.Cells; i++)
                 if (!Score.IsNote(d.perm.score[i]) && !Score.IsBand(d.perm.score[i])) d.perm.score[i] = 0;
             d.perm.phrases &= (1 << Score.Phrases.Length) - 1;
+            d.perm.guests = Fit(d.perm.guests, Content.Guests.Length);
+            for (int i = 0; i < d.perm.guests.Length; i++) d.perm.guests[i] = Math.Max(0, Math.Min(99, d.perm.guests[i]));
             d.run.specials ??= new List<GhostState>();
             d.run.targets ??= new List<SeasonTargetState>();
             d.perm.ghosts ??= new List<GhostState>();
@@ -157,7 +159,7 @@ namespace Maengnori.Core
             _rainLeft = _koiLeft = 0;
             _visitorTimer = Perm.nights == 0 && Perm.act == 0 ? 75 : 35;
             Visitor.Active = false;
-            SendBoatAway(45);
+            SendCallersAway(Perm.finished ? 12 : 45);
             _scoreHalf = -1;
             _scoreWait = 0;
             TailwindLeft = 0;
@@ -359,8 +361,8 @@ namespace Maengnori.Core
                 if (Content.Instruments[i].Stage > from && Content.Instruments[i].Stage <= to) Events.Push(GameEventKind.InstrumentUnlocked, index: i);
             if (Content.Koans[0].Stage > from && Content.Koans[0].Stage <= to) Events.Push(GameEventKind.KoanUnlocked);
             if (ScoreStage > from && ScoreStage <= to) Events.Push(GameEventKind.ScoreUnlocked);
-            // 새로 부를 마디가 생겼으면 오래 기다리게 하지 않는다
-            if (NextPhrase >= 0 && !BoatHere) _boatIn = Math.Min(_boatIn, 70);
+            // 새로 부를 마디나 처음 올 이가 생겼으면 오래 기다리게 하지 않는다
+            if (AnyoneDue && !BoatHere && !GuestHere) _callIn = Math.Min(_callIn, 70);
         }
 
         // ─── 강화가 반영된 수치 ───────────────────────────────────────
@@ -409,7 +411,7 @@ namespace Maengnori.Core
             g *= Math.Pow(4, StarLevel(StarId.Byeok));
             g *= Math.Pow(4, StarLevel(StarId.Mi));
             g *= Math.Pow(4, StarLevel(StarId.Ik));
-            g *= (AchievementMult + PhraseGain * PhraseCount) * Math.Pow(1.6, enlightened) * StoneMult;
+            g *= (AchievementMult + PhraseGain * PhraseCount + GuestGain * GuestCount) * Math.Pow(1.6, enlightened) * StoneMult;
             g *= 1 + 0.005 * Run.lotus[0];
             for (int i = 0; i < Run.instruments.Length; i++)
                 if (Run.instruments[i] > 0) g *= Math.Pow(InstrumentStep, Run.instruments[i]);
@@ -903,7 +905,7 @@ namespace Maengnori.Core
             UpdateSeason(dt);
             UpdateInstruments(dt);
             UpdateVisitor(dt);
-            UpdateBoat(dt);
+            UpdateCallers(dt);
 
             P.LiveMult = Run.feverMult * (TailwindLeft > 0 ? 2.5 : 1);
             P.FeverActive = Run.feverLeft > 0;
@@ -1005,7 +1007,7 @@ namespace Maengnori.Core
 
         /// <summary>
         /// 밤이 끝난 뒤. 셈은 멈추고 물결과 바람, 그리고 시간이 흐른다. 두드리고 악보를 울리고 길을 고칠 수 있으며,
-        /// 못다 찾은 노래가 있으면 조각배도 계속 온다.
+        /// 못다 찾은 노래와 아직 돕지 못한 이가 있으면 계속 찾아온다.
         /// </summary>
         void Afterglow(float dt)
         {
@@ -1033,7 +1035,7 @@ namespace Maengnori.Core
             if (_rainLeft > 0) Rain(dt);
             // 부르지 않은 잉어는 물결 없이 조용히 헤엄친다
             if (_koiLeft > 0) Swim(dt);
-            UpdateBoat(dt);
+            UpdateCallers(dt);
             UpdateScore(dt);
             Sim.Step();
             Sim.Earned = 0;
