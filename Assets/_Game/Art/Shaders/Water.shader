@@ -112,12 +112,13 @@ Shader "Maengnori/Water"
 
                 // 달이 비친 자리가 하얗게 타지 않게 밝은 쪽을 눌러 담는다
                 refl = refl / (1 + max(refl.r, max(refl.g, refl.b)) * .55);
-                float3 c = deep + refl * mirror;
+                // 한낮의 호수는 벼루에 고인 먹물이다. 흰 하늘이 비쳐 바래지 않게 한다
+                float3 c = deep * lerp(1, .55, _Noon) + refl * mirror * lerp(1, .16, _Noon);
 
                 // 달빛 윤슬
                 float3 R = reflect(-V, N);
                 float glint = pow(saturate(dot(R, _MoonDir.xyz)), 300) * .85 + pow(saturate(dot(R, _MoonDir.xyz)), 24) * .03;
-                c += _MoonColor.rgb * glint;
+                c += _MoonColor.rgb * glint * lerp(1, .22, _Noon);
 
                 float3 glow = GlowAt(ws.xz + g * .6);
                 c += glow * (.14 + .26 * ink);
@@ -125,6 +126,12 @@ Shader "Maengnori/Water"
 
                 float alpha = lerp(.80, 1, f);
                 float mist = MistAmount(ws);
+                // 한낮에는 가장자리가 안개가 아니라 종이에 스민 먹이다. 결을 따라 들쭉날쭉 번진다
+                if (_Noon > .001)
+                {
+                    float fiber = Fbm(ws.xz * float2(.34, .46) + Fbm(ws.xz * 1.1, 2) * .7, 4) - .5;
+                    mist = lerp(mist, smoothstep(.08, .92, mist + fiber * saturate(4 * mist * (1 - mist))), _Noon);
+                }
                 alpha = lerp(alpha, 1, saturate(dist / 60 + mist));
                 c = lerp(c, _MistColor.rgb, mist);
                 return half4(c, alpha);

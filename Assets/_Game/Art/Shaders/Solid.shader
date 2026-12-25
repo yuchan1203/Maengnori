@@ -82,7 +82,7 @@ Shader "Maengnori/Solid"
                 float rim = pow(1 - facing, 3.2);
                 c += _MoonColor.rgb * rim * .16 * saturate(n.y * .5 + .6);
                 c += _Emit.rgb * i.color.a * _EmitGain;
-                c = lerp(c, c * float3(1.35, 1.05, .85) + albedo * float3(.62, .34, .18), _Dawn);
+                c = lerp(c, c * lerp(float3(1.35, 1.05, .85), 1.10, _Noon) + albedo * lerp(float3(.62, .34, .18), .30, _Noon), _Dawn);
                 if (_Fade > .001)
                 {
                     float nn = ValueNoise3(i.os * 6) * .7 + ValueNoise3(i.os * 17) * .3;

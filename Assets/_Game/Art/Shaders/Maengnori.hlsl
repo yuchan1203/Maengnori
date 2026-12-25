@@ -13,7 +13,8 @@ float4 _MistColor;         // rgb, a: 진하기
 float4 _LakeInfo;          // x 호수 반지름, y 수면 텍스처의 반폭, z 화면 시각, w 안개가 물러난 정도
 float4 _SeasonTint;
 float _ReflectPass;        // 1이면 물에 비친 모습을 그리는 중
-float _Dawn;               // 0 밤, 1 해돋이
+float _Dawn;               // 0 밤, 1 해가 떠 있는 동안
+float _Noon;               // 0 해돋이와 해넘이의 붉은 빛, 1 한낮의 흰 빛
 float _Fever;              // 맥놀이의 세기
 float4 _Focus[4];          // 또렷이 보일 자리. xy 자리, z 반지름, w 세기
 float _FieldDim;           // 붓을 든 동안 밭 전체가 물러난 정도
@@ -240,8 +241,9 @@ float MistAmount(float3 ws)
 {
     float r = length(ws.xz);
     float n = Fbm(ws.xz * .045 + float2(SCREEN_TIME * .012, SCREEN_TIME * .007), 3) - .5;
-    float edge = _LakeInfo.x + 1.5 + n * 9;
-    float bank = smoothstep(edge, edge + 17, r);
+    // 한낮에는 먹이 종이에 번지다 멎은 가장자리가 된다
+    float edge = _LakeInfo.x + 1.5 + n * lerp(9, 13, _Noon);
+    float bank = smoothstep(edge, edge + lerp(17, 11, _Noon), r);
     float high = exp(-max(ws.y - 1, 0) * .09);
     return saturate(bank * high * _MistColor.a);
 }

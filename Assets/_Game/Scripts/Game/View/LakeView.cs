@@ -547,7 +547,7 @@ namespace Maengnori
         void UpdateDecals(Game g)
         {
             _decalCount = 0;
-            _zone = Mathf.MoveTowards(_zone, g.P.ZoneActive ? 1 : 0, Time.deltaTime);
+            _zone = Mathf.MoveTowards(_zone, g.P.ZoneActive && !g.Perm.finished ? 1 : 0, Time.deltaTime);
             if (_zone > 0) PushDecal(new Vector2(g.P.ZoneX, g.P.ZoneY), g.P.ZoneRadius, 0, 0, _host.Sky.Look.Moon, _zone * 0.62f);
             foreach (var d in Extra) PushDecal(d.At, d.Size, d.Value, d.Kind, d.Color, d.Power);
             Extra.Clear();

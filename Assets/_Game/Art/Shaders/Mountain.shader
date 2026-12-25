@@ -78,16 +78,16 @@ Shader "Maengnori/Mountain"
                 float ridge = exp(-below * .20);
                 float ink = saturate(ridge * .85 + (cun - .5) * .75 * exp(-below * .07) + (wash - .5) * .5);
                 float3 mist = _MistColor.rgb;
-                float3 c = lerp(mist, _Ink.rgb, ink * lerp(1, .42, _Far));
+                float3 c = lerp(mist, _Ink.rgb, ink * lerp(1, .42, _Far) * lerp(1, 1.12, _Noon * (1 - _Far)));
                 // 달빛을 받는 능선
                 float3 toMoon = normalize(float3(_MoonDir.x, 0, _MoonDir.z));
                 float facing = saturate(dot(normalize(float3(i.ws.x, 0, i.ws.z)), toMoon) * .5 + .5);
                 c += _MoonColor.rgb * exp(-below * 2.2) * .085 * facing * (1 - _Far * .5) * _Rim;
-                c = lerp(c, c * float3(1.7, 1.05, .8) + float3(.16, .06, .02), _Dawn * .6);
+                c = lerp(c, c * lerp(float3(1.7, 1.05, .8), 1, _Noon) + lerp(float3(.16, .06, .02), .035, _Noon), _Dawn * .6);
 
-                float low = exp(-max(i.ws.y, 0) * lerp(.20, .115, _Far)) * _Low;
+                float low = exp(-max(i.ws.y, 0) * lerp(.20, .115, _Far)) * _Low * lerp(1, .62, _Noon);
                 float drift = Fbm(float2(s * .10 + SCREEN_TIME * .02, i.ws.y * .16), 3);
-                c = lerp(c, mist, saturate(low * 1.1 + smoothstep(.50, .80, drift) * .62 * _Low));
+                c = lerp(c, mist, saturate(low * 1.1 + smoothstep(.50, .80, drift) * lerp(.62, .34, _Noon) * _Low));
                 if (_Foot > 0)
                 {
                     a *= smoothstep(0, _Foot, i.ws.y + (drift - .5) * _Foot * .8);

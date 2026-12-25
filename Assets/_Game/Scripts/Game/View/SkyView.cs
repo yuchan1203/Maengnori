@@ -11,6 +11,7 @@ namespace Maengnori
         static readonly int IdMoonDir = Shader.PropertyToID("_MoonDir"), IdMoonColor = Shader.PropertyToID("_MoonColor");
         static readonly int IdAmbTop = Shader.PropertyToID("_AmbientTop"), IdAmbBottom = Shader.PropertyToID("_AmbientBottom");
         static readonly int IdMist = Shader.PropertyToID("_MistColor"), IdLake = Shader.PropertyToID("_LakeInfo");
+        static readonly int IdNoon = Shader.PropertyToID("_Noon");
         static readonly int IdDawn = Shader.PropertyToID("_Dawn"), IdFever = Shader.PropertyToID("_Fever");
         static readonly int IdZenith = Shader.PropertyToID("_Zenith"), IdHorizon = Shader.PropertyToID("_Horizon"), IdCloud = Shader.PropertyToID("_CloudColor");
         static readonly int IdSky = Shader.PropertyToID("_SkyInfo"), IdSun = Shader.PropertyToID("_SunDir");
@@ -34,8 +35,11 @@ namespace Maengnori
         ChromaticAberration _chroma;
 
         public SeasonLook Look { get; private set; }
-        /// <summary>0은 밤, 1은 해돋이. 엔딩만 올린다.</summary>
+        /// <summary>0은 밤, 1은 해가 떠 있는 동안. 엔딩이 올리고, 그 뒤에는 하루의 때를 따른다.</summary>
         public float Dawn;
+        /// <summary>해의 높이. 0은 해돋이와 해넘이, 1은 한낮이다.</summary>
+        public float Noon { get; private set; }
+        float _west;
         /// <summary>연출이 화면을 어둡게 할 때 쓴다(0~1).</summary>
         public float Dim;
         public float Fever => _fever;
@@ -79,8 +83,22 @@ namespace Maengnori
             }
             Shader.SetGlobalVectorArray("_ToneColor", tones);
             Shader.SetGlobalVectorArray("_ToneShape", shapes);
-            _from = _to = Mathf.Min(host.Game.Perm.act, SeasonLook.All.Length - 1);
+            _from = _to = Mathf.Min(host.Game.SeasonNow, SeasonLook.All.Length - 1);
             Look = SeasonLook.All[_to];
+            Follow();
+        }
+
+        static float Step(float from, float to, float x) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(from, to, x));
+
+        /// <summary>끝을 본 뒤에는 하늘이 하루의 때를 따른다. 반은 낮이고 반은 밤이다.</summary>
+        public void Follow()
+        {
+            var p = _host.Game.Perm;
+            if (!p.finished) { Dawn = Noon = _west = 0; return; }
+            float h = p.hour;
+            Dawn = h < 0.75f ? 1 - Step(0.50f, 0.58f, h) : Step(0.91f, 0.995f, h);
+            Noon = Step(0.02f, 0.13f, h) * (1 - Step(0.37f, 0.48f, h));
+            _west = h > 0.25f && h < 0.75f ? 1 : 0;
         }
 
         Transform Make(string label, Mesh mesh, Material mat)
@@ -116,7 +134,13 @@ namespace Maengnori
         public void Tick(float dt)
         {
             var g = _host.Game;
-            _blend = Mathf.MoveTowards(_blend, 1, dt / 5f);
+            if (g.Perm.finished && !_host.Story.Busy)
+            {
+                Follow();
+                SetSeason(g.SeasonNow);
+            }
+            // 끝을 본 뒤에는 날이 밝는 동안 다음 계절로 옮겨 간다
+            _blend = Mathf.MoveTowards(_blend, 1, dt / (g.Perm.finished ? 14f : 5f));
             float s = _blend * _blend * (3 - 2 * _blend);
             Look = SeasonLook.Lerp(SeasonLook.All[_from], SeasonLook.All[_to], s);
             _flash = Mathf.Max(0, _flash - dt * 2.6f);
@@ -131,47 +155,58 @@ namespace Maengnori
             // 낮은 시점에서는 산마루 위에 걸리고, 플레이 시점에서는 물에 비친 달이 화면 위쪽에 든다
             _moonHigh = Mathf.MoveTowards(_moonHigh, _host.Cam.Current == Shot.Play || _host.Cam.Current == Shot.Night ? 1 : 0, dt * 0.32f);
             float high = Mathf.SmoothStep(0, 1, _moonHigh);
-            float az = Mathf.Deg2Rad * (-15 + Mathf.Sin(t * 0.004f) * 5), el = Mathf.Deg2Rad * (Mathf.Lerp(15.5f, 24.5f, high) + Mathf.Sin(t * 0.0031f) * 1.2f - Dawn * 14);
+            float az = Mathf.Deg2Rad * (-15 + Mathf.Sin(t * 0.004f) * 5), el = Mathf.Deg2Rad * (Mathf.Lerp(15.5f, 24.5f, high) + Mathf.Sin(t * 0.0031f) * 1.2f - Dawn * 14 + Noon * 44);
             MoonDir = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));
 
             float k = 1 - Dim * 0.75f;
             var look = Look;
             Color warm = Palette.FeverWarm;
             Shader.SetGlobalVector(IdMoonDir, MoonDir);
-            Shader.SetGlobalColor(IdMoonColor, Color.Lerp(look.Moon, Palette.DawnMoon, Dawn) * (k * (0.62f + _flash * 2.2f)));
-            Shader.SetGlobalColor(IdAmbTop, Color.Lerp(look.AmbientTop, Palette.DawnAmbientTop, Dawn) * (k * (1 + _flash * 3)) + warm * (_fever * 0.035f));
-            Shader.SetGlobalColor(IdAmbBottom, Color.Lerp(look.AmbientBottom, Palette.DawnAmbientBottom, Dawn) * k);
-            Color mist = Color.Lerp(look.Mist, Palette.DawnMist, Dawn) * (k * (1.05f + _flash * 1.6f)) + warm * (_fever * 0.020f);
+            Shader.SetGlobalColor(IdMoonColor, Day(look.Moon, Low(Palette.DawnMoon, Palette.DuskMoon), Palette.NoonSun) * (k * (0.62f + _flash * 2.2f)));
+            Shader.SetGlobalColor(IdAmbTop, Day(look.AmbientTop, Low(Palette.DawnAmbientTop, Palette.DuskAmbientTop), Palette.NoonAmbientTop) * (k * (1 + _flash * 3)) + warm * (_fever * 0.035f));
+            Shader.SetGlobalColor(IdAmbBottom, Day(look.AmbientBottom, Low(Palette.DawnAmbientBottom, Palette.DuskAmbientBottom), Palette.NoonAmbientBottom) * k);
+            Color mist = Day(look.Mist, Low(Palette.DawnMist, Palette.DuskMist), Palette.NoonMist) * (k * (1.05f + _flash * 1.6f)) + warm * (_fever * 0.020f);
             mist.a = look.MistAmount;
             Shader.SetGlobalVector(IdMist, mist);
             Shader.SetGlobalVector(IdLake, new Vector4(_host.ShownLakeRadius, _host.Lake.Half, t, 0));
             Shader.SetGlobalFloat(IdDawn, Dawn);
+            Shader.SetGlobalFloat(IdNoon, Noon);
             Shader.SetGlobalFloat(IdFever, _fever);
 
             _sky.SetColor(IdZenith, look.Zenith * k);
             _sky.SetColor(IdHorizon, look.Horizon * (k * 0.85f) + warm * (_fever * 0.03f));
             _sky.SetColor(IdCloud, look.Cloud * (k * (0.7f + _flash * 4)));
             _sky.SetVector(IdSky, new Vector4(look.Stars * k * (1 - Dawn), look.Clouds, look.Milky * (1 - Dawn), look.Aurora * (1 - Dawn)));
-            _sky.SetVector(IdSun, new Vector3(0.08f, Mathf.Lerp(-0.06f, 0.115f, Dawn), 1).normalized);
-            _sky.SetColor(IdDawnTop, Palette.DawnTop);
-            _sky.SetColor(IdDawnLow, Palette.DawnLow);
+            _sky.SetVector(IdSun, new Vector3(Mathf.Lerp(0.08f, -0.30f, _west), Mathf.Lerp(-0.06f, 0.115f, Dawn) + Noon * Noon * 2.4f, 1).normalized);
+            _sky.SetColor(IdDawnTop, Color.Lerp(Low(Palette.DawnTop, Palette.DuskTop), Palette.NoonTop, Noon));
+            _sky.SetColor(IdDawnLow, Color.Lerp(Low(Palette.DawnLow, Palette.DuskLow), Palette.NoonLow, Noon));
             _m0.SetColor(IdInk, look.Ink * 0.55f);
             _m1.SetColor(IdInk, look.Ink * 0.9f);
             _m2.SetColor(IdInk, look.Ink * 1.4f);
             _isletMat.SetColor(IdInk, look.Ink * 0.35f);
 
             if (_bloom != null) _bloom.intensity.value = Mathf.Lerp(Mathf.Lerp(0.72f, 0.42f, Mathf.Clamp01(g.Sim.Count / 900f)), 0.92f, _fever) + _flash * 0.3f;
-            if (_white != null) _white.temperature.value = look.Warmth + _fever * 10 + Dawn * 10;
+            // 한낮의 흰 종이까지 번지지 않게, 울린 꽃만 넘는 밝기로 올린다
+            if (_bloom != null) _bloom.threshold.value = Mathf.Lerp(0.92f, 1.9f, Noon);
+            if (_white != null) _white.temperature.value = look.Warmth * (1 - Noon) + _fever * 10 + Dawn * (1 - Noon) * 10;
             if (_color != null) _color.postExposure.value = 0.18f + _fever * 0.12f - Dim * 0.2f;
             if (_vignette != null) _vignette.intensity.value = Mathf.Lerp(0.30f, 0.20f, _fever) * (1 - Dawn * 0.5f);
             if (_chroma != null) _chroma.intensity.value = _host.Game.Data.settings.reduceMotion ? 0 : _fever * 0.16f + _flash * 0.12f;
         }
 
+        /// <summary>해가 낮을 때의 색. 아침과 저녁이 다르다.</summary>
+        Color Low(Color dawn, Color dusk) => Color.Lerp(dawn, dusk, _west);
+
+        /// <summary>밤의 색에서 해돋이의 색으로, 다시 한낮의 색으로.</summary>
+        Color Day(Color night, Color dawn, Color noon) => Color.Lerp(night, Color.Lerp(dawn, noon, Noon), Dawn);
+
         public void Draw()
         {
             var look = Look;
+            // 꽃잎과 눈은 낮에도 흩날린다. 스스로 빛나는 것은 밤에만 보인다
+            float air = 1 - Dawn * (_host.Game.Perm.finished && look.Air != AirKind.Firefly && look.Air != AirKind.Ember ? 0.25f : 1);
             float amount = _host.Quality == 0 ? 0.45f : 1;
-            DrawAir(_air, (int)look.Air, look.AirPower * (1 - Dawn), look.Wind, look.AirSize, Mathf.RoundToInt(look.AirCount * amount), look.AirA, look.AirB);
+            DrawAir(_air, (int)look.Air, look.AirPower * air, look.Wind, look.AirSize, Mathf.RoundToInt(look.AirCount * amount), look.AirA, look.AirB);
             // 운판이 부른 비는 어느 계절에나 내린다
             if (_rain > 0.01f && look.Air != AirKind.Rain)
                 DrawAir(_rainAir, (int)AirKind.Rain, _rain * 0.6f, 0.6f, 0.12f, Mathf.RoundToInt(420 * amount), Palette.Lin(0x9FC0E6), Palette.Lin(0xC8DCF4));

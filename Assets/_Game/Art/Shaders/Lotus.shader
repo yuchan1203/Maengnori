@@ -130,7 +130,7 @@ Shader "Maengnori/Lotus"
                 float calm = crowd * (1 - saturate(flash * 1.6));
                 tone = lerp(tone, dot(tone, float3(.30, .50, .20)).xxx * float3(.80, .92, 1.10), calm * .42);
                 float awake = smoothstep(.2, .8, open);
-                float glow = lerp(.05, lerp(lerp(.92, .20, crowd), .48, _Dawn), awake) * (1 - mute) * i.state.z + flash * lerp(1.7, 2.0, crowd);
+                float glow = lerp(.05, lerp(lerp(.92, .20, crowd), lerp(.48, .30, _Noon), _Dawn), awake) * (1 - mute) * i.state.z + flash * lerp(1.7, 2.0, crowd);
 
                 if (i.uv.w > .5)
                 {
@@ -145,7 +145,7 @@ Shader "Maengnori/Lotus"
                 float vein = abs(frac(u * 4.5 + .5) - .5) * 2;
                 vein = smoothstep(.72, 1, vein) * (1 - v) * .35;
                 float edge = smoothstep(.55, 1, abs(u)) * .35 + smoothstep(.75, 1, v) * .4;
-                float3 pale = lerp(tone, float3(1, .97, .92), .62);
+                float3 pale = lerp(tone, float3(1, .97, .92), lerp(.62, .44, _Noon));
                 float3 albedo = lerp(tone * .55, pale, saturate(v * .85 + edge * .5));
                 albedo *= 1 - vein * .5;
                 // 쉬는 꽃은 푸른 꽃받침에 싸인 봉오리로 돌아가 연잎에 묻힌다

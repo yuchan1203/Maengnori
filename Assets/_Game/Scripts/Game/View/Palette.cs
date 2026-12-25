@@ -42,6 +42,20 @@ namespace Maengnori
         public static readonly Color DawnMist = new Color(0.92f, 0.52f, 0.34f);
         public static readonly Color DawnTop = new Color(0.20f, 0.26f, 0.46f);
         public static readonly Color DawnLow = new Color(1.05f, 0.50f, 0.30f);
+        // 해 질 녘. 아침보다 붉고 보랏빛이 깊다
+        public static readonly Color DuskMoon = new Color(1.5f, 0.70f, 0.50f);
+        public static readonly Color DuskAmbientTop = new Color(0.62f, 0.40f, 0.46f);
+        public static readonly Color DuskAmbientBottom = new Color(0.30f, 0.16f, 0.22f);
+        public static readonly Color DuskMist = new Color(0.74f, 0.31f, 0.29f);
+        public static readonly Color DuskTop = new Color(0.15f, 0.13f, 0.34f);
+        public static readonly Color DuskLow = new Color(0.92f, 0.32f, 0.24f);
+        // 한낮. 산과 하늘은 흰 종이에 먹으로 그린 그림이 되고, 호수는 벼루에 고인 먹물이 된다. 꽃이 바래지 않게 빛은 낮춘다
+        public static readonly Color NoonSun = new Color(1.25f, 1.20f, 1.10f);
+        public static readonly Color NoonAmbientTop = new Color(0.60f, 0.63f, 0.66f);
+        public static readonly Color NoonAmbientBottom = new Color(0.27f, 0.28f, 0.30f);
+        public static readonly Color NoonMist = new Color(1.02f, 1.00f, 0.95f);
+        public static readonly Color NoonTop = new Color(0.62f, 0.67f, 0.72f);
+        public static readonly Color NoonLow = new Color(0.98f, 0.96f, 0.90f);
 
         /// <summary>오방색 다섯과 여운꽃. 순서는 Tone과 같다.</summary>
         public static readonly Color[] Tones =

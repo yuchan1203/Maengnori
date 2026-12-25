@@ -95,8 +95,9 @@ Shader "Maengnori/Sky"
                     float s = saturate(dot(d, _SunDir.xyz));
                     float sa = acos(clamp(dot(d, _SunDir.xyz), -1, 1));
                     float3 day = lerp(_DawnLow.rgb, _DawnTop.rgb, pow(saturate(up * 1.5), .5));
-                    day += float3(1.2, .52, .16) * pow(s, 7) * .8 + float3(1.4, .8, .34) * pow(s, 60) * .9;
-                    day = lerp(day, day * float3(1.25, .82, .66), veil * .8);
+                    day += (float3(1.2, .52, .16) * pow(s, 7) * .8 + float3(1.4, .8, .34) * pow(s, 60) * .9) * lerp(1, .18, _Noon);
+                    // 한낮의 구름은 붓이 스친 옅은 먹이다
+                    day = lerp(day, day * lerp(float3(1.25, .82, .66), float3(.80, .82, .85), _Noon), veil * .8);
                     day += smoothstep(.052, .046, sa) * float3(4.2, 2.5, 1.1);
                     c = lerp(c, day, _Dawn);
                 }
