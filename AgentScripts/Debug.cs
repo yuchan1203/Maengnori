@@ -143,7 +143,7 @@ public static class DebugUi
         return cls + " " + n + " / " + all.Count;
     }
 
-    static void Send<T>(VisualElement to) where T : PointerEventBase<T>, new()
+    public static void Send<T>(VisualElement to) where T : PointerEventBase<T>, new()
     {
         using (var e = PointerEventBase<T>.GetPooled())
         {

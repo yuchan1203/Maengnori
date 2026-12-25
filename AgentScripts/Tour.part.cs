@@ -116,6 +116,59 @@ public static class Tour
     public static void Done() => U.Story.FinishPaint();
     public static void Unsay() { U.Story.Clear_(); U.Cinema(false); H.Cam.Cut(Shot.Play, true); }
 
+    // ─── 악보와 조각배 ───
+
+    static void Song(bool on) { if (U.ScoreOn != on) U.ToggleScore(); }
+    public static void Sheet() => Song(true);
+    public static void Unsheet() => Song(false);
+    /// <summary>열린 줄을 짧은 가락으로 채운다. 높낮이와 악기, 빈 칸이 골고루 들어간다.</summary>
+    public static void Tune()
+    {
+        var g = H.Game;
+        int[] tones = { 0, 2, 1, -1, 3, 4, 0, -1, 2, -2, 1, 0 };
+        g.Perm.scoreOld = false;
+        for (int c = 0; c < g.ScoreColumns * Score.Rows; c++)
+        {
+            int t = tones[(c + c / Score.Rows * 5) % tones.Length];
+            int code = t == -1 ? 0 : t == -2 ? Score.Band(c / Score.Rows % 4) : Score.Note(t, c % 5 == 2 ? 2 : c % 7 == 3 ? 0 : 1);
+            if (g.CanWrite(code)) g.Perm.score[c] = code;
+        }
+    }
+    static VisualElement _held;
+    /// <summary>악보의 것에 손을 댄 것처럼 쪽지를 띄운다. 뗄 때는 Off를 부른다.</summary>
+    static void Hold(object from, string field, int i) { Off(); var v = from.GetType().GetField(field, Any).GetValue(from); _held = v is VisualElement[] a ? a[i] : (VisualElement)v; DebugUi.Send<PointerEnterEvent>(_held); }
+    public static void Off() { if (_held != null) DebugUi.Send<PointerLeaveEvent>(_held); _held = null; }
+    public static void HoldTone() => Hold(U.Sheet, "_tones", 0);
+    public static void HoldBand() => Hold(U.Sheet, "_bands", 0);
+    public static void HoldOld() => Hold(U.Sheet, "_old", 0);
+    public static void HoldScore() => Hold(U.Hud, "_toolScore", 0);
+    static void Found(int mask) { H.Game.Perm.phrases = mask; H.Game.Perm.scoreOld = mask != 0; H.Game.MarkDirty(); }
+    public static void SomeSong() => Found(0b10111);
+    public static void WholeSong() => Found((1 << Score.Phrases.Length) - 1);
+    public static void NoSong() => Found(0);
+
+    /// <summary>조각배를 불러 그 장면에 둔다.</summary>
+    static void Row(BoatPhase phase, float age, int step)
+    {
+        var g = H.Game;
+        if (g.Boat.Phase == BoatPhase.Away)
+        {
+            Set(g, "_boatIn", 0f);
+            g.Unwatched = false;
+            for (int i = 0; i < 40 && g.Boat.Phase == BoatPhase.Away; i++) { Set(g, "_boatIn", 0f); g.Tick(0.05); }
+        }
+        g.Boat.Phase = phase;
+        g.Boat.Age = age;
+        g.Boat.Step = step;
+        g.Boat.Heard = phase != BoatPhase.Coming && phase != BoatPhase.Singing;
+    }
+    public static void BoatComing() => Row(BoatPhase.Coming, 3.6f, 0);
+    public static void BoatSinging() => Row(BoatPhase.Singing, H.Game.PhraseNotes > 0 ? H.Game.PhraseTime(0) - 0.3f : 0.3f, 0);
+    public static void BoatListening() => Row(BoatPhase.Listening, 0, 2);
+    public static void BoatThanks() => Row(BoatPhase.Thanks, 0.2f, 0);
+    public static void BoatLeaving() => Row(BoatPhase.Leaving, 2.4f, 0);
+    public static void Unboat() => H.Game.Boat = default;
+
     // ─── 움직이는 그림을 한 벽에 ───
 
     static VisualElement _wall;
