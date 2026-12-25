@@ -69,6 +69,10 @@ namespace Maengnori.Core
             d.perm.stars = Fit(d.perm.stars, Content.Stars.Length);
             d.perm.enlightened = Fit(d.perm.enlightened, Content.Koans.Length);
             d.perm.achievements = Fit(d.perm.achievements, 64);
+            d.perm.score = Fit(d.perm.score, Score.Cells);
+            for (int i = 0; i < Score.Cells; i++)
+                if (!Score.IsNote(d.perm.score[i]) && !Score.IsBand(d.perm.score[i])) d.perm.score[i] = 0;
+            d.perm.phrases &= (1 << Score.Phrases.Length) - 1;
             d.run.specials ??= new List<GhostState>();
             d.run.targets ??= new List<SeasonTargetState>();
             d.perm.ghosts ??= new List<GhostState>();
@@ -149,6 +153,9 @@ namespace Maengnori.Core
             _rainLeft = _koiLeft = 0;
             _visitorTimer = Perm.nights == 0 && Perm.act == 0 ? 75 : 35;
             Visitor.Active = false;
+            SendBoatAway(45);
+            _scoreHalf = -1;
+            _scoreWait = 0;
             TailwindLeft = 0;
             _handsOff = 0;
             _lastTapAt = -100;
@@ -347,6 +354,9 @@ namespace Maengnori.Core
             for (int i = 0; i < Content.Instruments.Length; i++)
                 if (Content.Instruments[i].Stage > from && Content.Instruments[i].Stage <= to) Events.Push(GameEventKind.InstrumentUnlocked, index: i);
             if (Content.Koans[0].Stage > from && Content.Koans[0].Stage <= to) Events.Push(GameEventKind.KoanUnlocked);
+            if (ScoreStage > from && ScoreStage <= to) Events.Push(GameEventKind.ScoreUnlocked);
+            // 새로 부를 마디가 생겼으면 오래 기다리게 하지 않는다
+            if (NextPhrase >= 0 && !BoatHere) _boatIn = Math.Min(_boatIn, 70);
         }
 
         // ─── 강화가 반영된 수치 ───────────────────────────────────────
@@ -395,7 +405,7 @@ namespace Maengnori.Core
             g *= Math.Pow(4, StarLevel(StarId.Byeok));
             g *= Math.Pow(4, StarLevel(StarId.Mi));
             g *= Math.Pow(4, StarLevel(StarId.Ik));
-            g *= AchievementMult * Math.Pow(1.6, enlightened) * StoneMult;
+            g *= (AchievementMult + PhraseGain * PhraseCount) * Math.Pow(1.6, enlightened) * StoneMult;
             g *= 1 + 0.005 * Run.lotus[0];
             for (int i = 0; i < Run.instruments.Length; i++)
                 if (Run.instruments[i] > 0) g *= Math.Pow(InstrumentStep, Run.instruments[i]);
@@ -889,12 +899,14 @@ namespace Maengnori.Core
             UpdateSeason(dt);
             UpdateInstruments(dt);
             UpdateVisitor(dt);
+            UpdateBoat(dt);
 
             P.LiveMult = Run.feverMult * (TailwindLeft > 0 ? 2.5 : 1);
             P.FeverActive = Run.feverLeft > 0;
             P.RechargeRate = P.FeverActive ? 1.5f : 1f;
             P.TapPay = AverageValue * TapMult * Sim.ChainMult * P.LiveMult * 2;
 
+            UpdateScore(dt);
             Sim.Step();
 
             double earned = Sim.Earned;
@@ -989,6 +1001,7 @@ namespace Maengnori.Core
                 _windTimer = 1.4f;
                 Gust();
             }
+            UpdateScore(dt);
             Sim.Step();
             Sim.Earned = 0;
             for (int i = 0; i < LakeSim.MaxTargets; i++) Sim.Targets[i].Hits = Sim.Targets[i].GoodHits = 0;

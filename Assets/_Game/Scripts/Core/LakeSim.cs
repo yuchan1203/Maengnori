@@ -25,7 +25,8 @@ namespace Maengnori.Core
         Drum,      // 법고
         Lightning, // 여름의 벼락
         Bell,      // 범종
-        Silence    // 침묵석이 내는 침묵파
+        Silence,   // 침묵석이 내는 침묵파
+        Song       // 정간보에 적은 가락
     }
 
     /// <summary>침묵석과 계절 목표물에 어떤 물결이 통하는지.</summary>
@@ -623,12 +624,12 @@ namespace Maengnori.Core
         /// 가볍게 울리고 흐름은 건드리지 않는다. 마구 두드려도 손해가 되지 않는다.
         /// </summary>
         public int EmitAlongPath(int nearLotus, float x, float y, float radius, float speed, RippleKind kind,
-            double pay, float power)
+            double pay, float power, byte tone = Wild, byte streak = 0)
         {
             RebuildTopologyIfNeeded();
             int stroke = StrokeOf[nearLotus];
             if (stroke < 0 || stroke >= StrokeCount)
-                return EmitAt(x, y, radius, speed, kind, pay, power);
+                return EmitAt(x, y, radius, speed, kind, pay, power, tone: tone, streak: streak);
 
             float s0 = AlongOf[nearLotus];
             float reach = _maxRadius;
@@ -646,9 +647,9 @@ namespace Maengnori.Core
                 if (ReadyTick[j] <= Tick) ready++;
             }
             if (ready < zone * 0.7f)
-                return EmitAt(x, y, radius, speed, kind, pay, power, false, keepsRest: true);
+                return EmitAt(x, y, radius, speed, kind, pay, power, false, keepsRest: true, tone, streak);
 
-            int id = BeginFree(x, y, radius, speed, kind, pay, power, false, false, Wild, 0);
+            int id = BeginFree(x, y, radius, speed, kind, pay, power, false, false, tone, streak);
             ScheduleDisc(id, stroke);
             int restTicks = (int)((2.2f * reach / P.WaveSpeed + 0.15f) * TickRate);
             for (int j = 0; j < Count; j++)
@@ -775,7 +776,7 @@ namespace Maengnori.Core
 
             int since = Tick - LastResTick[j], quiet = Tick - Math.Max(LastResTick[j], LastLightTick[j]);
             // 가볍게 울린 연꽃은 절반쯤 쉬어야 다시 가볍게 울린다
-            if (r.KeepsRest && (r.Kind == RippleKind.Tap || r.Kind == RippleKind.Wind)
+            if (r.KeepsRest && (r.Kind == RippleKind.Tap || r.Kind == RippleKind.Wind || r.Kind == RippleKind.Song)
                 && quiet < (int)(P.Recharge[ToneOf[j]] * 0.5f * TickRate)) return;
             bool ready = ReadyTick[j] <= Tick, apart = quiet >= PierceGapTicks;
             if (ready && (apart || !r.KeepsRest) || r.Piercing && apart && MutedUntil[j] <= Tick)

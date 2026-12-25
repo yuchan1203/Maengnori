@@ -16,19 +16,21 @@ namespace Maengnori.BalanceSim
         public double Fever;
         public double Visitor;
         public bool SmartPattern;
+        /// <summary>악보를 채우는 비율. 0이면 악보와 조각배를 거들떠보지 않는다.</summary>
+        public double Song;
         public int Seed = 1;
 
         public static readonly Profile Average = new Profile
-        { Name = "보통", TapsPerSecond = 1.1, Active = 0.6, BuyEvery = 2.2, Heavy = 0.6, Fever = 0.8, Visitor = 0.65, SmartPattern = true, Seed = 11 };
+        { Name = "보통", TapsPerSecond = 1.1, Active = 0.6, BuyEvery = 2.2, Heavy = 0.6, Fever = 0.8, Visitor = 0.65, SmartPattern = true, Song = 0.6, Seed = 11 };
 
         public static readonly Profile[] All =
         {
-            new Profile { Name = "숙련", TapsPerSecond = 2.2, Active = 0.9, BuyEvery = 0.9, Heavy = 1, Fever = 1, Visitor = 0.95, SmartPattern = true, Seed = 5 },
+            new Profile { Name = "숙련", TapsPerSecond = 2.2, Active = 0.9, BuyEvery = 0.9, Heavy = 1, Fever = 1, Visitor = 0.95, SmartPattern = true, Song = 1, Seed = 5 },
             Average,
-            new Profile { Name = "보통2", TapsPerSecond = 0.9, Active = 0.55, BuyEvery = 3, Heavy = 0.4, Fever = 0.6, Visitor = 0.5, SmartPattern = true, Seed = 23 },
-            new Profile { Name = "느긋", TapsPerSecond = 0.6, Active = 0.35, BuyEvery = 6, Heavy = 0.25, Fever = 0.5, Visitor = 0.3, SmartPattern = true, Seed = 37 },
+            new Profile { Name = "보통2", TapsPerSecond = 0.9, Active = 0.55, BuyEvery = 3, Heavy = 0.4, Fever = 0.6, Visitor = 0.5, SmartPattern = true, Song = 0.4, Seed = 23 },
+            new Profile { Name = "느긋", TapsPerSecond = 0.6, Active = 0.35, BuyEvery = 6, Heavy = 0.25, Fever = 0.5, Visitor = 0.3, SmartPattern = true, Song = 0.3, Seed = 37 },
             new Profile { Name = "길 안 바꿈", TapsPerSecond = 1.1, Active = 0.6, BuyEvery = 2.2, Heavy = 0.5, Fever = 0.6, Visitor = 0.5, SmartPattern = false, Seed = 41 },
-            new Profile { Name = "연타", TapsPerSecond = 5, Active = 0.95, BuyEvery = 1.5, Heavy = 1, Fever = 1, Visitor = 0.9, SmartPattern = true, Seed = 53 }
+            new Profile { Name = "연타", TapsPerSecond = 5, Active = 0.95, BuyEvery = 1.5, Heavy = 1, Fever = 1, Visitor = 0.9, SmartPattern = true, Song = 0.8, Seed = 53 }
         };
     }
 
@@ -92,6 +94,42 @@ namespace Maengnori.BalanceSim
             {
                 _thinkIn = 4 + 4 * R;
                 Think();
+            }
+
+            if (_awake) Answer(dt);
+        }
+
+        // ─── 노래 ─────────────────────────────────────────────────────
+
+        double _answerIn = 1;
+        int _scoreStage = -1;
+
+        /// <summary>조각배의 사람이 부른 마디를 받는다. 이따금 틀린다.</summary>
+        void Answer(double dt)
+        {
+            if (_p.Song <= 0 || _g.Boat.Phase != BoatPhase.Listening) return;
+            _answerIn -= dt;
+            if (_answerIn > 0) return;
+            _answerIn = 0.45 + 0.5 * R;
+            int want = Score.ToneOf(_g.PhraseCode(_g.Boat.Step)), k = 0;
+            while (_g.BlossomTone(k) != want) k++;
+            if (R < 0.06) k = (k + 1) % _g.BlossomCount;
+            _g.BlossomPosition(k, out float x, out float y);
+            _g.TouchBoat(x, y);
+        }
+
+        /// <summary>깨어난 음을 상생 차례로 적는다. 채우는 만큼은 사람마다 다르다.</summary>
+        void Compose()
+        {
+            if (!_g.ScoreUnlocked || _p.Song <= 0 || _scoreStage == _g.Stage) return;
+            _scoreStage = _g.Stage;
+            int tone = 0;
+            for (int cell = 0; cell < _g.ScoreColumns * Score.Rows; cell++)
+            {
+                _g.WriteScore(cell, 0);
+                if (R > _p.Song) continue;
+                _g.WriteScore(cell, Score.Note(tone, _rng.Range(3)));
+                tone = (tone + 1) % _g.UnlockedTones;
             }
         }
 
@@ -234,6 +272,7 @@ namespace Maengnori.BalanceSim
         {
             var g = _g;
             if (g.ActClearPending) return;
+            Compose();
 
             if (g.CanRingBell && !ManualBell) g.RingBell();
 

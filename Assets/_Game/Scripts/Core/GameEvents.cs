@@ -14,7 +14,9 @@ namespace Maengnori.Core
         GhostRing, Still, Achievement, Enlightened,
         Lightning, DrumBeat, RainStart, WindGust, KoiCalled, SilenceWave,
         TargetSpawned, TargetProgress, TargetDone,
-        LayoutChanged, BellReady, BellRung, Ending, Offline
+        LayoutChanged, BellReady, BellRung, Ending, Offline,
+        ScoreUnlocked, ScoreNote,
+        BoatCame, BoatSang, BoatHeard, BoatMissed, BoatLeft, PhraseFound
     }
 
     public struct GameEvent

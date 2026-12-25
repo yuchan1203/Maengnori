@@ -66,6 +66,13 @@ namespace Maengnori.Core
         public bool introSeen;
         public bool autoLotus = true;
         public bool autoArts = true;
+        /// <summary>정간보에 적은 가락. 0은 빈 칸이고 나머지는 Score.Note와 Score.Play로 만든 값이다.</summary>
+        public int[] score = new int[Score.Cells];
+        public bool scoreOn = true;
+        /// <summary>참이면 내가 적은 가락 대신 되찾은 옛 노래를 울린다.</summary>
+        public bool scoreOld;
+        /// <summary>조각배의 사람과 되찾은 마디. 비트 번호는 Score.Phrases의 차례다.</summary>
+        public int phrases;
     }
 
     [Serializable]

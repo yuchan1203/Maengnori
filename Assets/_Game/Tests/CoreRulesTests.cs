@@ -675,6 +675,220 @@ namespace Maengnori.Tests
             Assert.AreEqual("+25%", Num.Faster(0.8));
         }
 
+        // ─── 악보와 조각배 ────────────────────────────────────────────
+
+        /// <summary>조각배가 와서 한 마디를 부르고 귀를 기울일 때까지 돌린다.</summary>
+        static bool Hear(Game g, double most = 260)
+        {
+            for (double t = 0; t < most && g.Boat.Phase != BoatPhase.Listening; t += 0.25) Run(g, 0.25);
+            return g.Boat.Phase == BoatPhase.Listening;
+        }
+
+        static void Blossom(Game g, int tone, out float x, out float y)
+        {
+            int k = 0;
+            while (g.BlossomTone(k) != tone) k++;
+            g.BlossomPosition(k, out x, out y);
+        }
+
+        static bool Answer(Game g, int tone)
+        {
+            Blossom(g, tone, out float x, out float y);
+            return g.TouchBoat(x, y);
+        }
+
+        [Test]
+        public void 옛_노래는_마디를_모두_되찾으면_빈틈없이_이어진다()
+        {
+            var found = new int[Score.Halves];
+            int[] codes = new int[Score.MostNotes], at = new int[Score.MostNotes];
+            int stage = Game.ScoreStage;
+            foreach (var p in Score.Phrases)
+            {
+                Assert.GreaterOrEqual(p.Stage, stage, "부르는 차례대로 열린다");
+                stage = p.Stage;
+                int n = Score.Notes(p, codes, at);
+                Assert.Greater(n, 2);
+                for (int i = 0; i < n; i++) Assert.LessOrEqual(Content.Tones[Score.ToneOf(codes[i])].Stage, p.Stage, "아직 잠든 음을 부르지 않는다");
+                foreach (var (from, to) in p.Fills) for (int h = from; h < to; h++) found[h]++;
+            }
+            for (int h = 0; h < Score.Halves; h++)
+            {
+                Assert.LessOrEqual(found[h], 1, "같은 자리를 두 번 되찾지 않는다: " + h);
+                if (Score.Song[h] != 0) Assert.AreEqual(1, found[h], "되찾을 길이 없는 음이 있다: " + h);
+            }
+            var g = new Game(At(5, 0));
+            g.Perm.phrases = (1 << Score.Phrases.Length) - 1;
+            g.Perm.scoreOld = true;
+            Assert.IsTrue(g.SongWhole);
+            for (int h = 0; h < Score.Halves; h++) Assert.AreEqual(Score.Song[h], g.ScoreCode(h));
+        }
+
+        [Test]
+        public void 악보에는_깨어난_음만_적고_적힌_줄만_돌아간다()
+        {
+            Assert.IsFalse(new Game(At(1, 0)).ScoreUnlocked);
+            var g = new Game(At(1, 1));
+            Assert.IsTrue(g.ScoreUnlocked);
+            Assert.AreEqual(1, g.ScoreColumns);
+            Assert.AreEqual(-1, g.ScoreHalf, "빈 악보는 울리지 않는다");
+            Assert.IsFalse(g.WriteScore(0, Score.Note((int)Tone.U, 1)), "아직 잠긴 음은 적을 수 없다");
+            Assert.IsFalse(g.WriteScore(Score.Rows, Score.Note(0, 1)), "아직 열리지 않은 줄에는 적을 수 없다");
+            Assert.IsTrue(g.WriteScore(3, Score.Note(0, 1)));
+            Assert.IsFalse(g.WriteScore(3, Score.Note(0, 1)), "같은 음을 다시 적어도 달라지지 않는다");
+            Run(g, 0.1);
+            Assert.AreEqual(0, g.ScoreHalf);
+            Drain(g);
+            Run(g, Score.CellSeconds * Score.Rows * 2);
+            Assert.AreEqual(2, Drain(g).Count(e => e.Kind == GameEventKind.ScoreNote), "한 줄을 돌 때마다 한 번 울린다");
+            g.Perm.scoreOn = false;
+            Run(g, 1);
+            Assert.AreEqual(-1, g.ScoreHalf);
+
+            // 가운데 줄이 비면 건너뛴다
+            var h = new Game(At(3, 1));
+            Assert.AreEqual(3, h.ScoreColumns);
+            h.WriteScore(0, Score.Note(0, 1));
+            h.WriteScore(2 * Score.Rows, Score.Note(1, 1));
+            bool middle = false, last = false;
+            for (int i = 0; i < 2 * Score.Rows * Score.CellSeconds / 0.1; i++)
+            {
+                Run(h, 0.1);
+                middle |= h.ScoreHalf / Score.RowHalves == 1 && h.ScoreHalf >= 0;
+                last |= h.ScoreHalf / Score.RowHalves == 2;
+            }
+            Assert.IsFalse(middle);
+            Assert.IsTrue(last);
+        }
+
+        [Test]
+        public void 적은_음은_손으로_두드린_것으로_세지_않는다()
+        {
+            var g = new Game(At(1, 1));
+            for (int i = 0; i < Score.Rows; i++) g.WriteScore(i, Score.Note(i % 2, i % 3));
+            Run(g, 20);
+            Assert.AreEqual(0, g.Stats.taps);
+            Assert.Greater(g.Stats.resonances, 0, "그래도 꽃은 울린다");
+        }
+
+        [Test]
+        public void 부르는_가락을_차례로_받으면_마디가_돌아온다()
+        {
+            var g = new Game(At(1, 1));
+            Assert.IsTrue(Hear(g), "조각배가 와야 한다");
+            Assert.AreEqual(0, g.Boat.Phrase);
+            Drain(g);
+            double taps = g.Stats.taps, echo = g.Run.echo, mult = g.GlobalMult;
+            for (int k = 0; k < g.PhraseNotes; k++)
+            {
+                Assert.AreEqual(k, g.Boat.Step);
+                Assert.IsTrue(Answer(g, Score.ToneOf(g.PhraseCode(k))));
+            }
+            Assert.AreEqual(BoatPhase.Thanks, g.Boat.Phase);
+            Assert.AreEqual(1, g.PhraseCount);
+            Assert.AreEqual(taps, g.Stats.taps, "꽃을 누른 것은 물을 두드린 것이 아니다");
+            Assert.Greater(g.Run.echo, echo);
+            Assert.AreEqual(1, Drain(g).Count(e => e.Kind == GameEventKind.PhraseFound && e.Index == 0));
+            Run(g, 0.1);
+            Assert.Greater(g.GlobalMult, mult, "되찾은 마디만큼 모든 울림이 커진다");
+            Run(g, Game.BoatThanks + Game.BoatLeaves + 0.5);
+            Assert.IsFalse(g.BoatHere);
+            // 다음 마디는 아직 때가 아니라서, 이미 아는 마디를 다시 부르러 온다
+            Assert.AreEqual(-1, g.NextPhrase);
+            Assert.IsTrue(Hear(g, 460));
+            Assert.IsTrue(g.Boat.Known);
+            for (int k = 0; k < g.PhraseNotes; k++) Answer(g, Score.ToneOf(g.PhraseCode(k)));
+            Assert.AreEqual(1, g.PhraseCount);
+        }
+
+        [Test]
+        public void 틀려도_잃지_않고_다시_불러_준다()
+        {
+            var g = new Game(At(1, 1));
+            Assert.IsTrue(Hear(g));
+            int right = Score.ToneOf(g.PhraseCode(0));
+            Assert.IsTrue(Answer(g, right));
+            double echo = g.Run.echo;
+            int next = Score.ToneOf(g.PhraseCode(1));
+            Assert.IsTrue(Answer(g, 1 - next));
+            Assert.AreEqual(BoatPhase.Singing, g.Boat.Phase);
+            Assert.AreEqual(0, g.PhraseCount);
+            Assert.GreaterOrEqual(g.Run.echo, echo);
+            // 한 번 들은 가락은 다시 부르는 도중에도 받을 수 있다
+            for (int k = 0; k < g.PhraseNotes; k++) Assert.IsTrue(Answer(g, Score.ToneOf(g.PhraseCode(k))));
+            Assert.AreEqual(1, g.PhraseCount);
+        }
+
+        [Test]
+        public void 대꾸가_없으면_호수가_다시_울리고_배는_떠난다()
+        {
+            var g = new Game(At(1, 1));
+            g.WriteScore(0, Score.Note(0, 1));
+            Assert.IsTrue(Hear(g));
+            Assert.IsTrue(g.BoatHushes);
+            Assert.AreEqual(-1, g.ScoreHalf, "부르고 받는 동안에는 악보가 쉰다");
+            Run(g, 12);
+            Assert.IsTrue(g.BoatSings);
+            Assert.IsFalse(g.BoatHushes);
+            Assert.GreaterOrEqual(g.ScoreHalf, 0);
+            Run(g, 80);
+            Assert.AreNotEqual(BoatPhase.Listening, g.Boat.Phase);
+            Assert.AreEqual(0, g.PhraseCount);
+        }
+
+        [Test]
+        public void 호수를_보지_않는_동안에는_조각배가_기다린다()
+        {
+            var g = new Game(At(1, 1)) { Unwatched = true };
+            Run(g, 200);
+            Assert.IsFalse(g.BoatHere);
+            g.Unwatched = false;
+            Assert.IsTrue(Hear(g));
+            g.Unwatched = true;
+            Run(g, 60);
+            Assert.AreEqual(BoatPhase.Singing, g.Boat.Phase, "창을 열어 둔 사이에 떠나지 않는다");
+            g.Unwatched = false;
+            Assert.IsTrue(Hear(g, 20));
+        }
+
+        [Test]
+        public void 조각배는_돌과_누각을_비켜_댄다()
+        {
+            for (int act = 1; act <= 5; act++)
+            for (int stone = act == 1 ? 1 : 0; stone < (act == 5 ? 1 : 4); stone++)
+            {
+                var g = new Game(At(act, stone, 60));
+                Assert.IsTrue(Hear(g), act + "막 " + stone);
+                for (int k = 0; k < g.BlossomCount; k++)
+                {
+                    g.BlossomPosition(k, out float x, out float y);
+                    Assert.Less(Math.Sqrt(x * x + y * y), g.LakeRadius, "꽃은 물 위에 뜬다");
+                    if (act == 5) continue;
+                    var s = g.StonePosition(g.Perm.stones);
+                    Assert.Greater(Math.Sqrt((x - s.x) * (x - s.x) + (y - s.y) * (y - s.y)), g.StoneRadius, "꽃이 돌에 파묻히지 않는다");
+                }
+            }
+        }
+
+        [Test]
+        public void 악보가_없던_저장과_깨진_악보도_연다()
+        {
+            var d = JsonUtility.FromJson<SaveData>("{\"perm\":{\"act\":1,\"stones\":1}}");
+            var g = new Game(d);
+            Assert.AreEqual(Score.Cells, g.Perm.score.Length);
+            Assert.IsTrue(g.Perm.scoreOn);
+            Assert.AreEqual(0, g.PhraseCount);
+            d = At(1, 1);
+            d.perm.score = new[] { 999, -4, Score.Note(0, 1) };
+            d.perm.phrases = -1;
+            g = new Game(d);
+            Assert.AreEqual(Score.Cells, g.Perm.score.Length);
+            Assert.AreEqual(0, g.Perm.score[0]);
+            Assert.AreEqual(0, g.Perm.score[1]);
+            Assert.AreEqual(Score.Note(0, 1), g.Perm.score[2]);
+            Assert.AreEqual(Score.Phrases.Length, g.PhraseCount);
+        }
+
         [Test]
         public void 글자료의_수가_맞다()
         {
