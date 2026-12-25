@@ -458,6 +458,8 @@ namespace Maengnori
             };
         }
 
+        int _every = 1;
+
         void UpdateRings(Game g, LakeSim sim, float dt)
         {
             _ringCount = 0;
@@ -466,13 +468,16 @@ namespace Maengnori
             // 물결이 많을수록 한 줄 한 줄은 여려진다. 또렷한 선은 손과 악기에만
             float dim = 1f / (1f + Mathf.Pow(active / 55f, 1.15f));
             float swell = 1f / (1f + active / 260f);
-            int skip = _host.Quality == 0 && active > 600 ? 2 : 1;
+            // 물결이 아주 많으면 고르게 골라 그리고, 물이 일렁이는 결이 그대로이도록 남은 것을 진하게 한다. 한 줄 한 줄은 이미 보이지 않을 만큼 옅다
+            int most = _host.Quality == 0 ? 600 : 1000;
+            if (active > _every * most * 1.1f) _every++;
+            else if (_every > 1 && active < (_every - 1) * most * 0.9f) _every--;
             var r = sim.Ripples;
             for (int i = 0; i < sim.RippleHighWater; i++)
             {
                 if (!r[i].Alive) continue;
                 bool lotus = r[i].Kind == RippleKind.Lotus || r[i].Kind == RippleKind.Echo;
-                if (lotus && skip > 1 && i % skip != 0) continue;
+                if (lotus && i % _every != 0) continue;
                 float age = (sim.Tick - r[i].BirthTick + alpha) * LakeSim.Dt;
                 float radius = Mathf.Min(age * r[i].Speed, r[i].MaxRadius);
                 float t = radius / Mathf.Max(0.01f, r[i].MaxRadius);
@@ -498,6 +503,7 @@ namespace Maengnori
                     case RippleKind.Bell: width = 0.42f; power = 1.5f; height = 1.5f; fade = Mathf.Pow(1 - t, 0.6f); break;
                     case RippleKind.Silence: width = 0.24f; power = 1; height = 0.6f; c = Palette.Hush; break;
                 }
+                if (lotus) fade *= Mathf.Sqrt(_every);
                 PushRing(new Vector2(r[i].X, r[i].Y), radius, width, c, power * fade, height * fade);
             }
             for (int i = _free.Count - 1; i >= 0; i--)
