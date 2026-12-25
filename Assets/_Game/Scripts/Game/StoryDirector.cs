@@ -170,7 +170,7 @@ namespace Maengnori
             G.AdvanceAct(koan);
             _host.Sky.SetSeason(G.Perm.act, true);
             _host.Cam.Cut(Shot.Season, true);
-            _ui.Toasts.ClearAll();
+            _ui.Toasts.Turn();
             // 먹이 다 덮은 위에 계절의 이름을 먼저 세우고 먹을 걷는다
             _ui.Story.Season(G.Act.Season);
             yield return Hold(1.2f);

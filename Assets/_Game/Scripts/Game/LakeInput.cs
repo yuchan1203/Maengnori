@@ -18,7 +18,7 @@ namespace Maengnori
         public bool BrushOn { get; private set; }
         public bool StillOn { get; private set; }
 
-        bool _down, _orbiting, _rubs;
+        bool _down, _orbiting, _rubs, _off;
         float _held, _repeat, _charge, _still;
         int _koan;
         Vector2 _lake, _aim;
@@ -170,12 +170,18 @@ namespace Maengnori
                 Hand(lake);
             }
             if (press && hit && Boat()) return;
-            if (press && hit && G.TouchGuest(_lake.x, _lake.y)) _rubs = true;
+            if (press && hit && G.TouchGuest(_lake.x, _lake.y)) { _rubs = true; _off = false; }
             if (_rubs)
             {
                 // 손님을 만지던 손은 뗄 때까지 물을 두드리지 않는다
                 if (!held) _rubs = false;
-                else if (hit) G.DragGuest(_lake.x, _lake.y);
+                else if (G.Playing(GuestId.Sweeper))
+                {
+                    // 상점 위나 물 밖으로 나갔던 손은 돌아온 자리부터 다시 쓴다
+                    if (!hit || over) _off = true;
+                    else if (!_off) G.DragGuest(_lake.x, _lake.y);
+                    else if (G.TouchGuest(_lake.x, _lake.y)) _off = false;
+                }
                 return;
             }
             if (press && onLake)

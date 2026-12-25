@@ -316,7 +316,7 @@ namespace Maengnori.UI
                     Toasts.Push(Words.Awake(e.Index));
                     break;
                 case GameEventKind.Achievement:
-                    Toasts.Push(Words.Feat(e.Index));
+                    Toasts.Push(Words.Feat(e.Index), null, true);
                     Feats.Got(e.Index);
                     break;
                 case GameEventKind.SelfRinging:
@@ -442,7 +442,7 @@ namespace Maengnori.UI
                 _told = true;
                 if ((G.Perm.guide & (1 << GuideLine.Compose)) == 0) Toasts.Push(Words.NewTune);
             }
-            Guide.Tick(dt, G, !hud || brush || still || AnyScreen);
+            Guide.Tick(dt, G, !tools || AnyScreen);
             if (still && !Input.StillHolding && !_cinema) Guide.Ask(Move.Hold, Lake(new Vector2(0.30f, -0.34f)));
             else if (brush && lake && !Input.Brush.Drawing && G.Pattern == PatternId.Scatter && G.Stats.strokesDrawn == 0)
                 Guide.Ask(Move.Drag, Lake(Vector2.zero), Lake(new Vector2(0.62f, 0)) + new Vector2(0, Lake(new Vector2(0, -0.62f)).y - Lake(Vector2.zero).y));

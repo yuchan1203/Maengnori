@@ -9,6 +9,7 @@ namespace Maengnori.UI
     public sealed class ToastList : VisualElement
     {
         const float FadeSeconds = 0.35f;
+        const string Keep = "toast--keep";
 
         readonly Queue<VisualElement> _wait = new Queue<VisualElement>();
         readonly List<(VisualElement e, float until)> _live = new List<(VisualElement, float)>();
@@ -30,11 +31,14 @@ namespace Maengnori.UI
         }
 
         /// <param name="mark">글 앞에 놓는 그림. 어느 음의 일인지 알릴 때 쓴다.</param>
-        public void Push(string text, VisualElement mark = null)
+        /// <param name="keep">계절이 바뀌어도 지우지 않는다. 다른 데서는 알리지 않는 일에 쓴다.</param>
+        public void Push(string text, VisualElement mark = null, bool keep = false)
         {
             if (_wait.Count > 12) return;
             mark?.AddToClassList("toast__mark");
-            _wait.Enqueue(Ui.Box("toast", mark, Ui.Text(text, "toast__text")));
+            var e = Ui.Box("toast", mark, Ui.Text(text, "toast__text"));
+            if (keep) e.AddToClassList(Keep);
+            _wait.Enqueue(e);
         }
 
         /// <summary>해가 떠 있는 동안에는 흰 종이에 먹으로 적는다.</summary>
@@ -49,6 +53,14 @@ namespace Maengnori.UI
             _wait.Clear();
             _lines.Clear();
             _live.Clear();
+        }
+
+        /// <summary>계절이 바뀐다. 비석이 이미 알린 것은 지우고, 막을 마치는 동안 쌓인 업적은 남겨 둔다.</summary>
+        public void Turn()
+        {
+            var kept = _wait.ToArray();
+            ClearAll();
+            foreach (var e in kept) if (e.ClassListContains(Keep)) _wait.Enqueue(e);
         }
 
         /// <param name="hold">창이나 이야기가 떴다. 떠 있던 것도 거두어 두었다가, 닫힌 뒤에 남은 동안을 마저 보인다.</param>

@@ -238,8 +238,8 @@ namespace Maengnori.UI
             new Step { Now = true, When = g => g.Playing(GuestId.Dog), Done = g => g.Helped(GuestId.Dog), Aim = Fetch }
         };
 
-        /// <summary>악보를 가르치는 시범의 번호.</summary>
-        public const int Compose = 13;
+        /// <summary>악보를 가르치는 시범의 번호와, 조각배와 찾아온 이를 맞는 시범이 시작되는 번호.</summary>
+        public const int Compose = 13, Callers = 14;
 
         static bool Wrote(Game g)
         {
@@ -258,14 +258,18 @@ namespace Maengnori.UI
         // 손님의 놀이는 손이 멎어 있을 때만 거든다. 스스로 하고 있으면 물러난다
         static bool Busy(Game g, float rest) => g.Guest.Met && g.Guest.Idle < rest;
 
+        static readonly int[] Rows = { 2, 1, 3, 0, 4 };
+
         static bool Sweep(GhostHand h, GameUi ui)
         {
             var g = ui.Host.Game;
             if (Busy(g, 4)) return false;
+            // 가운데 줄부터 짚고, 가장자리에만 남았으면 그 줄을 짚는다
+            foreach (int r in Rows)
             for (int c = Game.SnowColumns - 1; c >= 0; c--)
             {
-                if (!g.Snow(c, Game.SnowRows / 2)) continue;
-                g.SnowAt(c, Game.SnowRows / 2, out float x, out float y);
+                if (!g.Snow(c, r)) continue;
+                g.SnowAt(c, r, out float x, out float y);
                 h.Aim(Move.Rub, Panel(ui, new Vector2(x, y)), Panel(ui, new Vector2(x - 1.8f * g.BoatScale, y)));
                 return true;
             }
@@ -413,6 +417,7 @@ namespace Maengnori.UI
             _aimed = true;
         }
 
+        /// <summary>끝을 본 뒤에는 찾아오는 이를 맞는 법만 가르친다.</summary>
         public void Tick(float dt, Game g, bool quiet)
         {
             Choose(dt, g, quiet);
@@ -441,7 +446,7 @@ namespace Maengnori.UI
                     g.Perm.guide |= 1 << i;
                     continue;
                 }
-                if (now || _until[i] > _clock || (want >= 0 && !Steps[i].Now) || !Steps[i].When(g)) continue;
+                if (now || g.Perm.finished && i < Callers || _until[i] > _clock || (want >= 0 && !Steps[i].Now) || !Steps[i].When(g)) continue;
                 want = i;
                 now = Steps[i].Now;
             }
@@ -456,7 +461,10 @@ namespace Maengnori.UI
                 _hold = 0.3f;
             }
             Shown = quiet ? -1 : _shown;
-            if (Shown < 0 || Steps[_shown].Stay || (_left[_shown] -= dt) > 0) return;
+            if (Shown < 0 || Steps[_shown].Stay) return;
+            // 손님과 스스로 놀고 있어 손을 거둔 동안은 보인 것으로 치지 않는다
+            if (_shown >= Callers && _ui != null && !_aimed) return;
+            if ((_left[_shown] -= dt) > 0) return;
             _left[_shown] = Again;
             _until[_shown] = _clock + Rest;
         }
