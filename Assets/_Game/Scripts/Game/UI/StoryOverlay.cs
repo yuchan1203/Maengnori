@@ -104,7 +104,7 @@ namespace Maengnori.UI
         }
 
         /// <summary>제야의 종이 부르는 한 사람을 흰 종이에 적어 세운다.</summary>
-        public void Call(int who) => _slip.Call(who, Content.BellLines[who], _ui.Host.Game.Data.settings.reduceMotion);
+        public void Call(int who) => _slip.Call(who, _ui.Host.Game.BellLine(who), _ui.Host.Game.Data.settings.reduceMotion);
 
         // ─── 크게 거는 이름 ───────────────────────────────────────────
 

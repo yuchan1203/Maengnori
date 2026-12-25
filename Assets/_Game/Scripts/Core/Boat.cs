@@ -135,7 +135,8 @@ namespace Maengnori.Core
         {
             Boat.Phase = BoatPhase.Thanks;
             Boat.Age = 0;
-            double gain = Boat.Known ? Math.Max(Run.rate * 45, AverageValue * 60) : Math.Max(Run.rate * 90, AverageValue * 120);
+            // 끝을 본 뒤에는 셈이 멈춰 있다. 노래만 돌아온다
+            double gain = Perm.finished ? 0 : Boat.Known ? Math.Max(Run.rate * 45, AverageValue * 60) : Math.Max(Run.rate * 90, AverageValue * 120);
             Gain(gain);
             if (!Boat.Known)
             {

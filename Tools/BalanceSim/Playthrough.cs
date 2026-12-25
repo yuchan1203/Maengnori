@@ -127,6 +127,51 @@ namespace Maengnori.BalanceSim
             return 0;
         }
 
+        /// <summary>
+        /// 둘러보기에 쓸 저장을 만든다. 끝까지 놀아 본 기록에서 마지막 종을 치기 직전과, 끝을 본 뒤의 한낮을 떠 둔다.
+        /// 억지로 꾸민 값이 아니라 네 시간 가까이 논 자취라 업적과 여운꽃, 길이 모두 제자리에 있다.
+        /// </summary>
+        public static int Sample(string[] args)
+        {
+            string folder = args.Length > 1 ? args[1] : "Tools/Samples";
+            System.IO.Directory.CreateDirectory(folder);
+            var g = new Game();
+            var bot = new Bot(g, Profile.Average);
+            bool last = false;
+            while (!g.Perm.finished)
+            {
+                // 마지막 종은 사람이 치게 남긴다
+                if (!last && g.InFinale && g.Perm.bell == Content.BellCount - 1 && g.CanRingBell)
+                {
+                    last = true;
+                    Write(folder, "finale", g.Data, p => { p.phrases = (1 << Score.Phrases.Length) - 1; p.scoreOld = p.scoreOn = true; });
+                }
+                bot.Step();
+                g.Step();
+                while (g.Events.TryPop(out _)) { }
+                if (!g.ActClearPending) continue;
+                g.AdvanceAct();
+                bot.OnActStarted();
+            }
+            // 봄날 한낮에서 시작한다. 두 마디를 비워 두어 조각배도 온다
+            Write(folder, "after", g.Data, p => { p.hour = 0.33f; p.days = 1; p.phrases = (1 << Score.Phrases.Length) - 1 & ~(1 << 4 | 1 << 8); p.scoreOld = p.scoreOn = true; });
+            Console.WriteLine($"{g.Stats.playSeconds / 60:F0}분 논 저장을 {folder}에 두었다");
+            return 0;
+        }
+
+        static void Write(string folder, string name, SaveData d, Action<PermState> touch)
+        {
+            var json = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
+            var copy = System.Text.Json.JsonSerializer.Deserialize<SaveData>(System.Text.Json.JsonSerializer.Serialize(d, json), json);
+            copy.perm.introSeen = true;
+            copy.perm.guide = int.MaxValue;
+            copy.run.targets.Clear();
+            // 자리를 비운 몫을 셈하지 않게 앞날에 적은 것으로 해 둔다
+            copy.savedAtUnix = 4102444800;
+            touch(copy.perm);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, name + ".json"), System.Text.Json.JsonSerializer.Serialize(copy, json));
+        }
+
         /// <summary>첫 밤을 몇 초 간격으로 들여다본다. 벌이가 무엇에서 나오는지 본다.</summary>
         public static int Trace(string[] args)
         {

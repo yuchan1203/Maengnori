@@ -23,7 +23,7 @@ namespace Maengnori.Core
             _lastTapAt = Run.seconds;
             _handsOff = 0;
             _selfRinging = false;
-            Stats.taps++;
+            if (!Perm.finished) Stats.taps++;
             double pay = P.TapPay;
             int near = Layout.StrokeCount > 0 ? Sim.Nearest(x, y, TapRadius, onPathOnly: true) : -1;
             if (near >= 0)
@@ -55,7 +55,7 @@ namespace Maengnori.Core
             _lastTapAt = Run.seconds;
             _handsOff = 0;
             _selfRinging = false;
-            Stats.heavies++;
+            if (!Perm.finished) Stats.heavies++;
             float power = (float)(TapMult * (2 + 3 * charge));
             double pay = AverageValue * TapMult * (12 + 28 * charge) * Sim.ChainMult * P.LiveMult;
             float radius = TapRadius * (1.5f + 1.3f * charge);
@@ -127,8 +127,9 @@ namespace Maengnori.Core
         bool _rainHeavy;
 
         public bool InstrumentsAwake => Koan != KoanId.OneBreath;
+        /// <summary>끝을 본 뒤에는 맥을 쓰지 않고 마음껏 울린다.</summary>
         public bool CanPlay(int i) =>
-            InstrumentUnlocked(i) && InstrumentsAwake && PulseUnlocked && Run.feverLeft <= 0 && Run.pulse >= Content.Instruments[i].PulseCost;
+            InstrumentUnlocked(i) && (Perm.finished || InstrumentsAwake && PulseUnlocked && Run.feverLeft <= 0 && Run.pulse >= Content.Instruments[i].PulseCost);
 
         double InstrumentScale(int i) => 1 + 0.5 * Run.instruments[i];
         public bool Raining => _rainLeft > 0;
@@ -172,19 +173,7 @@ namespace Maengnori.Core
                     _rainTimer = 28;
                     if (_rainLeft <= 0) StartRain(6, false);
                 }
-                if (_rainLeft > 0)
-                {
-                    _rainLeft -= dt;
-                    _rainDrop -= dt;
-                    while (_rainDrop <= 0)
-                    {
-                        _rainDrop += (_rainHeavy ? 0.06f : 0.13f) / (1 + 0.04f * Run.instruments[1]);
-                        int j = _rng.Range(Sim.Count);
-                        float x = Sim.X[j] + _rng.Range(-0.5f, 0.5f), y = Sim.Y[j] + _rng.Range(-0.5f, 0.5f);
-                        Sim.EmitAt(x, y, 1.3f, 2.6f, RippleKind.Rain, AverageValue * InstrumentScale(1) * P.LiveMult,
-                            (float)Math.Min(1e30, InstrumentScale(1)), piercing: true, keepsRest: true);
-                    }
-                }
+                if (_rainLeft > 0) Rain(dt);
             }
 
             // 목어: 잉어
@@ -197,7 +186,7 @@ namespace Maengnori.Core
                     int n = KoiCount;
                     _koiTimer = 0.9f / Math.Max(1, n);
                     _koiNext = (_koiNext + 1) % Math.Max(1, n);
-                    KoiPosition(_koiNext, Stats.playSeconds, out float x, out float y, out _);
+                    KoiPosition(_koiNext, KoiTime, out float x, out float y, out _);
                     Sim.EmitAt(x, y, 1.35f, 2.6f, RippleKind.Koi, AverageValue * InstrumentScale(2) * P.LiveMult,
                         (float)Math.Min(1e30, InstrumentScale(2)), piercing: true, keepsRest: true);
                 }
@@ -212,6 +201,20 @@ namespace Maengnori.Core
                     _drumTimer = 24;
                     Beat(1);
                 }
+            }
+        }
+
+        void Rain(float dt)
+        {
+            _rainLeft -= dt;
+            _rainDrop -= dt;
+            while (_rainDrop <= 0)
+            {
+                _rainDrop += (_rainHeavy ? 0.06f : 0.13f) / (1 + 0.04f * Run.instruments[1]);
+                int j = _rng.Range(Sim.Count);
+                float x = Sim.X[j] + _rng.Range(-0.5f, 0.5f), y = Sim.Y[j] + _rng.Range(-0.5f, 0.5f);
+                Sim.EmitAt(x, y, 1.3f, 2.6f, RippleKind.Rain, AverageValue * InstrumentScale(1) * P.LiveMult,
+                    (float)Math.Min(1e30, InstrumentScale(1)), piercing: true, keepsRest: true);
             }
         }
 
@@ -290,7 +293,7 @@ namespace Maengnori.Core
         public bool PlayInstrument(int i)
         {
             if (!CanPlay(i)) return false;
-            Run.pulse -= Content.Instruments[i].PulseCost;
+            if (!Perm.finished) Run.pulse -= Content.Instruments[i].PulseCost;
             switch ((InstrumentId)i)
             {
                 case InstrumentId.WindBell: GustEveryPath(); break;

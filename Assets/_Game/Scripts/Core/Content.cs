@@ -197,6 +197,10 @@ namespace Maengnori.Core
         };
 
         /// <summary>제야의 종 서른세 번. 한 번에 한 사람씩 부른다.</summary>
+        /// <summary>노래를 못 끝낸 이의 자리와, 그 노래를 이어 주었을 때 부르는 이름.</summary>
+        public const int Singer = 6;
+        public const string SingerDone = "노래를 끝마친 이에게.";
+
         public static readonly string[] BellLines =
         {
             "먼저 잠든 이에게.",

@@ -238,7 +238,7 @@ namespace Maengnori
         {
             var g = _host.Game;
             int koi = Mathf.Min(MaxKoi, g.KoiCount);
-            double time = g.Stats.playSeconds;
+            double time = g.KoiTime;
             for (int i = 0; i < MaxKoi; i++)
             {
                 _koiShown[i] = Mathf.MoveTowards(_koiShown[i], i < koi ? 1 : 0, dt * 0.9f);

@@ -15,8 +15,9 @@ namespace Maengnori.BalanceSim
                 case "tune": return Playthrough.Tune(args);
                 case "trace": return Playthrough.Trace(args);
                 case "layout": return Lab.Layouts();
+                case "sample": return Playthrough.Sample(args);
                 default:
-                    Console.Error.WriteLine("모드: play | calibrate | tune | trace | layout");
+                    Console.Error.WriteLine("모드: play | calibrate | tune | trace | layout | sample 폴더");
                     return 2;
             }
         }

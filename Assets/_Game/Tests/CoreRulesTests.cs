@@ -889,6 +889,104 @@ namespace Maengnori.Tests
             Assert.AreEqual(Score.Phrases.Length, g.PhraseCount);
         }
 
+        // ─── 끝을 본 뒤 ───────────────────────────────────────────────
+
+        static SaveData After(int phrases = 0)
+        {
+            var d = At(5, 0);
+            d.perm.finished = true;
+            d.perm.bell = Content.BellCount;
+            d.perm.phrases = phrases;
+            return d;
+        }
+
+        [Test]
+        public void 끝을_본_뒤에는_하루가_흐르고_셈은_멈춘다()
+        {
+            var g = new Game(After());
+            Assert.AreEqual(5, g.SeasonNow, "첫날은 제야의 아침이다");
+            double echo = g.Run.echo, taps = g.Stats.taps, rings = g.Stats.resonances, played = g.Stats.playSeconds;
+            Assert.IsTrue(g.Tap(g.Sim.X[0], g.Sim.Y[0]));
+            Run(g, 42);
+            Assert.AreEqual(42 / Game.DaySeconds, g.Perm.hour, 0.002f);
+            Assert.AreEqual(echo, g.Run.echo);
+            Assert.AreEqual(taps, g.Stats.taps);
+            Assert.AreEqual(rings, g.Stats.resonances);
+            Assert.AreEqual(played, g.Stats.playSeconds, "지새운 시간은 해가 뜰 때까지다");
+            Assert.Greater(g.Sim.TotalResonances, 0, "그래도 꽃은 울린다");
+            int[] year = { 3, 4, 0, 1, 2, 3 };
+            for (int day = 1; day <= year.Length; day++)
+            {
+                g.Perm.hour = 0.999f;
+                Run(g, 1);
+                Assert.AreEqual(day, g.Perm.days);
+                Assert.AreEqual(year[day - 1], g.SeasonNow, day + "일째");
+            }
+            g.Unwatched = true;
+            float hour = g.Perm.hour;
+            Run(g, 10);
+            Assert.AreEqual(hour, g.Perm.hour, "보지 않는 동안에는 해도 멈춘다");
+        }
+
+        [Test]
+        public void 끝을_본_뒤에도_못다_찾은_마디를_이을_수_있다()
+        {
+            int all = (1 << Score.Phrases.Length) - 1;
+            var g = new Game(After(all & ~(1 << 3)));
+            Assert.AreEqual(Content.BellLines[Content.Singer], g.BellLine(Content.Singer));
+            Assert.IsTrue(Hear(g));
+            Assert.AreEqual(3, g.Boat.Phrase);
+            double echo = g.Run.echo;
+            for (int k = 0; k < g.PhraseNotes; k++) Assert.IsTrue(Answer(g, Score.ToneOf(g.PhraseCode(k))));
+            Assert.IsTrue(g.SongWhole);
+            Assert.AreEqual(echo, g.Run.echo);
+            Assert.AreEqual(Content.SingerDone, g.BellLine(Content.Singer), "노래를 이어 주면 부르는 이름이 달라진다");
+            for (int i = 0; i < Content.BellCount; i++) if (i != Content.Singer) Assert.AreEqual(Content.BellLines[i], g.BellLine(i));
+        }
+
+        [Test]
+        public void 끝을_본_뒤에는_악기를_마음껏_울린다()
+        {
+            var g = new Game(After());
+            Run(g, 0.1);
+            for (int round = 0; round < 3; round++)
+            {
+                for (int i = 0; i < 4; i++) Assert.IsTrue(g.PlayInstrument(i), Content.Instruments[i].Name);
+                Run(g, 0.1);
+            }
+            Assert.IsTrue(g.Raining);
+            Run(g, 20);
+            Assert.IsFalse(g.Raining, "부른 비는 그친다");
+        }
+
+        [Test]
+        public void 어긋난_때는_바로잡는다()
+        {
+            foreach (float bad in new[] { float.NaN, -1, 1, 7, float.PositiveInfinity })
+            {
+                var d = After();
+                d.perm.hour = bad;
+                d.perm.days = -4;
+                var g = new Game(d);
+                Assert.AreEqual(0, g.Perm.hour);
+                Assert.AreEqual(0, g.Perm.days);
+            }
+        }
+
+        [Test]
+        public void 둘러보기_저장이_열린다()
+        {
+            var end = new Game(JsonUtility.FromJson<SaveData>(System.IO.File.ReadAllText("Tools/Samples/finale.json")));
+            Assert.IsTrue(end.CanRingBell);
+            Assert.IsTrue(end.SongWhole);
+            Assert.IsTrue(end.RingBell());
+            Assert.IsTrue(end.Perm.finished);
+            var after = new Game(JsonUtility.FromJson<SaveData>(System.IO.File.ReadAllText("Tools/Samples/after.json")));
+            Assert.IsTrue(after.Perm.finished);
+            Assert.Greater(after.TotalLotus, 1000);
+            Assert.Greater(after.NextPhrase, 0, "조각배가 부를 마디가 남아 있다");
+        }
+
         [Test]
         public void 글자료의_수가_맞다()
         {

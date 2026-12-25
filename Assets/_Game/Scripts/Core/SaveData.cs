@@ -49,6 +49,9 @@ namespace Maengnori.Core
         public int stones;
         public double stoneHp = -1;
         public bool finished;
+        /// <summary>끝을 본 뒤에 다시 흐르는 하루의 때(0~1)와 지난 날의 수.</summary>
+        public float hour;
+        public int days;
         public int bell;
         public double afterglow;
         public double afterglowTotal;

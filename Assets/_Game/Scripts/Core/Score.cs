@@ -118,6 +118,9 @@ namespace Maengnori.Core
             }
         }
         public bool SongWhole => PhraseCount == Score.Phrases.Length;
+
+        /// <summary>종이 부르는 사람. 조각배의 노래를 다 이어 주었으면 노래를 못 끝낸 이의 이름이 달라진다.</summary>
+        public string BellLine(int who) => who == Content.Singer && SongWhole ? Content.SingerDone : Content.BellLines[who];
         /// <summary>되찾은 마디 하나가 업적처럼 모든 울림에 더하는 몫.</summary>
         public const double PhraseGain = 0.05;
 

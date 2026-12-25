@@ -82,6 +82,8 @@ namespace Maengnori.Core
             d.perm.act = Math.Max(0, Math.Min(Content.FinaleAct, d.perm.act));
             d.perm.stones = Math.Max(0, Math.Min(Content.StonesPerAct, d.perm.stones));
             d.perm.bell = Math.Max(0, Math.Min(Content.BellCount, d.perm.bell));
+            if (!(d.perm.hour >= 0 && d.perm.hour < 1)) d.perm.hour = 0;
+            d.perm.days = Math.Max(0, d.perm.days);
             if (d.perm.act >= Content.FinaleAct || d.run.koan < 0 || d.run.koan >= Content.Koans.Length) d.run.koan = 0;
             d.run.specials.RemoveAll(g => g == null);
             d.perm.ghosts.RemoveAll(g => g == null);
@@ -452,7 +454,7 @@ namespace Maengnori.Core
             P.LoopBonus = Stage >= 15 ? 1.6 : 1;
             P.ChainExp = 0.10 + 0.015 * ArtLevel(ArtId.Ensemble) + 0.015 * StarLevel(StarId.Myo);
 
-            P.ZoneActive = Perm.act == 1 || InFinale;
+            P.ZoneActive = !Perm.finished && (Perm.act == 1 || InFinale);
             P.ZoneRadius = LakeRadius * 0.26f;
             P.ZoneMult = 3;
 
@@ -985,9 +987,31 @@ namespace Maengnori.Core
             }
         }
 
-        /// <summary>밤이 끝난 뒤. 셈은 멈추고 물결과 바람만 흐른다.</summary>
+        // ─── 해가 뜬 뒤 ───────────────────────────────────────────────
+
+        double _after;
+        /// <summary>잉어가 헤엄치는 시각. 지새운 시간의 셈이 멎은 뒤에도 흐른다.</summary>
+        public double KoiTime => Stats.playSeconds + _after;
+
+        /// <summary>끝을 본 뒤의 하루. 해돋이에서 다음 해돋이까지다.</summary>
+        public const float DaySeconds = 420;
+        // 제야의 아침이 지나면 봄부터 다시 돈다
+        static readonly int[] Year = { 3, 4, 0, 1, 2 };
+
+        /// <summary>지금의 계절. 끝을 본 뒤에는 하루에 하나씩 지난다.</summary>
+        public int SeasonNow => !Perm.finished || Perm.days == 0 ? Perm.act : Year[(Perm.days - 1) % Year.Length];
+
+        /// <summary>
+        /// 밤이 끝난 뒤. 셈은 멈추고 물결과 바람, 그리고 시간이 흐른다. 두드리고 악보를 울리고 길을 고칠 수 있으며,
+        /// 못다 찾은 노래가 있으면 조각배도 계속 온다.
+        /// </summary>
         void Afterglow(float dt)
         {
+            if (!Unwatched && (Perm.hour += dt / DaySeconds) >= 1)
+            {
+                Perm.hour -= 1;
+                Perm.days++;
+            }
             if (_paramsDirty) Recalculate();
             if (_layoutDirty) RebuildLayout();
             Run.feverLeft = 0;
@@ -1001,6 +1025,12 @@ namespace Maengnori.Core
                 _windTimer = 1.4f;
                 Gust();
             }
+            _after += dt;
+            // 이제는 숨이 모자라지 않는다
+            Run.breath = MaxBreath;
+            if (_rainLeft > 0) Rain(dt);
+            if (_koiLeft > 0) _koiLeft -= dt;
+            UpdateBoat(dt);
             UpdateScore(dt);
             Sim.Step();
             Sim.Earned = 0;
