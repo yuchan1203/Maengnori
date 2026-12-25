@@ -453,7 +453,7 @@ namespace Maengnori.UI
             Floats.Tick(dt, Host.MainCamera);
             Floats.Show(hud);
             _phrase.Tick(dt, G, Host.MainCamera, tools && !AnyScreen);
-            _lost.Tick(dt, G, Host.MainCamera, tools && !AnyScreen);
+            _lost.Tick(dt, G, Host.Pavilion.Front, Host.MainCamera, tools && !AnyScreen);
             _marks.Show(hud && !still);
             if (hud && !still) _marks.Tick(dt, G, Host.MainCamera, wide - side);
             _open?.Tick(dt);

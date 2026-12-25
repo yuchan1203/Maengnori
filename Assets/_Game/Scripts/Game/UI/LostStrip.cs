@@ -5,12 +5,12 @@ using Maengnori.Core;
 namespace Maengnori.UI
 {
     /// <summary>
-    /// 개가 물어 온 것을 놓는 빈 칸 셋. 건져 올 때마다 주인의 그림이 한 칸씩 찍힌다.
+    /// 개가 물어 온 것을 놓는 빈 칸 셋. 종각의 현판처럼 지붕 앞에 걸고, 건져 올 때마다 주인의 그림이 한 칸씩 찍힌다.
     /// 제야에 종이 부를 때 새겨지는 그림과 같은 것이라, 누구의 것이었는지는 그때 알게 된다.
     /// </summary>
     public sealed class LostStrip : VisualElement
     {
-        const float Cell = 48, Fresh = 1.1f;
+        const float Cell = 42, Fresh = 1.1f;
 
         readonly VisualElement _strip, _cells, _lines;
         readonly int[] _who = new int[Game.LostThings];
@@ -50,7 +50,7 @@ namespace Maengnori.UI
                     p.ClosePath();
                     p.Fill();
                 }
-                Keepsakes.Draw(new Pen(ctx, new Vector2(i * Cell + 7, 7), (Cell - 14) / 30f), _who[i], fresh ? Palette.Ground : Palette.Mark);
+                Keepsakes.Draw(new Pen(ctx, new Vector2(i * Cell + 6, 6), (Cell - 12) / 30f), _who[i], fresh ? Palette.Ground : Palette.Mark);
             }
         }
 
@@ -74,7 +74,8 @@ namespace Maengnori.UI
             Rule(W, 0, W, Cell, 3);
         }
 
-        public void Tick(float dt, Game g, Camera cam, bool on)
+        /// <param name="roof">종각 지붕의 앞면 한가운데.</param>
+        public void Tick(float dt, Game g, Vector3 roof, Camera cam, bool on)
         {
             bool live = on && g.Guest.Who == GuestId.Dog && (g.Guest.Phase == GuestPhase.Playing || g.Guest.Phase == GuestPhase.Thanks);
             _alpha = Mathf.MoveTowards(_alpha, live ? 1 : 0, dt / 0.4f);
@@ -91,10 +92,9 @@ namespace Maengnori.UI
                 _who[i] = who;
             }
             if (changed) _cells.MarkDirtyRepaint();
-            // 누각 앞 돌계단의 왼쪽 물 위
-            float s = g.BoatScale;
-            var at = RuntimePanelUtils.CameraTransformWorldToPanel(panel, new Vector3(g.Guest.X - 1.5f * s, 0.2f * s, g.Guest.Y - 0.2f * s), cam);
-            _strip.style.left = at.x - Cell * Game.LostThings;
+            // 물 위에 두면 떠 있는 보따리를 가린다
+            var at = RuntimePanelUtils.CameraTransformWorldToPanel(panel, roof, cam);
+            _strip.style.left = at.x - Cell * Game.LostThings * 0.5f;
             _strip.style.top = at.y - Cell * 0.5f;
         }
     }

@@ -33,6 +33,8 @@ namespace Maengnori
         public float Size { get; private set; } = 1;
         /// <summary>누각에 무언가를 앉힐 때 쓰는 바탕.</summary>
         public Transform Root => _root;
+        /// <summary>지붕 앞면의 한가운데. 현판이 걸릴 자리다.</summary>
+        public Vector3 Front => _root.TransformPoint(new Vector3(0, 2.46f, -1.22f));
         public Vector3 BellPosition => _bell != null ? _bell.position : Vector3.up;
 
         public void Init(GameHost host)
