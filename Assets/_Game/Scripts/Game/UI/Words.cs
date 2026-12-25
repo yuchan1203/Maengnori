@@ -67,8 +67,7 @@ namespace Maengnori.UI
         // ─── 알림 ─────────────────────────────────────────────────────
 
         public const string NewPath = "붓에 새 길이 생겼다", NewKoan = "고요에 들 때 화두를 고를 수 있다", Alone = "손을 놓아도 호수가 울린다",
-            NewTune = "가락을 적는 악보가 생겼다", Boat = "조각배가 잊은 가락을 싣고 온다", Whole = "노래가 다 이어졌다",
-            Guest = "손님이 지나간다. 물결이 닿으면 선물을 준다", Silence = "침묵석이 둘레의 연꽃을 잠재운다", NoTap = "무위의 밤에는 두드리지 못한다",
+            NewTune = "가락을 적는 악보가 생겼다", Silence = "침묵석이 둘레의 연꽃을 잠재운다", NoTap = "무위의 밤에는 두드리지 못한다",
             PrintKept = "사진 폴더에 간직했다", PrintLost = "간직하지 못했다";
 
         /// <summary>받침에 맞춰 을과 를을 붙인다.</summary>
@@ -83,7 +82,15 @@ namespace Maengnori.UI
         public static string Night(int n) => n + "번째 밤";
         /// <summary>지금의 계절. 끝을 본 첫날만은 새해다.</summary>
         public static string Season(Game g) => g.Perm.finished && g.Perm.days == 0 ? "새해" : Content.Acts[g.SeasonNow].Season;
-        public static string Phrase(Game g) => "잊힌 한 마디를 되찾았다" + (g.Perm.finished ? "" : ". " + AllEcho + " +5%");
+        /// <summary>남을 도와 얻는 몫. 끝을 본 뒤에는 셈이 멈춰 있어 적지 않는다.</summary>
+        static string Gift(Game g) => g.Perm.finished ? "" : ". " + AllEcho + " +5%";
+        public static string Phrase(Game g) => "잊힌 한 마디를 되찾았다" + Gift(g);
+
+        /// <summary>제야의 종이 부르는 말에서 「에게.」를 뗀 이름.</summary>
+        static string Name(Game g, int line) => g.BellLine(line).Substring(0, g.BellLine(line).Length - 3);
+        public static string Came(Game g, int line) => Sub(Name(g, line)) + "찾아왔다";
+        /// <summary>도움을 받아 종이 부르는 이름이 달라졌다.</summary>
+        public static string Became(Game g, int line, bool gift) => Sub(Name(g, line)) + "되었다" + (gift ? Gift(g) : "");
         public static string Feat(int i) => "업적「" + Boons.Title(i) + "」" + AllEcho + " +5%";
         public static string Milestone(Game g, int tone, int n) => Content.Tones[tone].Name + " " + Lotus + " " + n + "송이, " + Echo + " " + Num.Mult(2 + 0.15 * g.StarLevel(StarId.Bang));
         public static string Target(int kind) => kind == 0 ? "얼음꽃이 맺혔다. 겹친 물결에 핀다" : "새싹이 돋았다. 상생에 핀다";
@@ -106,6 +113,8 @@ namespace Maengnori.UI
 
         public static string Trait(int tone) => Traits[tone];
 
+        public const string Together = "함께 울린 연꽃이 많을수록 커진다";
+
         public static string Of(ArtId art)
         {
             switch (art)
@@ -115,7 +124,7 @@ namespace Maengnori.UI
                 case ArtId.Wide: return "물결이 더 넓게 번진다";
                 case ArtId.Breath: return "쉬는 연꽃이 더 빨리 깨어난다";
                 case ArtId.Overlap: return "물결이 겹쳐 닿으면 더 크게 울린다";
-                case ArtId.Ensemble: return "함께 울린 연꽃이 많을수록 커진다. 연쇄 " + Content.ChainShown + "일 때의 값이다";
+                case ArtId.Ensemble: return Together + ". 연쇄 " + Content.ChainShown + "일 때의 값이다";
                 case ArtId.Harmony: return "상생이 한 단 오를 때마다 곱해진다";
                 default: return "상생이 쌓이는 끝이 높아진다";
             }

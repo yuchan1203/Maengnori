@@ -140,6 +140,16 @@ namespace Maengnori.UI
         }
     }
 
+    /// <summary>한 사람의 그림 하나. 곁에 적힌 글의 빛깔을 따른다.</summary>
+    public sealed class KeepsakeMark : VisualElement
+    {
+        public KeepsakeMark(int who)
+        {
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += ctx => Keepsakes.Draw(new Pen(ctx, Vector2.zero, contentRect.width / 30f), who, resolvedStyle.color);
+        }
+    }
+
     public static class Keepsakes
     {
         /// <summary>가로세로 30칸에 그린다. 순서는 Content.BellLines와 같다.</summary>

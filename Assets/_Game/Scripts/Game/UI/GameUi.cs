@@ -42,12 +42,13 @@ namespace Maengnori.UI
         bool _toolsWas, _shopWas, _sheetWas, _told;
         float _sheetGone;
         PhraseStrip _phrase;
+        LostStrip _lost;
         Vector2 _tapAt;
         MarkLayer _marks;
         // 두드려 번 울림을 세기 시작한 값과, 지난 프레임까지의 값
         double _tapFrom, _tapSeen;
         float _tapWait;
-        int _seenVisitors, _seenSilence;
+        int _seenSilence;
 
         Game G => Host.Game;
         public bool AnyScreen => _open != null;
@@ -73,6 +74,7 @@ namespace Maengnori.UI
             Tip = new Tip(host.Art.rubbing);
             Root.Add(_marks = new MarkLayer());
             Root.Add(_phrase = new PhraseStrip());
+            Root.Add(_lost = new LostStrip());
             Root.Add(Floats = new FloatLayer());
             Root.Add(Hud = new Hud(this));
             Guide = new GuideLine(this);
@@ -267,7 +269,7 @@ namespace Maengnori.UI
             Hud.Forget();
             Guide.Forget();
             Feats.Forget();
-            _seenVisitors = _seenSilence = 0;
+            _seenSilence = 0;
             _tapWait = 0;
             _tapFrom = _tapSeen = 0;
         }
@@ -276,6 +278,9 @@ namespace Maengnori.UI
 
         /// <summary>손님과 두드린 자리 위로 글을 띄운다.</summary>
         void Pop(float x, float y, string text, float size = 30, float life = 1.9f) => Floats.Pop(new Vector3(x, 0.5f, y), text, size, life);
+
+        /// <summary>종이 부르는 이가 찾아왔다. 제야에 그 이름과 함께 새겨질 그림을 앞에 놓는다.</summary>
+        void Came(int line) => Toasts.Push(Words.Came(G, line), new KeepsakeMark(line));
 
         void Pop(string text, float size, float life) => Floats.Pop(new Vector3(0, 3.6f, 0), text, size, life);
 
@@ -326,9 +331,6 @@ namespace Maengnori.UI
                 case GameEventKind.FeverStart:
                     Pop(Boons.Fever + " " + Num.Mult(e.Value), 54, 2.2f);
                     break;
-                case GameEventKind.VisitorSpawned:
-                    if (_seenVisitors++ < 2 && G.Stats.visitors < 4) Toasts.Push(Words.Guest);
-                    break;
                 case GameEventKind.VisitorCaught:
                     if (e.Index == (int)VisitorKind.Bounty) Pop(e.X, e.Y, Words.Echo + " +" + Num.Format(e.Value));
                     else if (e.Index == (int)VisitorKind.Pulse) Pop(e.X, e.Y, Words.Pulse + " +60%");
@@ -337,14 +339,21 @@ namespace Maengnori.UI
                 case GameEventKind.BellRung:
                     if (!G.Perm.finished) Pop(Words.Afterglow + " +" + Num.Format(e.Value), 34, 2.4f);
                     break;
-                case GameEventKind.BoatCame:
-                    if (e.Value == 0) Toasts.Push(Words.Boat);
+                case GameEventKind.BoatCame: Came(Content.Singer); break;
+                case GameEventKind.GuestCame: Came(Content.Guests[e.Index].Line); break;
+                case GameEventKind.GuestHelped:
+                {
+                    if (e.Value > 0) Floats.Pop(new Vector3(e.X, 2.4f * G.BoatScale, e.Y), Words.Echo + " +" + Num.Format(e.Value), 32, 2.4f);
+                    if (e.Index < 0) break;
+                    int line = Content.Guests[e.Index].Line;
+                    Toasts.Push(Words.Became(G, line, true), new KeepsakeMark(line));
                     break;
+                }
                 case GameEventKind.PhraseFound:
                     if (e.Value > 0) Floats.Pop(new Vector3(e.X, 2.4f * G.BoatScale, e.Y), Words.Echo + " +" + Num.Format(e.Value), 32, 2.4f);
                     if (e.Index < 0) break;
                     Toasts.Push(Words.Phrase(G));
-                    if (G.SongWhole) Toasts.Push(Words.Whole);
+                    if (G.SongWhole) Toasts.Push(Words.Became(G, Content.Singer, false), new KeepsakeMark(Content.Singer));
                     break;
                 case GameEventKind.TargetSpawned:
                     Toasts.Push(Words.Target(e.Index));
@@ -444,6 +453,7 @@ namespace Maengnori.UI
             Floats.Tick(dt, Host.MainCamera);
             Floats.Show(hud);
             _phrase.Tick(dt, G, Host.MainCamera, tools && !AnyScreen);
+            _lost.Tick(dt, G, Host.MainCamera, tools && !AnyScreen);
             _marks.Show(hud && !still);
             if (hud && !still) _marks.Tick(dt, G, Host.MainCamera, wide - side);
             _open?.Tick(dt);

@@ -179,7 +179,7 @@ namespace Maengnori.UI
         {
             _breath.Add(_breaths);
             _stats = Ui.Box("stats", _chain, _streakBox, _wind, _breath, _koan);
-            _ui.Tip.Attach(_chain, Side.Below, t => t.Name("연쇄").Play(Scene.Ensemble).Note("3초 안에 함께 울린 연꽃이 많을수록 커진다")
+            _ui.Tip.Attach(_chain, Side.Below, t => t.Name("연쇄").Play(Scene.Ensemble).Note("3초 안에 " + Words.Together)
                 .Say(Words.Now, Num.LiveMult(G.Sim.ChainMult)).Say("가장 길게", Num.Format(G.Stats.bestChain)));
             _ui.Tip.Attach(_streakBox, Side.Below, StreakTip);
             _ui.Tip.Attach(_wind, Side.Below, t => t.Name("순풍").Play(Scene.Guest).Note("손님이 두고 간 바람. 모든 울림이 커진다"));

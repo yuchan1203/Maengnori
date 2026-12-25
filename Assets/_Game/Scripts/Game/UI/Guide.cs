@@ -5,13 +5,13 @@ using Maengnori.Core;
 
 namespace Maengnori.UI
 {
-    public enum Move { Tap, Hold, Drag, Press }
+    public enum Move { Tap, Hold, Drag, Press, Rub }
 
     /// <summary>시범을 보이는 손. 어디를 어떻게 누르는지 글 대신 몸짓으로 보여 준다.</summary>
     public sealed class GhostHand : VisualElement
     {
         const float Size = 1.12f;
-        static readonly float[] Period = { 2.1f, 3.4f, 3.8f, 1.9f };
+        static readonly float[] Period = { 2.1f, 3.4f, 3.8f, 1.9f, 3.0f };
 
         Move _move;
         Vector2 _at, _from;
@@ -43,6 +43,9 @@ namespace Maengnori.UI
             _turn = fromLeft ? 78 : -100;
             _at = fromLeft ? new Vector2(_on.xMin + 12, _on.center.y) : new Vector2(_on.center.x, _on.yMin + 12);
         }
+
+        /// <summary>몸짓을 박자에 맞춘다. u는 한 번 도는 동안의 때(0~1)이고, Tap은 0.3에 손끝이 닿는다.</summary>
+        public void Keep(float u) => _t = Mathf.Repeat(u, 1) * Period[(int)_move];
 
         public void Off() => _want = false;
 
@@ -135,6 +138,27 @@ namespace Maengnori.UI
                     p.At(0, 0, 1, show).Hand(tip.x, tip.y, Size, 1);
                     break;
                 }
+                case Move.Rub:
+                {
+                    // 붙든 채 오가며 문지른다. 지나간 자리가 붓 자국처럼 남는다
+                    float show = E(K(u, 0, 0.10f)) * (1 - E(K(u, 0.88f, 1))), k = K(u, 0.14f, 0.86f);
+                    Vector2 On(float q) => Vector2.Lerp(_at, _from, E(Mathf.PingPong(q * 3, 1))) + new Vector2(0, (q - 0.5f) * 34);
+                    int n = Mathf.CeilToInt(k * 36);
+                    if (n > 1)
+                    {
+                        var line = new float[n * 2 + 2];
+                        for (int i = 0; i <= n; i++)
+                        {
+                            var q = On(k * i / n);
+                            line[i * 2] = q.x;
+                            line[i * 2 + 1] = q.y;
+                        }
+                        p.Poly(Ink.A(seal, 0.8f * show), 4, line);
+                    }
+                    var tip = On(k);
+                    p.At(0, 0, 1, show).Hand(tip.x, tip.y, Size, E(K(u, 0.06f, 0.14f)) * (1 - E(K(u, 0.86f, 0.92f))));
+                    break;
+                }
                 default:
                 {
                     float press = u < 0.42f ? E(K(u, 0.30f, 0.42f)) : 1 - E(K(u, 0.50f, 0.66f));
@@ -203,7 +227,15 @@ namespace Maengnori.UI
             // 악보를 펴고 첫 칸에 음을 적는다
             new Step { When = g => g.ScoreUnlocked, Done = Wrote, Aim = (h, ui) => ui.ScoreOn ? On(h, ui.Sheet.FirstCell, true) : On(h, ui.Hud.ToolScore, false) },
             // 조각배에서 들은 가락을 차례로 받아 준다
-            new Step { Now = true, When = g => g.Boat.Phase == BoatPhase.Listening && g.BoatHushes, Done = g => g.Perm.phrases != 0, Aim = Answer }
+            new Step { Now = true, When = g => g.Boat.Phase == BoatPhase.Listening && g.BoatHushes, Done = g => g.Perm.phrases != 0, Aim = Answer },
+            // 눈길의 이쪽 끝을 문질러 쓸어 준다
+            new Step { Now = true, When = g => g.Playing(GuestId.Sweeper) && g.Guest.Age > 1.5f, Done = g => g.Helped(GuestId.Sweeper), Aim = Sweep },
+            // 다독인 물결이 테에 닿을 때 두드린다
+            new Step { Now = true, When = g => g.Playing(GuestId.Planter), Done = g => g.Helped(GuestId.Planter), Aim = Beat },
+            // 종이배 뒤의 물을 두드려 등불까지 민다
+            new Step { Now = true, When = g => g.Playing(GuestId.Writer), Done = g => g.Helped(GuestId.Writer), Aim = Push },
+            // 잃어버린 것이 떠 있는 곳을 두드려 막대를 던진다
+            new Step { Now = true, When = g => g.Playing(GuestId.Dog), Done = g => g.Helped(GuestId.Dog), Aim = Fetch }
         };
 
         /// <summary>악보를 가르치는 시범의 번호.</summary>
@@ -221,6 +253,54 @@ namespace Maengnori.UI
             if (g.Boat.Step >= g.PhraseNotes) return false;
             g.BlossomPosition(g.BlossomOf(Score.ToneOf(g.PhraseCode(g.Boat.Step))), out float x, out float y);
             return Lake(h, ui, Move.Tap, new Vector2(x, y));
+        }
+
+        // 손님의 놀이는 손이 멎어 있을 때만 거든다. 스스로 하고 있으면 물러난다
+        static bool Busy(Game g, float rest) => g.Guest.Met && g.Guest.Idle < rest;
+
+        static bool Sweep(GhostHand h, GameUi ui)
+        {
+            var g = ui.Host.Game;
+            if (Busy(g, 4)) return false;
+            for (int c = Game.SnowColumns - 1; c >= 0; c--)
+            {
+                if (!g.Snow(c, Game.SnowRows / 2)) continue;
+                g.SnowAt(c, Game.SnowRows / 2, out float x, out float y);
+                h.Aim(Move.Rub, Panel(ui, new Vector2(x, y)), Panel(ui, new Vector2(x - 1.8f * g.BoatScale, y)));
+                return true;
+            }
+            return false;
+        }
+
+        static bool Beat(GhostHand h, GameUi ui)
+        {
+            var g = ui.Host.Game;
+            // 두 번 맞추면 손을 거둔다. 거듭 놓치면 다시 나온다
+            if (g.PatAge < 0 || g.Guest.Step >= 2 && g.Guest.Misses < 4) return false;
+            Lake(h, ui, Move.Tap, new Vector2(g.Guest.X, g.Guest.Y - g.RimRadius));
+            h.Keep(0.3f + (g.PatAge / g.PatBeat - 1) * 0.5f);
+            return true;
+        }
+
+        static bool Push(GhostHand h, GameUi ui)
+        {
+            var g = ui.Host.Game;
+            if (Busy(g, 5)) return false;
+            h.Aim(Move.Tap, Panel(ui, new Vector2(g.LetterX, g.LetterY - 0.9f * g.BoatScale)), Panel(ui, new Vector2(g.Guest.X, g.BeaconY)));
+            return true;
+        }
+
+        static bool Fetch(GhostHand h, GameUi ui)
+        {
+            var g = ui.Host.Game;
+            if (g.Dog.Act != Game.DogAct.Sit || Busy(g, 4)) return false;
+            for (int i = 0; i < Game.LostThings; i++)
+            {
+                if (g.LostFound(i)) continue;
+                g.LostAt(i, out float x, out float y);
+                return Lake(h, ui, Move.Tap, new Vector2(x, y));
+            }
+            return false;
         }
 
         static bool On(GhostHand h, VisualElement e, bool fromLeft)
