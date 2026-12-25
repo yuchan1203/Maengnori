@@ -331,7 +331,7 @@ namespace Maengnori
             {
                 // 벗의 비는 낮고 멀게, 손의 비는 높고 가깝게 들려 둘이 갈린다
                 case GuestId.Sweeper: Fx(_bank.broom, 0.19f, Random.Range(0.80f, 0.88f), 0, pan); break;
-                case GuestId.Planter: Fx(_bank.earth, 0.8f, Random.Range(0.97f, 1.03f), 0, pan); break;
+                case GuestId.Planter: Fx(_bank.earth, 0.85f, Random.Range(0.97f, 1.03f), 0, pan); break;
                 case GuestId.Dog:
                     if (e.Value > 0) { Fx(_bank.lap, 0.42f, 0.9f, 0, pan); break; }
                     // 개가 뛰어들고, 막대가 날아가 떨어진다

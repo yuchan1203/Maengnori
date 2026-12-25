@@ -337,15 +337,16 @@ def broom(n):
 
 
 def earth(n):
-    """손바닥으로 젖은 흙을 다독이는 소리. 모서리 없이 둥글게 닿고, 작은 스피커에서도 들리게 가운데 소리를 조금 섞는다. 눌린 흙의 부스러기가 뒤따라 구른다."""
+    """손바닥으로 젖은 흙을 다독이는 소리. 모서리 없이 둥글게 닿고, 눌린 흙의 부스러기가 뒤따라 구른다.
+    박자를 알려 주는 소리라 낮은 쪽에만 힘을 두지 않는다. 노트북 스피커에서도 음악 위로 들려야 한다."""
     sec = 0.46
     t = tt(sec)
     noise = rng(f"earth{n}").standard_normal(len(t))
-    x = np.sin(2 * np.pi * np.cumsum(88 + 12 * n + 60 * np.exp(-t / 0.018)) / SR) * env(t, 0.006, 0.075)
-    x += lp(bp(noise, 150, 480), 520) * env(t, 0.013, 0.050) * 2.4
-    x += bp(noise, 480, 1100) * env(t, 0.016, 0.030) * 0.45
+    x = np.sin(2 * np.pi * np.cumsum(88 + 12 * n + 60 * np.exp(-t / 0.018)) / SR) * env(t, 0.006, 0.075) * 0.4
+    x += lp(bp(noise, 170, 520), 640) * env(t, 0.013, 0.055) * 3.8
+    x += bp(noise, 480, 1100) * env(t, 0.016, 0.036) * 1.4
     crumbs = np.exp(-t / 0.09) * np.clip((t - 0.04) / 0.06, 0, 1)
-    x += bp(grit(f"earth{n}c", sec, 700, crumbs), 800, 2800) * 0.8
+    x += bp(grit(f"earth{n}c", sec, 700, crumbs), 800, 2800) * 1.2
     return norm(np.tanh(fade_out(mono(reverb(norm(x, 1.0), 0.12, 0.7)), 0.08)), 0.8)
 
 
