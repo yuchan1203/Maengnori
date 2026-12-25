@@ -31,9 +31,9 @@ namespace Maengnori
         [Header("조각배의 대금. 가운데 우와 치, 높은 궁상각치의 차례")]
         public AudioClip[] flute;
         public AudioClip boat, page, peel;
-        [Header("찾아온 이들의 싸리비와 흙, 물보라와 방울")]
+        [Header("찾아온 이들의 싸리비와 흙, 물살과 방울. 물보라는 개가 뛰어드는 것과 막대가 떨어지는 것이다")]
         public AudioClip[] broom;
-        public AudioClip[] earth, splash;
+        public AudioClip[] earth, lap, splash;
         public AudioClip collar;
         [Header("화면")]
         public AudioClip[] plant;

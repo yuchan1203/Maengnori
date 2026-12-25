@@ -129,6 +129,10 @@ MonoBehaviour:
   earth:
   - {fileID: 8300000, guid: 7bfd675838158d040b74888953e49d9b, type: 3}
   - {fileID: 8300000, guid: e28b94d1580cda842a926e80d0e44e17, type: 3}
+  lap:
+  - {fileID: 8300000, guid: 39ae09cd316fa0c46bc2ba4b4ec89aa3, type: 3}
+  - {fileID: 8300000, guid: 8e288fe0cec1b1c41a2c601a1537c005, type: 3}
+  - {fileID: 8300000, guid: 2c1e63a051e9a3046b2c1f1366d6a4bd, type: 3}
   splash:
   - {fileID: 8300000, guid: b3ab0df6ab0a29e4b943fa2a9aff7b0d, type: 3}
   - {fileID: 8300000, guid: 216238adc0532e04f98b6db1fd51411d, type: 3}

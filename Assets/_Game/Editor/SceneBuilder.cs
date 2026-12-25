@@ -228,6 +228,7 @@ namespace Maengnori.EditorTools
             b.peel = Clip("peel");
             b.broom = Clips("broom_", "1", "2", "3");
             b.earth = Clips("earth_", "1", "2");
+            b.lap = Clips("lap_", "1", "2", "3");
             b.splash = Clips("splash_", "1", "2");
             b.collar = Clip("collar");
             b.plant = Clips("plant_", "1", "2", "3");

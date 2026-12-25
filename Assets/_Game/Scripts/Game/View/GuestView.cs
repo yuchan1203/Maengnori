@@ -524,6 +524,9 @@ namespace Maengnori
         }
 
         float DogSize => 1.05f * _s;
+        /// <summary>개가 물을 젓고 있는가와 그 자리. 소리가 따라다닌다.</summary>
+        public bool DogSwims { get; private set; }
+        public Vector3 DogAt => _dogAt;
         /// <summary>누각의 한 점. 누각은 비스듬히 앉아 있고 막마다 떠오른다.</summary>
         Vector3 On(float x, float y, float z) => _host.Pavilion.Root.TransformPoint(new Vector3(x, y, z));
 
@@ -536,6 +539,7 @@ namespace Maengnori
             Vector3 seat = On(0, 0.44f, -1.04f), bed = On(0.05f, 0.435f, -0.90f);
             if (!on)
             {
+                DogSwims = false;
                 Vanish(_dogSit, dt);
                 Vanish(_dogSwim, dt);
                 Vanish(_stick, dt);
@@ -621,6 +625,7 @@ namespace Maengnori
                 _sitHead.localRotation = Quaternion.Euler(-8, _headYaw, (asks ? 15 : 0) - shake);
                 _sitTail.localRotation = Quaternion.Euler(0, 0, _calm ? 0 : Mathf.Sin(_wag) * 26);
             }
+            DogSwims = swims && shown > 0.5f;
             Show(_dogSwim, swims ? shown : 0);
             Show(_dogSit, swims ? 0 : shown);
             _host.Lake.Extra.Add(new LakeView.Decal { At = new Vector2(_dogAt.x, _dogAt.z), Size = 1.5f * _s, Kind = 3, Color = Palette.Lin(0xFFE2B4), Power = 0.24f * shown });

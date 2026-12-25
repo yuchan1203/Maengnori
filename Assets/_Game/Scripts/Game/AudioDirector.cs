@@ -28,6 +28,9 @@ namespace Maengnori
         // 악보의 첫 박이 울린 때. 박마다 조금씩 고쳐 화면의 빠르기를 따라간다
         double _songFrom = double.NaN;
         float _hush = 1;
+        // 헤엄치는 개의 다음 발짓까지 남은 때와 발짓의 수
+        float _paddle;
+        int _strokes;
         int _direct;
         // 마지막으로 난 때와, 묶음에서 마지막으로 고른 것. 열쇠는 소리 하나이거나 묶음이다
         readonly Dictionary<object, float> _last = new Dictionary<object, float>();
@@ -235,7 +238,7 @@ namespace Maengnori
                     Fx(_bank.bigBell, 1);
                     _duck = 0.35f;
                     // 문간에서 자던 개가 고개를 든다
-                    if (G.Helped(GuestId.Dog)) Fx(_bank.collar, 0.26f, 1, 0, 0, 0.7f);
+                    if (G.Helped(GuestId.Dog)) Fx(_bank.collar, 0.3f, 1, 0, 0, 0.7f);
                     break;
                 case GameEventKind.ScoreNote: if (Core.Score.IsNote(e.Index)) Song(e); break;
                 case GameEventKind.BoatCame: Fx(_bank.boat, 0.7f, 1, 0, Pan(e.X)); break;
@@ -309,30 +312,31 @@ namespace Maengnori
                 case GuestId.Writer:
                     Fx(_bank.boat, 0.6f, 1.04f, 0, pan);
                     Fx(_bank.page, 0.55f, 1, 0, pan, 2.1f);
-                    Fx(_bank.splash, 0.22f, 1.3f, 0, pan, 4.1f);
+                    Fx(_bank.lap, 0.32f, 1, 0, pan, 4.1f);
                     break;
                 default:
-                    Fx(_bank.collar, 0.36f, 1, 0, known ? pan : -0.5f, 0.2f);
-                    if (!known) Fx(_bank.splash, 0.45f, 1, 0, -0.5f);
+                    if (known) Fx(_bank.collar, 0.3f, 1, 0, pan, 0.2f);
+                    else Fx(At(_bank.splash, 0), 0.4f, 1, 0, -0.5f);
                     Fx(_bank.collar, 0.42f, 1.02f, 0, pan, known ? 1.4f : 4.0f);
                     break;
             }
         }
 
-        /// <summary>손님이 한 일. 비질과 다독임, 개의 헤엄이다.</summary>
+        /// <summary>손님이 한 일. 비질과 다독임, 개가 막대를 문 것이다.</summary>
         void Acts(in GameEvent e)
         {
             float pan = Pan(e.X);
             switch ((GuestId)e.Index)
             {
-                case GuestId.Sweeper: Fx(_bank.broom, 0.27f, Random.Range(0.90f, 1.0f), 0, pan); break;
-                case GuestId.Planter: Fx(_bank.earth, 0.9f, Random.Range(0.97f, 1.03f), 0, pan); break;
+                // 벗의 비는 낮고 멀게, 손의 비는 높고 가깝게 들려 둘이 갈린다
+                case GuestId.Sweeper: Fx(_bank.broom, 0.19f, Random.Range(0.80f, 0.88f), 0, pan); break;
+                case GuestId.Planter: Fx(_bank.earth, 0.6f, Random.Range(0.97f, 1.03f), 0, pan); break;
                 case GuestId.Dog:
-                    if (e.Value > 0) { Fx(_bank.splash, 0.4f, 1.12f, 0, pan); break; }
-                    // 막대가 날아가 떨어지고, 개가 뛰어든다
+                    if (e.Value > 0) { Fx(_bank.lap, 0.42f, 0.9f, 0, pan); break; }
+                    // 개가 뛰어들고, 막대가 날아가 떨어진다
                     Fx(_bank.brush, 0.4f, 1.5f, 0, pan * 0.4f);
-                    Fx(_bank.collar, 0.3f, 1.05f, 0, 0, 0.15f);
-                    Fx(_bank.splash, 0.34f, 1.25f, 0, pan, 0.72f);
+                    Fx(At(_bank.splash, 0), 0.5f, Random.Range(0.96f, 1.05f), 0, 0, 0.2f);
+                    Fx(At(_bank.splash, 1), 0.4f, 1, 0, pan, 0.74f);
                     break;
             }
         }
@@ -344,7 +348,7 @@ namespace Maengnori
             double now = AudioSettings.dspTime;
             switch ((GuestId)e.Index)
             {
-                case GuestId.Sweeper: Fx(_bank.broom, 0.34f, Random.Range(1.10f, 1.25f), 0.19f, pan); break;
+                case GuestId.Sweeper: Fx(_bank.broom, 0.27f, Random.Range(1.08f, 1.22f), 0.19f, pan); break;
                 case GuestId.Planter:
                     int tone = Game.TreeTone((int)e.Value);
                     String(Core.Score.Note(tone, 1), now, 1, pan);
@@ -352,7 +356,7 @@ namespace Maengnori
                     break;
                 case GuestId.Writer:
                     float far = Mathf.InverseLerp(G.RaftY, G.BeaconY, e.Y);
-                    Fx(_bank.splash, 0.2f, 1.45f, 0.2f, pan);
+                    Fx(_bank.lap, 0.36f, Random.Range(0.95f, 1.08f), 0.2f, pan);
                     String(Core.Score.Note(Game.TreeTone(1 + (int)(far * 4.99f)), 1), now, 0.55f, pan);
                     break;
                 default:
@@ -360,6 +364,19 @@ namespace Maengnori
                     String(Core.Score.Note(Game.TreeTone((int)e.Value * 2 - 1), 1), now + 0.1, 0.9f, pan);
                     break;
             }
+        }
+
+        /// <summary>개가 헤엄치는 동안 발로 물을 젓는 소리와 방울이 따라다닌다. 누각에서 멀어질수록 작아진다.</summary>
+        void Paddle(float dt)
+        {
+            if (!_host.Guests.DogSwims) { _paddle = 0.4f; return; }
+            _paddle -= dt;
+            if (_paddle > 0) return;
+            _paddle = 0.40f;
+            var at = _host.Guests.DogAt;
+            float near = Mathf.Lerp(1, 0.4f, new Vector2(at.x, at.z).magnitude / G.LakeRadius);
+            Fx(_bank.lap, 0.26f * near, Random.Range(0.92f, 1.12f), 0, Pan(at.x));
+            if (_strokes++ % 2 == 0) Fx(_bank.collar, 0.26f * near, Random.Range(0.97f, 1.03f), 0, Pan(at.x));
         }
 
         /// <summary>다섯 음을 낮은 것부터 훑어 올린다.</summary>
@@ -545,6 +562,7 @@ namespace Maengnori
             _musicFade = Mathf.MoveTowards(_musicFade, _ended || busy && G.Perm.finished ? 0 : G.Perm.finished ? 0.7f : 1, dt * 0.3f);
             if (_risePending && !_host.Story.Due) { _risePending = false; Fx(_bank.stoneRise, 0.75f); }
             Edges();
+            Paddle(dt);
 
             // 가락이 흐르면 바탕의 음악이 한 걸음 물러난다
             _bed = Mathf.MoveTowards(_bed, G.ScoreHalf >= 0 ? 0.7f : 1, dt * 0.4f);
