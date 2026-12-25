@@ -69,6 +69,8 @@ namespace Maengnori.Core
             d.perm.stars = Fit(d.perm.stars, Content.Stars.Length);
             d.perm.enlightened = Fit(d.perm.enlightened, Content.Koans.Length);
             d.perm.achievements = Fit(d.perm.achievements, 64);
+            foreach (var a in new[] { d.run.lotus, d.run.arts, d.run.instruments, d.perm.stars })
+                for (int i = 0; i < a.Length; i++) a[i] = Math.Max(0, a[i]);
             d.perm.score = Fit(d.perm.score, Score.Cells);
             for (int i = 0; i < Score.Cells; i++)
                 if (!Score.IsNote(d.perm.score[i]) && !Score.IsBand(d.perm.score[i])) d.perm.score[i] = 0;
@@ -83,7 +85,7 @@ namespace Maengnori.Core
             d.perm.stones = Math.Max(0, Math.Min(Content.StonesPerAct, d.perm.stones));
             d.perm.bell = Math.Max(0, Math.Min(Content.BellCount, d.perm.bell));
             if (!(d.perm.hour >= 0 && d.perm.hour < 1)) d.perm.hour = 0;
-            d.perm.days = Math.Max(0, d.perm.days);
+            d.perm.days = Math.Max(0, Math.Min(99999, d.perm.days));
             if (d.perm.act >= Content.FinaleAct || d.run.koan < 0 || d.run.koan >= Content.Koans.Length) d.run.koan = 0;
             d.run.specials.RemoveAll(g => g == null);
             d.perm.ghosts.RemoveAll(g => g == null);
@@ -1029,7 +1031,8 @@ namespace Maengnori.Core
             // 이제는 숨이 모자라지 않는다
             Run.breath = MaxBreath;
             if (_rainLeft > 0) Rain(dt);
-            if (_koiLeft > 0) _koiLeft -= dt;
+            // 부르지 않은 잉어는 물결 없이 조용히 헤엄친다
+            if (_koiLeft > 0) Swim(dt);
             UpdateBoat(dt);
             UpdateScore(dt);
             Sim.Step();

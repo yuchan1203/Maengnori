@@ -203,7 +203,8 @@ namespace Maengnori.Core
         /// <summary>적힌 줄만 돌아가며 읽는다. 빈 줄은 건너뛴다.</summary>
         int NextHalf(int at)
         {
-            if (at >= 0 && (at + 1) % Score.RowHalves != 0) return at + 1;
+            // 읽던 줄이 비었거나 다른 악보로 갈아 폈으면 끝까지 기다리지 않고 다음 줄로 간다
+            if (at >= 0 && (at + 1) % Score.RowHalves != 0 && ColumnFilled(at / Score.RowHalves)) return at + 1;
             int from = at < 0 ? Score.Columns - 1 : at / Score.RowHalves;
             for (int k = 1; k <= Score.Columns; k++)
             {

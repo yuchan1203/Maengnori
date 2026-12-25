@@ -97,7 +97,7 @@ namespace Maengnori.Core
         /// <summary>배나 꽃을 눌렀으면 참. 이때는 물을 두드리지 않는다.</summary>
         public bool TouchBoat(float x, float y)
         {
-            if (Boat.Phase != BoatPhase.Singing && Boat.Phase != BoatPhase.Listening) return false;
+            if (ActClearPending || Boat.Phase != BoatPhase.Singing && Boat.Phase != BoatPhase.Listening) return false;
             int k = BlossomAt(x, y);
             if (k < 0)
             {

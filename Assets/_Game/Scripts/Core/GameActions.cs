@@ -179,17 +179,7 @@ namespace Maengnori.Core
             // 목어: 잉어
             if (InstrumentUnlocked(2) && Sim.Count > 0)
             {
-                if (_koiLeft > 0) _koiLeft -= dt;
-                _koiTimer -= dt;
-                if (_koiTimer <= 0)
-                {
-                    int n = KoiCount;
-                    _koiTimer = 0.9f / Math.Max(1, n);
-                    _koiNext = (_koiNext + 1) % Math.Max(1, n);
-                    KoiPosition(_koiNext, KoiTime, out float x, out float y, out _);
-                    Sim.EmitAt(x, y, 1.35f, 2.6f, RippleKind.Koi, AverageValue * InstrumentScale(2) * P.LiveMult,
-                        (float)Math.Min(1e30, InstrumentScale(2)), piercing: true, keepsRest: true);
-                }
+                Swim(dt);
             }
 
             // 법고: 북
@@ -204,9 +194,24 @@ namespace Maengnori.Core
             }
         }
 
+        /// <summary>잉어들이 돌아가며 물결을 남긴다.</summary>
+        void Swim(float dt)
+        {
+            if (_koiLeft > 0) _koiLeft -= dt;
+            _koiTimer -= dt;
+            if (_koiTimer > 0) return;
+            int n = Math.Max(1, KoiCount);
+            _koiTimer = 0.9f / n;
+            _koiNext = (_koiNext + 1) % n;
+            KoiPosition(_koiNext, KoiTime, out float x, out float y, out _);
+            Sim.EmitAt(x, y, 1.35f, 2.6f, RippleKind.Koi, AverageValue * InstrumentScale(2) * P.LiveMult,
+                (float)Math.Min(1e30, InstrumentScale(2)), piercing: true, keepsRest: true);
+        }
+
         void Rain(float dt)
         {
             _rainLeft -= dt;
+            if (Sim.Count == 0) return;
             _rainDrop -= dt;
             while (_rainDrop <= 0)
             {
@@ -582,6 +587,10 @@ namespace Maengnori.Core
             if (Perm.bell >= Content.BellCount)
             {
                 Perm.finished = true;
+                // 셈이 멎으므로, 지나가던 손님과 달무리를 호수에 남겨 두지 않는다
+                Visitor.Active = false;
+                TailwindLeft = 0;
+                _paramsDirty = true;
                 CheckAchievements();
                 Events.Push(GameEventKind.Ending);
             }

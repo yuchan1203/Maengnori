@@ -760,6 +760,17 @@ namespace Maengnori.Tests
             Run(g, 1);
             Assert.AreEqual(-1, g.ScoreHalf);
 
+            // 옛 노래를 듣다가 내 가락으로 갈아 펴면 빈 줄을 다 지나지 않고 곧바로 적힌 줄로 온다
+            var old = new Game(At(1, 2));
+            old.WriteScore(0, Score.Note(0, 1));
+            old.Perm.phrases = 1 << 1;
+            old.Perm.scoreOld = true;
+            for (int i = 0; i < 200 && old.ScoreHalf < Score.RowHalves; i++) Run(old, 0.1);
+            Assert.GreaterOrEqual(old.ScoreHalf, Score.RowHalves);
+            old.Perm.scoreOld = false;
+            Run(old, Score.HalfSeconds * 1.5);
+            Assert.Less(old.ScoreHalf, Score.RowHalves);
+
             // 가운데 줄이 비면 건너뛴다
             var h = new Game(At(3, 1));
             Assert.AreEqual(3, h.ScoreColumns);
@@ -972,6 +983,41 @@ namespace Maengnori.Tests
             Assert.IsTrue(g.Raining);
             Run(g, 20);
             Assert.IsFalse(g.Raining, "부른 비는 그친다");
+            bool Koi()
+            {
+                bool any = false;
+                for (int i = 0; i < g.Sim.NoteCount; i++) any |= g.Sim.Notes[i].Source == RippleKind.Koi;
+                g.Sim.NoteCount = 0;
+                return any;
+            }
+            Koi();
+            bool koi = false;
+            for (int i = 0; i < 25; i++) { Run(g, 0.2); koi |= Koi(); }
+            Assert.IsFalse(koi, "부르지 않은 잉어는 조용하다");
+            Assert.IsTrue(g.PlayInstrument((int)InstrumentId.WoodenFish));
+            for (int i = 0; i < 50 && !koi; i++) { Run(g, 0.2); koi |= Koi(); }
+            Assert.IsTrue(koi, "목어를 치면 잉어 떼가 물결을 내며 지난다");
+        }
+
+        [Test]
+        public void 마지막_종이_울리면_손님과_달무리도_물러난다()
+        {
+            var d = At(Content.FinaleAct, 0);
+            d.perm.bell = Content.BellCount - 1;
+            d.run.echo = 1e100;
+            for (int i = 0; i < 64; i++) d.perm.achievements[i] = true;
+            var g = new Game(d);
+            Run(g, 0.1);
+            Assert.IsTrue(g.P.ZoneActive);
+            g.Visitor = new Game.VisitorInfo { Active = true, X = 1, Y = 1, Kind = VisitorKind.Tailwind };
+            Assert.IsTrue(g.RingBell());
+            Assert.IsTrue(g.Perm.finished);
+            Run(g, 0.1);
+            Assert.IsFalse(g.Visitor.Active, "셈이 멎은 호수에 얼어붙어 남지 않는다");
+            Assert.IsFalse(g.P.ZoneActive);
+            Assert.IsTrue(g.Tap(1, 1));
+            Assert.AreEqual(0, g.TailwindLeft);
+            Assert.AreEqual(0, g.Stats.visitors);
         }
 
         [Test]
