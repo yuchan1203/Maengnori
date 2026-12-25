@@ -155,9 +155,11 @@ namespace Maengnori.UI
             s.Gate.Set(false);
             s.OnClose();
             s.RemoveFromClassList("screen--in");
-            s.Later(() => s.Show(false), 260);
+            s.Later(() => { s.Show(false); s.Gone(); }, 260);
             Tip.Close();
         }
+
+        public bool Showing(SheetScreen s) => _open == s;
 
         public void Toggle(SheetScreen s)
         {
@@ -445,6 +447,7 @@ namespace Maengnori.UI
             if (hud && !still) _marks.Tick(dt, G, Host.MainCamera, wide - side);
             _open?.Tick(dt);
             Tip.Tick(dt);
+            if (Host.Printer.Kept(out bool kept)) Print.Told(kept);
 
             if (_tapWait > 0)
             {

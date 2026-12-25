@@ -44,6 +44,8 @@ namespace Maengnori.UI
 
         public virtual void OnOpen() { }
         public virtual void OnClose() { }
+        /// <summary>흐려지며 다 사라진 뒤에 부른다. 그 전에 다시 열면 부르지 않는다.</summary>
+        public virtual void Gone() { }
         public virtual void Tick(float dt) { }
 
         /// <summary>

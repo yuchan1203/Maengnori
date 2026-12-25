@@ -27,7 +27,7 @@ namespace Maengnori.UI
         readonly VisualElement _page, _keep;
         readonly Seal _seal;
         readonly Label _said;
-        bool _kept;
+        bool _kept, _waiting;
 
         public PrintScreen(GameUi ui) : base(ui)
         {
@@ -48,6 +48,7 @@ namespace Maengnori.UI
             bool over = g.Perm.finished;
             Host.Printer.Take(Words.Season(g), over ? "해 뜬 지 " + (g.Perm.days + 1) + "일째" : Words.Night(g.Perm.nights + 1));
             _page.style.backgroundImage = Background.FromRenderTexture(Host.Printer.Page);
+            _waiting = false;
             Say(false, "");
             // 글자를 키우면 화면의 점이 줄어든다. 종이를 거기에 맞춘다
             var room = UI.Root.contentRect;
@@ -66,18 +67,21 @@ namespace Maengnori.UI
 
         public void Keep()
         {
-            if (_kept) return;
+            if (_kept || !Host.Printer.Keep()) return;
             UiSound.Play?.Invoke("dab");
-            Host.Printer.Keep();
-            _kept = true;
+            _kept = _waiting = true;
             _seal.Show(false);
         }
 
-        public override void Tick(float dt)
+        /// <summary>한 장을 다 적었거나 적지 못했다. 그사이 창을 닫았거나 다른 장을 떴으면 알림으로 알린다.</summary>
+        public void Told(bool done)
         {
-            if (Host.Printer.Kept(out bool done)) Say(done, done ? Words.PrintKept : Words.PrintLost);
+            string said = done ? Words.PrintKept : Words.PrintLost;
+            if (_waiting && UI.Showing(this)) Say(done, said);
+            else UI.Toasts.Push(said);
+            _waiting = false;
         }
 
-        public override void OnClose() => Later(Host.Printer.Drop, 270);
+        public override void Gone() => Host.Printer.Drop();
     }
 }

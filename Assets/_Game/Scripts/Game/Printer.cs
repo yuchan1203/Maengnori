@@ -86,10 +86,10 @@ namespace Maengnori
             Destroy(view);
         }
 
-        /// <summary>한 장을 사진 폴더에 적는다. 적는 일은 뒤에서 하고 <see cref="Kept"/>로 알린다.</summary>
-        public void Keep()
+        /// <summary>한 장을 사진 폴더에 적는다. 적는 일은 뒤에서 하고 <see cref="Kept"/>로 알린다. 앞의 장을 아직 적고 있으면 받지 않는다.</summary>
+        public bool Keep()
         {
-            if (Page == null || _work != null) return;
+            if (Page == null || _work != null) return false;
             var was = RenderTexture.active;
             RenderTexture.active = Page;
             var t = new Texture2D(Page.width, Page.height, TextureFormat.RGB24, false);
@@ -115,6 +115,7 @@ namespace Maengnori
                     return false;
                 }
             });
+            return true;
         }
 
         /// <summary>에디터에서 시험하는 동안에는 사용자의 사진 폴더에 남기지 않는다.</summary>

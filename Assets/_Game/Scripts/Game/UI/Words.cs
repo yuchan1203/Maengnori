@@ -69,7 +69,7 @@ namespace Maengnori.UI
         public const string NewPath = "붓에 새 길이 생겼다", NewKoan = "고요에 들 때 화두를 고를 수 있다", Alone = "손을 놓아도 호수가 울린다",
             NewTune = "가락을 적는 악보가 생겼다", Boat = "조각배가 잊은 가락을 싣고 온다", Whole = "노래가 처음부터 끝까지 이어졌다",
             Guest = "손님이 지나간다. 물결이 닿으면 선물을 준다", Silence = "침묵석이 둘레의 연꽃을 잠재운다", NoTap = "무위의 밤에는 두드리지 못한다",
-            PrintKept = "사진 폴더의 맥놀이에 간직했다", PrintLost = "사진 폴더에 적지 못했다";
+            PrintKept = "사진 폴더에 간직했다", PrintLost = "간직하지 못했다";
 
         /// <summary>받침에 맞춰 을과 를을 붙인다.</summary>
         static bool Closed(string noun) => (noun[noun.Length - 1] - '가') % 28 > 0;
