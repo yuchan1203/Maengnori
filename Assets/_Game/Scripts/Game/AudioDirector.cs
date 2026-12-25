@@ -236,7 +236,11 @@ namespace Maengnori
                 case GameEventKind.BoatCame: Fx(_bank.boat, 0.7f, 1, 0, Pan(e.X)); break;
                 case GameEventKind.BoatLeft: Fx(_bank.boat, 0.45f, 0.94f, 0, Pan(e.X)); break;
                 case GameEventKind.BoatSang: Fx(Flute(e.Index), 0.95f, 1, 0, Pan(e.X) * 0.6f, tune: true); break;
-                case GameEventKind.BoatHeard: Fx(At(_bank.song, e.Index - 1), 1, 1, 0, Pan(e.X), tune: true); break;
+                case GameEventKind.BoatHeard:
+                    // 맞게 받으면 대금이 같은 음을 나직이 겹친다. 꽃 소리만으로는 호수의 종소리와 가려지지 않는다
+                    Fx(At(_bank.song, e.Index - 1), 1, 1, 0, Pan(e.X), tune: true);
+                    Fx(Flute(e.Index), 0.45f, 1, 0, Pan(e.X) * 0.6f, tune: true);
+                    break;
                 case GameEventKind.BoatMissed: Fx(_bank.stoneDull, 0.5f, 1.1f, 0, Pan(e.X)); break;
                 case GameEventKind.PhraseFound: Again(); break;
                 case GameEventKind.LotusBought: if (e.Value > 0) Fx(_bank.achievement, 0.4f, 1.12f, 1.2f); break;
