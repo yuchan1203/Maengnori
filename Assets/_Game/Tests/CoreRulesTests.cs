@@ -1606,5 +1606,53 @@ namespace Maengnori.Tests
             }
             Assert.AreEqual(GuideLine.Callers + 1 + (int)GuestId.Dog, seen.Single(), "끝을 본 호수에서는 찾아온 이를 맞는 법만 가르친다");
         }
+
+        [Test]
+        public void 다른_창을_보는_동안에는_와서_기다린다()
+        {
+            var g = Welcome(GuestId.Planter, Season(GuestId.Planter));
+            g.Elsewhere = true;
+            float idle = g.Guest.Idle;
+            Run(g, 300);
+            Assert.IsTrue(g.Playing(GuestId.Planter), "돌아올 때까지 떠나지 않는다");
+            Assert.AreEqual(idle, g.Guest.Idle);
+            Assert.IsFalse(g.Hushed, "기다리는 동안 호수가 숨을 죽이고 있지 않는다");
+            g.Elsewhere = false;
+            Run(g, 1);
+            Assert.Greater(g.Guest.Idle, idle);
+
+            var b = new Game(At(2, 1, 60)) { Elsewhere = true };
+            for (int i = 0; i < 12000 && b.Boat.Phase != BoatPhase.Listening; i++)
+            {
+                if (b.GuestHere) b.Guest = default;
+                Run(b, 0.1);
+            }
+            Assert.AreEqual(BoatPhase.Listening, b.Boat.Phase, "보지 않아도 와서 한 번은 부른다");
+            Run(b, 120);
+            Assert.AreEqual(BoatPhase.Listening, b.Boat.Phase, "대꾸가 없어도 거듭 부르거나 떠나지 않는다");
+            Assert.IsFalse(b.BoatHushes);
+            b.Elsewhere = false;
+            Run(b, 10);
+            Assert.AreEqual(BoatPhase.Singing, b.Boat.Phase, "돌아오면 다시 불러 준다");
+        }
+
+        [Test]
+        public void 머무는_동안_새_음이_깨어나도_띄운_꽃은_그대로다()
+        {
+            var g = new Game(At(2, 1, 60));
+            Assert.IsTrue(Hear(g));
+            int n = g.BlossomCount;
+            var tones = Enumerable.Range(0, n).Select(g.BlossomTone).ToArray();
+            g.BlossomPosition(n - 1, out float x, out float y);
+            g.Perm.stones = 2;
+            Assert.Greater(g.UnlockedTones, n);
+            Assert.AreEqual(n, g.BlossomCount);
+            CollectionAssert.AreEqual(tones, Enumerable.Range(0, n).Select(g.BlossomTone).ToArray());
+            g.BlossomPosition(n - 1, out float nx, out float ny);
+            Assert.AreEqual(x, nx);
+            Assert.AreEqual(y, ny);
+            g.Boat = default;
+            Assert.AreEqual(g.UnlockedTones, g.BlossomCount, "다음에 올 때는 새 음의 꽃도 띄운다");
+        }
     }
 }

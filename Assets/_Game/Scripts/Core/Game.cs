@@ -161,6 +161,8 @@ namespace Maengnori.Core
             Visitor.Active = false;
             SendCallersAway(Perm.finished ? 12 : 45);
             _scoreHalf = -1;
+            _songTone = -1;
+            _songStreak = 0;
             _scoreWait = 0;
             TailwindLeft = 0;
             _handsOff = 0;

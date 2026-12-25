@@ -590,7 +590,7 @@ namespace Maengnori
             else _wade = Mathf.MoveTowards(_wade, d.Act == Game.DogAct.Sit ? 0 : 1, dt * 2.6f);
 
             float wade = Mathf.SmoothStep(0, 1, _wade);
-            if (playing && d.Act != Game.DogAct.Sit) water += (new Vector3(d.AimX, 0, d.AimY) - water).normalized * (g.Alpha * LakeSim.Dt * 2.9f * _s);
+            if (playing && d.Act != Game.DogAct.Sit) water += (new Vector3(d.AimX, 0, d.AimY) - water).normalized * (g.GuestWaits ? 0 : g.Alpha * LakeSim.Dt * 2.9f * _s);
             var at = Vector3.Lerp(seat, water, wade) + Vector3.up * (Mathf.Sin(wade * Mathf.PI) * 0.42f * _s);
             if (!_dogHere) { _dogHere = true; _dogAt = _dogWas = at; }
             _dogAt = Vector3.Lerp(_dogAt, at, 1 - Mathf.Exp(-dt * 16));
@@ -643,14 +643,15 @@ namespace Maengnori
         {
             var mouth = swims ? _swimHead.TransformPoint(new Vector3(0, 0.02f, 0.20f)) : _sitHead.TransformPoint(new Vector3(0, 0.02f, 0.20f));
             // 막대는 누각에서 날아가 그 자리에 떠 있는다
-            if (!g.Unwatched) _stickAge += dt;
+            float flown = _stickAge;
+            if (!g.GuestWaits) _stickAge += dt;
             if (_stickState == 1)
             {
                 float t = Mathf.Clamp01(_stickAge / 0.75f);
                 var p = Vector3.Lerp(_stickFrom, _stickTo, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 2.6f * _s + 0.03f * _s);
                 Put(_stick, p, 40 + _stickAge * (t >= 1 ? 8 : _calm ? 0 : 900), _s * 1.25f);
                 if (t < 1) _stick.T.rotation *= Quaternion.Euler(0, 0, _calm ? 0 : _stickAge * 700);
-                else if (_stickAge - dt < 0.75f)
+                else if (flown < 0.75f)
                 {
                     _host.Lake.AddRing(new Vector2(p.x, p.z), 0.1f, 1.3f * _s, 0.9f, 0.05f * _s, 0.8f, Palette.Lin(0xCFE0F4));
                     _host.Lake.Burst(p, 10, 1.5f * _s, Palette.Lin(0xCFE0F4) * 0.9f, 0.07f * _s, 0.6f);
@@ -685,7 +686,7 @@ namespace Maengnori
                         _host.Lake.Clear(new Vector2(x, y), Vector2.one * 0.95f * _s, gone, true);
                         _host.Lake.Extra.Add(new LakeView.Decal { At = new Vector2(x, y), Size = 1.35f * _s, Kind = 3, Color = Palette.Lin(0xFFF1D2), Power = (0.36f + 0.16f * Mathf.Sin(_t * 1.7f + i * 2)) * gone });
                     }
-                    if (playing && !g.Unwatched && (_glint[i] -= dt) <= 0)
+                    if (playing && !g.GuestWaits && (_glint[i] -= dt) <= 0)
                     {
                         _glint[i] = Random.Range(1.3f, 2.1f);
                         _host.Lake.AddRing(new Vector2(x, y), 0.15f * _s, 1.0f * _s, 1.2f, 0.04f * _s, 0.2f, Palette.Lin(Palette.Mark) * 0.8f);
@@ -939,7 +940,7 @@ namespace Maengnori
             _calm = g.Data.settings.reduceMotion;
             var q = g.Guest;
             bool on = q.Phase != GuestPhase.Away;
-            float age = q.Age + (g.Unwatched || !on ? 0 : g.Alpha * LakeSim.Dt);
+            float age = q.Age + (g.GuestWaits || !on ? 0 : g.Alpha * LakeSim.Dt);
             Left(g, q, dt);
             Friend(g, q, on && q.Who == GuestId.Sweeper, age, dt);
             Planter(g, q, on && q.Who == GuestId.Planter, age, dt);

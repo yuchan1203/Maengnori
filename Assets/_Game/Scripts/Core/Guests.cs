@@ -60,7 +60,9 @@ namespace Maengnori.Core
         }
 
         /// <summary>노래를 주고받거나 다독이는 박자를 맞추는 동안 악보와 호수가 숨을 죽인다.</summary>
-        public bool Hushed => BoatHushes || Playing(GuestId.Planter) && !Unwatched && Guest.Idle < 14;
+        public bool Hushed => BoatHushes || Playing(GuestId.Planter) && !GuestWaits && Guest.Idle < 14;
+        /// <summary>창이 호수를 가렸거나 다른 창을 보고 있어 손님이 제자리에 멎어 있다. 오는 길은 마저 와서, 소리를 듣고 돌아올 수 있다.</summary>
+        public bool GuestWaits => Unwatched || Elsewhere && Guest.Phase == GuestPhase.Playing;
 
         // ─── 누가 언제 오는가 ─────────────────────────────────────────
 
@@ -70,7 +72,8 @@ namespace Maengnori.Core
         /// <summary>지금까지 다녀간 수와, 저마다 몇 번째로 다녀갔는지.</summary>
         int _calls;
         readonly int[] _came = new int[Content.Guests.Length + 1];
-        int _noRoom;
+        // 자리를 못 찾고 있는 이와 그 번수, 그래서 잠시 건너뛸 이
+        int _stuck = -1, _noRoom, _skip = -1;
 
         /// <summary>처음 올 때가 되었거나, 아직 이어 주지 못한 것이 있다. 0은 조각배의 사람, 그다음은 GuestId의 차례다.</summary>
         bool Due(int who) => who == Singer ? NextPhrase >= 0 : Stage >= Content.Guests[who - 1].Stage && Perm.guests[who - 1] == 0;
@@ -94,7 +97,7 @@ namespace Maengnori.Core
                 float top = 0;
                 for (int who = 0; who <= Content.Guests.Length; who++)
                 {
-                    if (!(pass == 0 ? Due(who) : Returns(who))) continue;
+                    if (who == _skip || !(pass == 0 ? Due(who) : Returns(who))) continue;
                     int since = _calls - _came[who];
                     float w = 0.01f + since + _rng.NextFloat();
                     if (since > 0 && who != Singer && Content.Guests[who - 1].Act == SeasonNow) w += 1.5f;
@@ -126,17 +129,27 @@ namespace Maengnori.Core
             {
                 int who = PickCaller();
                 // 올 이가 없거나 댈 자리가 없으면 조금 뒤에 다시 본다
-                if (who < 0) _callIn = 30;
+                if (who < 0)
+                {
+                    _callIn = _skip < 0 ? 30 : 10;
+                    _skip = -1;
+                }
                 else if (who == Singer ? BoatArrives() : GuestArrives((GuestId)(who - 1)))
                 {
                     _came[who] = ++_calls;
                     _noRoom = 0;
+                    _skip = -1;
                 }
                 else
                 {
-                    // 1분을 찾아도 자리가 없으면 차례를 물린다. 얼음꽃에 막힌 이가 남의 길까지 막지 않는다
                     _callIn = 10;
-                    if (++_noRoom % 6 == 0) _came[who] = _calls;
+                    if (who != _stuck) _noRoom = 0;
+                    _stuck = who;
+                    if (++_noRoom < 6) return;
+                    // 1분을 찾아도 자리가 없으면 다음 사람이 먼저 온다. 얼음꽃에 막힌 이가 남의 길까지 막지 않는다
+                    _noRoom = 0;
+                    _skip = who;
+                    _callIn = 0;
                 }
             }
         }
@@ -178,7 +191,7 @@ namespace Maengnori.Core
 
         void UpdateGuest(float dt)
         {
-            if (Unwatched)
+            if (GuestWaits)
             {
                 // 다독이던 박자는 돌아왔을 때 처음부터 다시 센다
                 if (Playing(GuestId.Planter)) RestPat(0.8f);

@@ -178,7 +178,7 @@ namespace Maengnori
                 else if (G.Playing(GuestId.Sweeper))
                 {
                     // 상점 위나 물 밖으로 나갔던 손은 돌아온 자리부터 다시 쓴다
-                    if (!hit || over) _off = true;
+                    if (!onLake || over) _off = true;
                     else if (!_off) G.DragGuest(_lake.x, _lake.y);
                     else if (G.TouchGuest(_lake.x, _lake.y)) _off = false;
                 }

@@ -331,7 +331,7 @@ namespace Maengnori
             {
                 // 벗의 비는 낮고 멀게, 손의 비는 높고 가깝게 들려 둘이 갈린다
                 case GuestId.Sweeper: Fx(_bank.broom, 0.19f, Random.Range(0.80f, 0.88f), 0, pan); break;
-                case GuestId.Planter: Fx(_bank.earth, 0.55f, Random.Range(0.97f, 1.03f), 0, pan); break;
+                case GuestId.Planter: Fx(_bank.earth, 0.8f, Random.Range(0.97f, 1.03f), 0, pan); break;
                 case GuestId.Dog:
                     if (e.Value > 0) { Fx(_bank.lap, 0.42f, 0.9f, 0, pan); break; }
                     // 개가 뛰어들고, 막대가 날아가 떨어진다
@@ -370,7 +370,7 @@ namespace Maengnori
         /// <summary>개가 헤엄치는 동안 발로 물을 젓는 소리와 방울이 따라다닌다. 누각에서 멀어질수록 작아진다.</summary>
         void Paddle(float dt)
         {
-            if (!_host.Guests.DogSwims) { _paddle = 0.4f; return; }
+            if (!_host.Guests.DogSwims || G.GuestWaits) { _paddle = 0.4f; return; }
             _paddle -= dt;
             if (_paddle > 0) return;
             _paddle = 0.52f;
@@ -536,6 +536,11 @@ namespace Maengnori
             _songFrom = double.NaN;
             // 조금 뒤에 나기로 한 소리는 지난 호수의 것이다
             for (int i = 0; i < FxVoices; i++) if (_starts[i] > Time.unscaledTime) _fx[i].Stop();
+            for (int i = 0; i < NoteVoices; i++)
+            {
+                _notes[i].Stop();
+                _until[i] = 0;
+            }
         }
 
         public void Tick(float dt)

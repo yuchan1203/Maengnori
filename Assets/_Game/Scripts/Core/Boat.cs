@@ -18,6 +18,8 @@ namespace Maengnori.Core
             /// <summary>머무는 자리와, 오고 가는 먼 물가.</summary>
             public float X, Y, FarX, FarY;
             public int Phrase;
+            /// <summary>띄운 꽃의 음을 자리 하나씩에 적은 것. 머무는 동안 새 음이 깨어나도 꽃이 늘거나 자리를 바꾸지 않는다.</summary>
+            public int Tones;
             /// <summary>이미 되찾은 마디를 다시 부르러 왔다.</summary>
             public bool Known;
             /// <summary>적어도 한 번은 끝까지 들었다.</summary>
@@ -37,6 +39,8 @@ namespace Maengnori.Core
 
         /// <summary>호수가 화면에 없거나 다른 일을 하고 있다. 배가 새로 오지 않고, 와 있던 배는 부르기 전으로 돌아가 기다린다.</summary>
         public bool Unwatched;
+        /// <summary>다른 창을 보고 있다. 누가 와서 부르기는 하지만, 돌아올 때까지 제자리에서 기다린다.</summary>
+        public bool Elsewhere;
 
         public BoatInfo Boat;
         readonly int[] _phraseCode = new int[Score.MostNotes], _phraseAt = new int[Score.MostNotes];
@@ -48,7 +52,7 @@ namespace Maengnori.Core
         public bool BoatHere => Boat.Phase != BoatPhase.Away;
         public bool BoatSings => Boat.Phase == BoatPhase.Singing || Boat.Phase == BoatPhase.Listening || Boat.Phase == BoatPhase.Thanks;
         /// <summary>노래를 주고받는 동안 악보와 호수가 숨을 죽인다. 한 번 불러도 대꾸가 없으면 다시 저 할 일을 한다.</summary>
-        public bool BoatHushes => BoatSings && !Unwatched && (Boat.Met || Boat.Rounds == 0);
+        public bool BoatHushes => BoatSings && !Unwatched && !(Elsewhere && Boat.Phase == BoatPhase.Listening) && (Boat.Met || Boat.Rounds == 0);
         /// <summary>두 번 틀리면 다음 꽃이 스스로 흔들려 알려 준다.</summary>
         public bool BoatHints => Boat.Phase == BoatPhase.Listening && Boat.Misses >= 2 && Boat.Age > 1.2f;
 
@@ -59,12 +63,21 @@ namespace Maengnori.Core
 
         /// <summary>호수가 넓어지면 멀리서 보므로 배와 꽃도 함께 커진다.</summary>
         public float BoatScale => LakeRadius / 10.5f;
-        public int BlossomCount => UnlockedTones;
+        bool Floats(int tone) => BoatHere ? (Boat.Tones & 1 << tone) != 0 : ToneUnlocked(tone);
+        public int BlossomCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (int t in Pitch) if (Floats(t)) n++;
+                return n;
+            }
+        }
 
         public int BlossomTone(int k)
         {
             foreach (int t in Pitch)
-                if (ToneUnlocked(t) && k-- == 0) return t;
+                if (Floats(t) && k-- == 0) return t;
             return 0;
         }
 
@@ -186,7 +199,9 @@ namespace Maengnori.Core
             if (phrase < 0 || !FindRoom(half, 2.6f * s, 0.9f * s, 0.62f, -0.18f, 0.74f, out float x, out float y)) return false;
             // 늘 가까운 물가에서 온다. 누각을 가로지르지 않는다
             float far = (LakeRadius + 5) / Math.Max(1, Far(x, y));
-            Boat = new BoatInfo { Phase = BoatPhase.Coming, X = x, Y = y, FarX = x * far, FarY = y * far, Phrase = phrase, Known = known };
+            int tones = 0;
+            foreach (int t in Pitch) if (ToneUnlocked(t)) tones |= 1 << t;
+            Boat = new BoatInfo { Phase = BoatPhase.Coming, X = x, Y = y, FarX = x * far, FarY = y * far, Phrase = phrase, Tones = tones, Known = known };
             PhraseNotes = Score.Notes(Score.Phrases[phrase], _phraseCode, _phraseAt);
             Events.Push(GameEventKind.BoatCame, x, y, known ? 1 : 0, phrase);
             return true;
@@ -219,6 +234,7 @@ namespace Maengnori.Core
                     }
                     break;
                 case BoatPhase.Listening:
+                    if (Elsewhere) Boat.Age = 0;
                     if (Boat.Age < BoatPatience) break;
                     if (++Boat.Rounds >= BoatRounds) Depart();
                     else SingAgain(0);

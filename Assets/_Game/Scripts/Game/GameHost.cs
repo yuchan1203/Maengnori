@@ -253,6 +253,7 @@ namespace Maengnori
             Input.Tick(dt);
             // 타이틀 뒤나 창에 가린 호수에는 아무도 오지 않는다
             Game.Unwatched = !Input.OnLake;
+            Game.Elsewhere = !Application.isFocused && !Application.isEditor;
             if (Started || HadSave) Game.Tick(dt * Slow * Speed);
 
             var sim = Game.Sim;
@@ -267,6 +268,8 @@ namespace Maengnori
 
             while (Game.Events.TryPop(out var e))
             {
+                // 돌아왔을 때 줄 몫을 미처 알리기 전에 새 밤이 되었다. 그 울림은 지난 밤과 함께 비었다
+                if (e.Kind == GameEventKind.Still || e.Kind == GameEventKind.ActStarted) _owed = _owedFor = 0;
                 Lake.OnEvent(e);
                 Sky.OnEvent(e);
                 Pavilion.OnEvent(e);
