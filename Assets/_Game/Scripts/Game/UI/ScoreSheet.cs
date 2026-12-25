@@ -50,7 +50,7 @@ namespace Maengnori.UI
             _ui.Tip.Attach(_old, Side.Left, t =>
             {
                 if (G.Perm.phrases != 0) t.Name(Words.OldTune).Say(Words.Found, G.PhraseCount + " / " + Score.Phrases.Length).Say(Words.AllEcho, "+" + Num.Percent(Game.PhraseGain * G.PhraseCount));
-                else t.Note("조각배의 사람이 부르는 가락을 받으면 돌아온다");
+                else t.Note("조각배의 가락을 받으면 돌아온다");
             });
             body.Add(Ui.Box("score__head", pages, does));
 
@@ -63,7 +63,7 @@ namespace Maengnori.UI
                 _ui.Tip.Attach(_tones[t], Side.Left, tip =>
                 {
                     if (!G.ToneUnlocked(k)) { tip.Name(Content.Tones[k].Name).Note(Words.Whenever(G, Content.Tones[k].Stage) + " 적을 수 있다"); return; }
-                    tip.Name(Content.Tones[k].Name).Play(Scene.Song).Note("칸을 누르면 적힌다. 또 누르면 높낮이가 바뀐다").Say("오른쪽 단추", "지우기");
+                    tip.Name(Content.Tones[k].Name).Play(Scene.Song).Note("또 누르면 높낮이가 바뀐다").Say("오른쪽 단추", "지우기");
                 });
             }
             var bands = new Jeonggan(143, Jeonggan.Even(LakeParams.Tones, Wide), new[] { 38f });
@@ -74,7 +74,7 @@ namespace Maengnori.UI
                 _ui.Tip.Attach(_bands[i], Side.Left, tip =>
                 {
                     if (!G.InstrumentUnlocked(k)) return;
-                    tip.Name(Content.Instruments[k].Name).Play(Scenes.Of((InstrumentId)k)).Note("맥이 모자라면 쉬고 넘어간다").Say("쓰는 맥", Num.Percent(Content.Instruments[k].PulseCost));
+                    tip.Name(Content.Instruments[k].Name).Play(Scenes.Of((InstrumentId)k)).Note("맥이 모자라면 쉰다").Say("쓰는 맥", Num.Percent(Content.Instruments[k].PulseCost));
                 });
             }
             _wipe = Cell(bands, "지우개", () => Pick(0));

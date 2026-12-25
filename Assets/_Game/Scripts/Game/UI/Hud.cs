@@ -295,11 +295,11 @@ namespace Maengnori.UI
         {
             _tools = KeyCell.Table(41, 7);
             _toolBrush = Tool(Boons.Brush, "B", () => _ui.Input.ToggleBrush(), t => t.Name(Boons.Brush).Play(Scene.Path).Note("길을 그으면 연꽃이 그 길로 옮겨 온다"));
-            _toolScore = Tool(Words.Tune, "D", () => _ui.ToggleScore(), t => t.Name(Words.Tune).Play(Scene.Song).Note("칸에 음을 적으면 호수가 그대로 울린다"));
+            _toolScore = Tool(Words.Tune, "D", () => _ui.ToggleScore(), t => t.Name(Words.Tune).Play(Scene.Song).Note("적은 대로 호수가 울린다"));
             _toolStill = Tool(Boons.Still, "Q", () => _ui.Toggle(_ui.Still), t => t.Name(Boons.Still).Play(Scene.Rest).Note("모은 것을 내려놓고 여운을 얻는다").Say("얻을 여운", "+" + Num.Format(G.AfterglowGain)));
             _toolSky = Tool(Boons.Sky, "S", () => _ui.Toggle(_ui.Sky), t => t.Name(Boons.Sky).Play(Scene.Kindle).Note("여운으로 별자리를 켠다").Say("가진 여운", Num.Format(G.Perm.afterglow)).Say("켠 별", Content.LitStars(G) + " / " + Content.Stars.Length));
             Tool("업적", "A", () => _ui.Toggle(_ui.Feats), t => t.Name("업적").Say(Words.AllEcho, Num.Mult(G.AchievementMult)));
-            _toolPrint = Tool(Words.Print, "P", () => _ui.TogglePrint(), t => t.Name(Words.Print).Note("지금 보이는 호수를 종이에 뜬다"));
+            _toolPrint = Tool(Words.Print, "P", () => _ui.TogglePrint(), t => t.Name(Words.Print).Note("보이는 호수를 종이에 뜬다"));
             _toolSet = Tool("설정", "Esc", () => _ui.Toggle(_ui.Settings), null);
             _toolEnd = Tool("맺음", "Esc", () => _ui.Open(_ui.Ending), null);
             Add(Ui.Box("tools", _tools));
