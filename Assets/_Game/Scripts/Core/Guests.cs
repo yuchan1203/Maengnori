@@ -255,11 +255,13 @@ namespace Maengnori.Core
                 for (int k = Perm.stones; k <= Perm.stones + 1 && k < Content.StonesPerAct && !InFinale; k++)
                 {
                     var stone = StonePosition(k);
-                    if (Covers(l, r, b, t, stone.x, stone.y, StoneRadius + 0.5f)) clear = false;
+                    // 돌은 솟아 있어 바로 뒤의 물도 가린다
+                    if (Covers(l, r, b, t, stone.x, stone.y, StoneRadius + 0.5f) || Covers(l, r, b, t, stone.x, stone.y + 1.1f, StoneRadius + 0.2f)) clear = false;
                 }
                 foreach (var g in Run.targets) if (Covers(l, r, b, t, g.x * LakeRadius, g.y * LakeRadius, 0.9f)) clear = false;
                 if (!clear) continue;
-                float cost = _rng.NextFloat() * 6;
+                // 먼 물은 작게 보인다. 되도록 앞에서 맞는다
+                float cost = _rng.NextFloat() * 6 + Math.Max(0, cy / LakeRadius + 0.1f) * 40;
                 for (int j = 0; j < Sim.Count; j++)
                     if (Sim.X[j] > l && Sim.X[j] < r && Sim.Y[j] > b && Sim.Y[j] < t) cost += Sim.StrokeOf[j] >= 0 ? 1 : 0.5f;
                 if (cost >= best) continue;
@@ -268,6 +270,23 @@ namespace Maengnori.Core
                 y = cy;
             }
             return best < float.MaxValue;
+        }
+
+        /// <summary>찾아온 이가 벌인 자리다. 여기에는 얼음꽃이나 새싹을 틔우지 않는다.</summary>
+        bool InTheWay(float x, float y)
+        {
+            float s = BoatScale;
+            if (BoatHere) return Math.Abs(x - Boat.X) < 3 * s && Math.Abs(y - Boat.Y + 0.85f * s) < 2.6f * s;
+            float dx = Math.Abs(x - Guest.X), dy = Math.Abs(y - Guest.Y);
+            if (!GuestHere) return false;
+            switch (Guest.Who)
+            {
+                case GuestId.Sweeper: return dx < PathHalf + 0.9f * s && dy < PathWide + 1.2f * s;
+                case GuestId.Planter: return Far(dx, dy) < RimRadius + 0.9f * s;
+                case GuestId.Writer: return dx < LaneWide + 0.9f * s && dy < LaneHalf + 0.5f * s;
+            }
+            for (int i = 0; i < LostThings; i++) if (Far(_lostX[i] - x, _lostY[i] - y) < 1.5f * s) return true;
+            return Far(dx, dy) < 1.6f * s;
         }
 
         static float Far(float x, float y) => (float)Math.Sqrt(x * x + y * y);

@@ -404,7 +404,7 @@ namespace Maengnori.Core
                 float r = (float)Math.Sqrt(_rng.NextFloat()) * 0.55f + 0.32f;
                 double a = _rng.NextFloat() * Math.PI * 2;
                 float x = (float)Math.Cos(a) * r, y = (float)Math.Sin(a) * r;
-                bool clear = true;
+                bool clear = !InTheWay(x * LakeRadius, y * LakeRadius);
                 foreach (var g in Perm.ghosts) if (Near(g.x, g.y, x, y, 0.13f)) clear = false;
                 foreach (var g in Run.specials) if (Near(g.x, g.y, x, y, 0.13f)) clear = false;
                 foreach (var t in Run.targets) if (Near(t.x, t.y, x, y, 0.2f)) clear = false;

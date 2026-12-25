@@ -16,7 +16,7 @@ namespace Maengnori.Core
             switch (Guest.Who)
             {
                 case GuestId.Sweeper:
-                    if (Math.Abs(dx) > PathHalf + 0.4f * s || Math.Abs(dy) > PathWide + 0.45f * s) return false;
+                    if (!OnPath(x, y)) return false;
                     Meet();
                     _rubX = x;
                     _rubY = y;
@@ -68,17 +68,22 @@ namespace Maengnori.Core
         /// <summary>벗이 쓸어 온 만큼. 0은 왼쪽 끝, 1은 한가운데다.</summary>
         public float Swept { get; private set; }
 
+        /// <summary>붓으로 그은 획처럼 길이 휘는 만큼. u는 왼쪽 끝(-1)에서 오른쪽 끝(1)이고, 값에 BoatScale을 곱해 쓴다.</summary>
+        public static float PathBend(float u) => 0.24f * (float)Math.Sin(u * 2.7f + 0.5f);
+        public float PathY(float x) => Guest.Y + PathBend((x - Guest.X) / PathHalf) * BoatScale;
+        public bool OnPath(float x, float y) => Math.Abs(x - Guest.X) < PathHalf + 0.4f * BoatScale && Math.Abs(y - PathY(x)) < PathWide + 0.45f * BoatScale;
+
         public void SnowAt(int column, int row, out float x, out float y)
         {
             x = Guest.X + ((column + 0.5f) / SnowColumns * 2 - 1) * PathHalf;
-            y = Guest.Y + ((row + 0.5f) / SnowRows * 2 - 1) * PathWide;
+            y = PathY(x) + ((row + 0.5f) / SnowRows * 2 - 1) * PathWide;
         }
 
         /// <summary>벗이 쥔 비의 끝.</summary>
         public void BroomAt(out float x, out float y)
         {
             x = Guest.X + (Swept - 1) * PathHalf;
-            y = Guest.Y + (float)Math.Sin(Swept * SweepStrokes * Math.PI) * PathWide * 0.7f;
+            y = PathY(x) + (float)Math.Sin(Swept * SweepStrokes * Math.PI) * PathWide * 0.7f;
         }
 
         void LaySnow()
@@ -145,6 +150,10 @@ namespace Maengnori.Core
         // 흙을 다독이면 물결이 테까지 번진다. 닿는 때에 맞춰 물을 두드리면 나무가 한 마디 자란다.
         // 다독임과 두드림이 같은 간격으로 번갈아 떨어져 다듬이질처럼 박자가 된다
         public const int TreeSteps = 5;
+        // 궁 상 각 치 우. 한 마디 자랄 때마다 한 음씩 오른다
+        static readonly int[] Rising = { 0, 1, 3, 4, 2 };
+        /// <summary>나무의 step번째 마디가 내는 음. 1부터 센다.</summary>
+        public static int TreeTone(int step) => Rising[Math.Max(1, Math.Min(TreeSteps, step)) - 1];
 
         float _patIn;
         bool _answered;

@@ -1078,6 +1078,43 @@ namespace Maengnori.Tests
         }
 
         [Test]
+        public void 휘어진_눈길_위를_문질러야_쓸린다()
+        {
+            var g = Welcome(GuestId.Sweeper, Season(GuestId.Sweeper));
+            for (int c = 0; c < Game.SnowColumns; c++)
+            for (int r = 0; r < Game.SnowRows; r++)
+            {
+                g.SnowAt(c, r, out float sx, out float sy);
+                Assert.IsTrue(g.OnPath(sx, sy), "눈은 모두 손이 닿는 자리에 있다");
+            }
+            float x = g.Guest.X + g.PathHalf * 0.6f, off = g.PathWide + 0.6f * g.BoatScale;
+            Assert.AreNotEqual(g.PathY(g.Guest.X - g.PathHalf), g.PathY(x), "길은 곧지 않다");
+            Assert.IsFalse(g.TouchGuest(x, g.PathY(x) + off), "길 밖은 물이다");
+            Assert.IsFalse(g.TouchGuest(x, g.PathY(x) - off));
+            Assert.IsTrue(g.TouchGuest(x, g.PathY(x)));
+        }
+
+        [Test]
+        public void 철_따라_돋는_것은_찾아온_이를_비켜_돋는다([Values(GuestId.Sweeper, GuestId.Planter)] GuestId who)
+        {
+            var g = Welcome(who, Season(who));
+            int grew = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                g.Run.targets.Clear();
+                g.Run.targetsSpawned = 0;
+                g.Run.nextTargetIn = 0;
+                Run(g, 0.05);
+                if (g.Run.targets.Count == 0) continue;
+                grew++;
+                float x = g.Run.targets[0].x * g.LakeRadius, y = g.Run.targets[0].y * g.LakeRadius;
+                if (who == GuestId.Sweeper) Assert.IsFalse(g.OnPath(x, y));
+                else Assert.Greater(new Vector2(x - g.Guest.X, y - g.Guest.Y).magnitude, g.RimRadius);
+            }
+            Assert.Greater(grew, 150, "비킬 자리는 넉넉하다");
+        }
+
+        [Test]
         public void 편지는_두드린_쪽에서_멀어지고_물길을_벗어나지_않는다()
         {
             var g = Welcome(GuestId.Writer, Season(GuestId.Writer));
