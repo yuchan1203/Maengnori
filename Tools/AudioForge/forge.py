@@ -332,20 +332,21 @@ def broom(n):
     x += bp(grit(f"broom{n}b", sec, 520, stroke), 650, 2400, 1) * 2.2
     x += bp(rng(f"broom{n}").standard_normal(len(t)), 260, 900) * stroke * 0.16
     # 튀는 알갱이 하나가 전체 크기를 정하지 않게 고르게 눌러 담는다. 그래야 셋의 크기가 같다
-    x = np.tanh(x / np.sqrt((x ** 2).mean()) * 0.42)
+    x = np.tanh(x / np.sqrt((x ** 2).mean()) * 0.24)
     return norm(fade_out(mono(reverb(x, 0.12, 0.8)), 0.08), 0.62)
 
 
 def earth(n):
-    """손바닥으로 젖은 흙을 다독이는 소리. 작은 스피커에서도 들리게 가운데 소리를 살리고, 뒤에 부스러기가 구른다."""
-    sec = 0.42
+    """손바닥으로 젖은 흙을 다독이는 소리. 통을 두드린 듯 울리지 않게 무르게 닿고, 눌린 흙의 부스러기가 뒤따라 구른다."""
+    sec = 0.46
     t = tt(sec)
     noise = rng(f"earth{n}").standard_normal(len(t))
-    x = np.sin(2 * np.pi * np.cumsum(118 + 14 * n + 90 * np.exp(-t / 0.014)) / SR) * env(t, 0.003, 0.055) * 1.3
-    x += bp(noise, 240, 950) * env(t, 0.003, 0.028) * 2.6
-    x += bp(noise, 1100, 3200) * env(t, 0.002, 0.010) * 0.6
-    x += bp(grit(f"earth{n}c", sec, 420, np.exp(-t / 0.085) * np.clip((t - 0.03) / 0.03, 0, 1)), 900, 4200, 1) * 3.0
-    return norm(np.tanh(fade_out(mono(reverb(norm(x, 1.5), 0.12, 0.7)), 0.08)), 0.85)
+    x = np.sin(2 * np.pi * np.cumsum(96 + 12 * n + 46 * np.exp(-t / 0.02)) / SR) * env(t, 0.007, 0.045) * 0.8
+    x += bp(noise, 170, 620, 1) * env(t, 0.007, 0.040) * 3.0
+    x += bp(noise, 620, 2000) * env(t, 0.010, 0.026) * 0.7
+    crumbs = np.exp(-t / 0.10) * np.clip((t - 0.025) / 0.05, 0, 1)
+    x += bp(grit(f"earth{n}c", sec, 900, crumbs), 1000, 3800) * 1.5
+    return norm(np.tanh(fade_out(mono(reverb(norm(x, 1.2), 0.10, 0.6)), 0.08)), 0.8)
 
 
 def collar():
@@ -386,17 +387,17 @@ def splash(n):
 
 
 def lap(n):
-    """손이나 발로 물을 미는 찰랑임. 또렷한 물방울 없이 둥글게 일었다 잦아든다."""
-    x = np.zeros((int(0.7 * SR), 2))
-    t = tt(0.45)
+    """손이나 발로 물을 미는 찰랑임. 물방울 없이 물이 밀려났다가 한 번 되돌아온다."""
+    x = np.zeros((int(1.0 * SR), 2))
+    t = tt(0.8)
     r = rng(f"lap{n}")
-    noise = r.standard_normal(len(t))
-    mix(x, bp(noise, 220, 900) * env(t, 0.055, 0.075), 0, 1.0)
-    mix(x, bp(noise, 900, 3200) * env(t, 0.080, 0.060), 0, 0.22)
-    for _ in range(4):
-        f = r.uniform(210, 430)
-        mix(x, plip(f, f * r.uniform(1.3, 1.7), r.uniform(0.07, 0.13)), 0.05 + r.exponential(0.05), r.uniform(0.10, 0.22), r.uniform(-0.4, 0.4))
-    return norm(fade_out(reverb(x, 0.20, 1.2), 0.15), 0.6)
+    noise, slow = r.standard_normal(len(t)), lp(r.standard_normal(len(t)), 14)
+    # 고르지 않은 물결의 결. 크기가 느리게 일렁인다
+    sway = 1 + 0.55 * slow / (np.abs(slow).max() + 1e-9)
+    push = np.exp(-((t - 0.13) / 0.075) ** 2) + 0.45 * np.exp(-((t - 0.36 - 0.03 * n) / 0.10) ** 2)
+    mix(x, bp(noise, 230, 820) * push * sway, 0, 1.0, -0.15)
+    mix(x, bp(noise, 820, 2600) * np.roll(push, int(0.03 * SR)) * sway, 0, 0.26, 0.2)
+    return norm(fade_out(reverb(x, 0.22, 1.3), 0.2), 0.6)
 
 
 def heavy():

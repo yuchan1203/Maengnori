@@ -192,7 +192,8 @@ namespace Maengnori
             if (_bank == null) return;
             switch (e.Kind)
             {
-                case GameEventKind.Tap: Fx(_bank.tap, 0.62f, Random.Range(0.94f, 1.07f), 0.04f, Pan(e.X)); break;
+                // 편지를 미는 동안에는 물방울보다 물살이 앞에 들리게 한다
+                case GameEventKind.Tap: Fx(_bank.tap, G.Playing(GuestId.Writer) ? 0.34f : 0.62f, Random.Range(0.94f, 1.07f), 0.04f, Pan(e.X)); break;
                 case GameEventKind.Heavy: Fx(_bank.heavy, 0.55f + 0.4f * (float)e.Value, 1.06f - 0.1f * (float)e.Value, 0, Pan(e.X)); break;
                 case GameEventKind.StoneHit:
                     // 조건을 못 맞춘 물결은 돌에 둔하게 부딪히고 만다. 저절로 이는 물결마다 나므로 드문드문 낸다
@@ -330,7 +331,7 @@ namespace Maengnori
             {
                 // 벗의 비는 낮고 멀게, 손의 비는 높고 가깝게 들려 둘이 갈린다
                 case GuestId.Sweeper: Fx(_bank.broom, 0.19f, Random.Range(0.80f, 0.88f), 0, pan); break;
-                case GuestId.Planter: Fx(_bank.earth, 0.6f, Random.Range(0.97f, 1.03f), 0, pan); break;
+                case GuestId.Planter: Fx(_bank.earth, 0.55f, Random.Range(0.97f, 1.03f), 0, pan); break;
                 case GuestId.Dog:
                     if (e.Value > 0) { Fx(_bank.lap, 0.42f, 0.9f, 0, pan); break; }
                     // 개가 뛰어들고, 막대가 날아가 떨어진다
@@ -356,7 +357,7 @@ namespace Maengnori
                     break;
                 case GuestId.Writer:
                     float far = Mathf.InverseLerp(G.RaftY, G.BeaconY, e.Y);
-                    Fx(_bank.lap, 0.36f, Random.Range(0.95f, 1.08f), 0.2f, pan);
+                    Fx(_bank.lap, 0.40f, Random.Range(0.94f, 1.06f), 0.2f, pan);
                     String(Core.Score.Note(Game.TreeTone(1 + (int)(far * 4.99f)), 1), now, 0.55f, pan);
                     break;
                 default:
@@ -372,11 +373,11 @@ namespace Maengnori
             if (!_host.Guests.DogSwims) { _paddle = 0.4f; return; }
             _paddle -= dt;
             if (_paddle > 0) return;
-            _paddle = 0.40f;
+            _paddle = 0.52f;
             var at = _host.Guests.DogAt;
             float near = Mathf.Lerp(1, 0.4f, new Vector2(at.x, at.z).magnitude / G.LakeRadius);
             Fx(_bank.lap, 0.26f * near, Random.Range(0.92f, 1.12f), 0, Pan(at.x));
-            if (_strokes++ % 2 == 0) Fx(_bank.collar, 0.26f * near, Random.Range(0.97f, 1.03f), 0, Pan(at.x));
+            if (_strokes++ % 3 == 0) Fx(_bank.collar, 0.24f * near, Random.Range(0.97f, 1.03f), 0, Pan(at.x));
         }
 
         /// <summary>다섯 음을 낮은 것부터 훑어 올린다.</summary>
