@@ -1,7 +1,7 @@
 #!/bin/bash
 # 화면을 골라 만들어 찍는다. 에디터에서 프로젝트를 열어 둔 채 쓴다. 그림은 Captures/look에 남는다.
 #   look.sh start                         시험용 저장(check.json)으로 소리를 끄고 놀이를 켠다
-#   look.sh start after|finale            끝까지 논 견본(Tools/Samples)을 시험용 저장에 옮겨 놓고 켠다
+#   look.sh start after|finale|visits     끝까지 논 견본(Tools/Samples)을 시험용 저장에 옮겨 놓고 켠다
 #   look.sh "이름|부를 것,부를 것;이름|..."   걸음마다 화면을 만들어 찍는다. 부를 것은 Debug.cs와 Tour.part.cs에 있다
 #   look.sh soak [걸음=90]                 창과 장면을 뒤섞어 여닫으며 오류를 모은다(90걸음에 40초쯤)
 #   look.sh stop                          놀이를 끄고 원래 저장과 소리로 돌린다

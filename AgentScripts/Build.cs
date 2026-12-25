@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -48,7 +49,7 @@ public static class Build
     }
 
     /// <summary>
-    /// 웹에 올릴 파일. Builds/Web에 남고, 이 폴더를 통째로 웹 서버에 올리면 된다.
+    /// 웹에 올릴 파일. Builds/Web에 남고, 그것을 묶은 압축 파일과 여는 바로가기가 곁에 생긴다.
     /// 오래 걸리므로 부른 쪽을 먼저 돌려보내고 짓는다. 그동안 에디터가 멎고, 끝나면 Builds/web.txt에 결과가 적힌다.
     /// </summary>
     public static string Web()
@@ -66,6 +67,7 @@ public static class Build
                 // 한 프레임의 셈은 4ms쯤이다. 빠르기보다 받는 크기를 줄인다
                 UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSize;
                 said = Make(to, BuildTarget.WebGL);
+                if (File.Exists(to + "/index.html")) said += " " + Pack();
             }
             catch (Exception e)
             {
@@ -78,5 +80,18 @@ public static class Build
             File.WriteAllText(note, said);
         };
         return "짓기 시작한다. 끝나면 " + note + "에 적힌다";
+    }
+
+    /// <summary>itch.io에 올릴 압축 파일과, 이 컴퓨터에서 바로 열어 보는 바로가기를 Builds에 둔다. index.html이 압축 파일의 맨 바깥에 있어야 한다.</summary>
+    public static string Pack()
+    {
+        const string from = "Builds/Web", to = "Builds/maengnori-web.zip";
+        File.Delete(to);
+        using (var zip = new ZipArchive(File.Create(to), ZipArchiveMode.Create))
+            foreach (string f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+                using (var into = zip.CreateEntry(Path.GetRelativePath(from, f).Replace('\\', '/')).Open())
+                using (var file = File.OpenRead(f)) file.CopyTo(into);
+        foreach (string f in Directory.GetFiles("Tools/Web")) File.Copy(f, Path.Combine("Builds", Path.GetFileName(f)), true);
+        return to + " " + (new FileInfo(to).Length / 1048576f).ToString("0.0") + "MB";
     }
 }
