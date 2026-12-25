@@ -588,8 +588,9 @@ namespace Maengnori
                 if (_motes[i].Age < 1) top = i + 1;
             }
             _moteRows.Set(_motes, _moteHigh);
-            if (_moteNext > top) _moteHigh = Mathf.Max(top, _moteNext);
-            else _moteHigh = Mathf.Max(top, 1);
+            // 뒤쪽이 다 스러졌으면 거기서부터 다시 채운다. 빈 자리까지 그리지 않는다
+            _moteHigh = top;
+            if (_moteNext > top) _moteNext = top;
         }
 
         /// <summary>수면 텍스처를 그리고 연꽃을 화면에 올린다. 카메라가 움직인 뒤에 부른다.</summary>

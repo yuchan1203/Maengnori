@@ -574,6 +574,8 @@ namespace Maengnori.Core
                 {
                     float dx = X[i] - x, dy = Y[i] - y;
                     near = Math.Min(near, dx * dx + dy * dy);
+                    // 앞서 뽑은 자리보다 이미 가까우면 더 재지 않는다. 고르는 자리는 그대로다
+                    if (near <= best) break;
                 }
                 if (near > best)
                 {

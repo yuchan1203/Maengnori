@@ -80,9 +80,20 @@ namespace Maengnori
         public static Color Lin(Color c) => c.linear;
         public static Color Lin(int rgb) => Hex(rgb).linear;
 
+        // 물결은 한 프레임에 천 개까지 그린다. 색을 그때마다 셈하지 않는다
+        static readonly Color[] KindLin = System.Array.ConvertAll((RippleKind[])System.Enum.GetValues(typeof(RippleKind)), Fixed);
+        static readonly Color[] ToneLin = System.Array.ConvertAll(Tones, c => c.linear);
+        static readonly Color PaperLin = Lin(Paper);
+
         public static Color RippleColor(in Ripple r)
         {
-            switch (r.Kind)
+            if (r.Kind != RippleKind.Lotus && r.Kind != RippleKind.Echo && r.Kind != RippleKind.Song) return KindLin[(int)r.Kind];
+            return r.Tone < ToneLin.Length ? ToneLin[r.Tone] : PaperLin;
+        }
+
+        static Color Fixed(RippleKind kind)
+        {
+            switch (kind)
             {
                 case RippleKind.Tap: return Lin(0xFFF1D2);
                 case RippleKind.Heavy: return Lin(0xFFD98A);
@@ -93,7 +104,7 @@ namespace Maengnori
                 case RippleKind.Lightning: return Lin(0xD9E6FF);
                 case RippleKind.Bell: return Lin(0xFFD27A);
                 case RippleKind.Silence: return Color.black;
-                default: return r.Tone < Tones.Length ? Lin(Tones[r.Tone]) : Lin(Paper);
+                default: return Color.clear;
             }
         }
     }
