@@ -196,8 +196,8 @@ namespace Maengnori.UI
             UiSound.Play?.Invoke(ScoreOn ? "scroll" : "roll");
         }
 
-        /// <summary>한 계절을 나면 호수를 탁본으로 뜰 수 있다. 웹에는 그림을 남길 폴더가 없다.</summary>
-        public bool CanPrint => !Web.On && (G.Perm.act > 0 || G.Perm.finished);
+        /// <summary>한 계절을 나면 호수를 탁본으로 뜰 수 있다.</summary>
+        public bool CanPrint => G.Perm.act > 0 || G.Perm.finished;
 
         public void TogglePrint()
         {

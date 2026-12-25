@@ -115,6 +115,31 @@ mergeInto(LibraryManager.library, {
     if (WEBAudio.lakeWater.frequency.value !== hz) WEBAudio.lakeWater.frequency.value = hz;
   },
 
+  // 유니티의 그림은 아래 줄부터 담겨 있다. 뒤집어 놓고 브라우저에게 PNG로 눌러 담게 한 뒤 내려받는다
+  PageGive: function (name, pixels, wide, high) {
+    name = UTF8ToString(name);
+    try {
+      var sheet = document.createElement('canvas'), pen = sheet.getContext('2d'), row = wide * 4;
+      sheet.width = wide;
+      sheet.height = high;
+      var paper = pen.createImageData(wide, high), to = paper.data;
+      for (var y = 0; y < high; y++) to.set(HEAPU8.subarray(pixels + (high - 1 - y) * row, pixels + (high - y) * row), y * row);
+      for (var i = 3; i < to.length; i += 4) to[i] = 255;
+      pen.putImageData(paper, 0, 0);
+      sheet.toBlob(function (file) {
+        if (!file) return;
+        var link = document.createElement('a');
+        link.download = name;
+        link.href = URL.createObjectURL(file);
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 60000);
+      }, 'image/png');
+      return 1;
+    } catch (e) {
+      return 0;
+    }
+  },
+
   PageRead: function (key) {
     var text = null;
     try { text = localStorage.getItem(UTF8ToString(key)); } catch (e) { }

@@ -95,13 +95,16 @@ namespace Maengnori
             Destroy(view);
         }
 
-        /// <summary>한 장을 사진 폴더에 적는다. 적는 일은 뒤에서 하고 <see cref="Kept"/>로 알린다. 앞의 장을 아직 적고 있으면 받지 않는다.</summary>
+        /// <summary>
+        /// 한 장을 사진 폴더에 적는다. 적는 일은 뒤에서 하고 <see cref="Kept"/>로 알린다. 앞의 장을 아직 적고 있으면 받지 않는다.
+        /// 웹에서는 브라우저가 내려받게 한다. 거기에는 뒤에서 일할 손이 없어 압축도 브라우저에 맡긴다.
+        /// </summary>
         public bool Keep()
         {
             if (Page == null || _work != null) return false;
             var was = RenderTexture.active;
             RenderTexture.active = Page;
-            var t = new Texture2D(Page.width, Page.height, TextureFormat.RGB24, false);
+            var t = new Texture2D(Page.width, Page.height, Web.On ? TextureFormat.RGBA32 : TextureFormat.RGB24, false);
             t.ReadPixels(new Rect(0, 0, Page.width, Page.height), 0, 0, false);
             RenderTexture.active = was;
             byte[] raw = t.GetRawTextureData();
@@ -109,6 +112,11 @@ namespace Maengnori
             uint w = (uint)t.width, h = (uint)t.height;
             Destroy(t);
             string folder = Path.Combine(Folder, Words.Title), name = Words.Title + " " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".png";
+            if (Web.On)
+            {
+                _work = Task.FromResult(Web.Give(name, raw, (int)w, (int)h));
+                return true;
+            }
             _work = Task.Run(() =>
             {
                 try

@@ -19,7 +19,7 @@ namespace Maengnori.UI
         }
     }
 
-    /// <summary>방금 뜬 탁본을 보는 창. 마음에 들면 사진 폴더에 남긴다.</summary>
+    /// <summary>방금 뜬 탁본을 보는 창. 마음에 들면 사진 폴더에 남긴다. 웹에서는 파일로 내려받는다.</summary>
     public sealed class PrintScreen : SheetScreen
     {
         const float Most = 820;
@@ -76,9 +76,10 @@ namespace Maengnori.UI
         /// <summary>한 장을 다 적었거나 적지 못했다. 그사이 창을 닫았거나 다른 장을 떴으면 알림으로 알린다.</summary>
         public void Told(bool done)
         {
-            string said = done ? Words.PrintKept : Words.PrintLost;
+            // 내려받은 것은 브라우저가 스스로 알린다
+            string said = !done ? Words.PrintLost : Web.On ? "" : Words.PrintKept;
             if (_waiting && UI.Showing(this)) Say(done, said);
-            else UI.Toasts.Push(said);
+            else if (said != "") UI.Toasts.Push(said);
             _waiting = false;
         }
 

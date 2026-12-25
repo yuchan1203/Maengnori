@@ -39,6 +39,9 @@ namespace Maengnori
         /// <summary>모든 소리에서 이 높이(Hz) 위를 걷어 낸다. 유니티의 저역 통과 필터는 웹에서 돌지 않는다.</summary>
         public static void Muffle(float hz) => PageMuffle(hz);
 
+        /// <summary>그림 한 장을 파일로 내려받게 한다. 아래 줄부터 담긴 RGBA를 넘긴다. 압축하고 건네는 일은 브라우저가 뒤에서 한다.</summary>
+        public static bool Give(string name, byte[] pixels, int wide, int high) => PageGive(name, pixels, wide, high) != 0;
+
         public static bool Has(string key) => PageRead(key) != null;
         public static string Read(string key) => PageRead(key);
         public static bool Write(string key, string text) => PageWrite(key, text) != 0;
@@ -50,6 +53,7 @@ namespace Maengnori
         [DllImport("__Internal")] static extern void PageCells(float most);
         [DllImport("__Internal")] static extern void PageMend();
         [DllImport("__Internal")] static extern void PageMuffle(float hz);
+        [DllImport("__Internal")] static extern int PageGive(string name, byte[] pixels, int wide, int high);
         [DllImport("__Internal")] static extern string PageRead(string key);
         [DllImport("__Internal")] static extern int PageWrite(string key, string text);
         [DllImport("__Internal")] static extern void PageErase(string key);
@@ -68,6 +72,7 @@ namespace Maengnori
         public static void Cells(float most) { }
         public static void Mend() { }
         public static void Muffle(float hz) { }
+        public static bool Give(string name, byte[] pixels, int wide, int high) => false;
         public static bool Has(string key) => false;
         public static string Read(string key) => null;
         public static bool Write(string key, string text) => false;
