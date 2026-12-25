@@ -686,9 +686,7 @@ namespace Maengnori.Tests
 
         static void Blossom(Game g, int tone, out float x, out float y)
         {
-            int k = 0;
-            while (g.BlossomTone(k) != tone) k++;
-            g.BlossomPosition(k, out x, out y);
+            g.BlossomPosition(g.BlossomOf(tone), out x, out y);
         }
 
         static bool Answer(Game g, int tone)
@@ -722,6 +720,23 @@ namespace Maengnori.Tests
             g.Perm.scoreOld = true;
             Assert.IsTrue(g.SongWhole);
             for (int h = 0; h < Score.Halves; h++) Assert.AreEqual(Score.Song[h], g.ScoreCode(h));
+        }
+
+        [Test]
+        public void 조각배는_깨어나지_않은_음이_든_마디를_부르지_않는다()
+        {
+            // 앞 계절인데 뒤 계절의 마디까지 켜진 저장. 받아 줄 꽃이 없는 마디를 부르려다 멎은 적이 있다
+            var g = new Game(At(1, 1));
+            g.Perm.phrases = (1 << Score.Phrases.Length) - 1;
+            for (int visit = 0; visit < 3; visit++)
+            {
+                Assert.IsTrue(Hear(g, 900));
+                Assert.LessOrEqual(Score.Phrases[g.Boat.Phrase].Stage, g.Stage);
+                for (double t = 0; t < 200 && g.BoatHere; t += 0.25) Run(g, 0.25);
+            }
+            g.Perm.phrases = 1 << (Score.Phrases.Length - 1);
+            Assert.AreEqual(0, g.NextPhrase, "되찾지 못한 앞의 마디부터 부른다");
+            Assert.AreEqual(0, g.BlossomOf((int)Tone.Chi), "없는 꽃을 찾아도 멎지 않는다");
         }
 
         [Test]

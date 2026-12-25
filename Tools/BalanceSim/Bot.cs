@@ -111,8 +111,7 @@ namespace Maengnori.BalanceSim
             _answerIn -= dt;
             if (_answerIn > 0) return;
             _answerIn = 0.45 + 0.5 * R;
-            int want = Score.ToneOf(_g.PhraseCode(_g.Boat.Step)), k = 0;
-            while (_g.BlossomTone(k) != want) k++;
+            int k = _g.BlossomOf(Score.ToneOf(_g.PhraseCode(_g.Boat.Step)));
             if (R < 0.06) k = (k + 1) % _g.BlossomCount;
             _g.BlossomPosition(k, out float x, out float y);
             _g.TouchBoat(x, y);

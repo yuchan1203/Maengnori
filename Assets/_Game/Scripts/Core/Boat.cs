@@ -69,6 +69,13 @@ namespace Maengnori.Core
             return 0;
         }
 
+        /// <summary>그 음의 꽃이 놓인 차례. 아직 깨어나지 않은 음이면 첫 꽃이다.</summary>
+        public int BlossomOf(int tone)
+        {
+            for (int k = 0; k < BlossomCount; k++) if (BlossomTone(k) == tone) return k;
+            return 0;
+        }
+
         public void BlossomPosition(int k, out float x, out float y)
         {
             float s = BoatScale, off = k - (BlossomCount - 1) * 0.5f;
@@ -161,6 +168,18 @@ namespace Maengnori.Core
             }
         }
 
+        /// <summary>되찾은 마디에서 다시 부를 하나를 고른다. 깨어나지 않은 음이 든 마디는 받아 줄 꽃이 없어 부르지 않는다.</summary>
+        int AnyPhrase()
+        {
+            int from = _rng.Range(Score.Phrases.Length);
+            for (int n = 0; n < Score.Phrases.Length; n++)
+            {
+                int i = (from + n) % Score.Phrases.Length;
+                if (HasPhrase(i) && Stage >= Score.Phrases[i].Stage) return i;
+            }
+            return -1;
+        }
+
         void SendBoatAway(float wait)
         {
             Boat = default;
@@ -183,12 +202,8 @@ namespace Maengnori.Core
                     if (_boatIn > 0 || Sim.Count == 0) break;
                     int phrase = NextPhrase;
                     bool known = phrase < 0;
-                    if (known && PhraseCount == 0) { _boatIn = 30; break; }
-                    if (known)
-                    {
-                        phrase = _rng.Range(Score.Phrases.Length);
-                        while (!HasPhrase(phrase)) phrase = (phrase + 1) % Score.Phrases.Length;
-                    }
+                    if (known) phrase = AnyPhrase();
+                    if (phrase < 0) { _boatIn = 30; break; }
                     if (!FindBerth(out float x, out float y)) { _boatIn = 10; break; }
                     // 늘 가까운 물가에서 온다. 누각을 가로지르지 않는다
                     float far = (LakeRadius + 5) / Math.Max(1, (float)Math.Sqrt(x * x + y * y));
@@ -203,8 +218,7 @@ namespace Maengnori.Core
                     if (Boat.Step < PhraseNotes)
                     {
                         if (Boat.Age < PhraseTime(Boat.Step)) break;
-                        int code = _phraseCode[Boat.Step], t = Score.ToneOf(code), k = 0;
-                        while (BlossomTone(k) != t) k++;
+                        int code = _phraseCode[Boat.Step], k = BlossomOf(Score.ToneOf(code));
                         BlossomPosition(k, out float bx, out float by);
                         Events.Push(GameEventKind.BoatSang, bx, by, k, code);
                         Boat.Step++;
