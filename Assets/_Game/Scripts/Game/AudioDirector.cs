@@ -351,7 +351,8 @@ namespace Maengnori
             int chain = G.Sim.Chain;
             int most = chain < 12 ? 2 : chain < 120 ? 3 : 4;
             float volume = (chain < 12 ? 0.40f : chain < 120 ? 0.32f : 0.26f) * (_host.Started ? 1 : 0.5f) * _hush * (sung ? 0.5f : 1);
-            if (sung) most = Mathf.Min(most, 2);
+            // 연꽃이 빽빽이 울리는 후반일수록 성기게 받쳐야 가락이 묻히지 않는다
+            if (sung) most = chain < 120 ? 2 : 1;
             int used = 0;
             for (int k = 0; k < most && _cues.Count > 0; k++)
             {
